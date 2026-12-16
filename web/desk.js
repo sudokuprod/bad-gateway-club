@@ -162,14 +162,14 @@ function renderReport() {
   $("#review").open = false;
   $("#review").hidden = !report.passed;
   label("#review p", $("#review").hidden ? "" : INCIDENTS[now.id].review);
-  $("#export").textContent = "./breakfix export " + now.id +
+  $("#export").textContent = "./bgc export " + now.id +
     (imported && report.session !== "main" ? " --session " + report.session : "");
   $("#follow").textContent = $("#export").textContent.replace(" export ", " timeline ") + " --follow";
   announce($("#title").textContent + ". " + origin() + ". " + $("#verdict").textContent + ".");
 }
 
 function startCommand() {
-  $("#start").textContent = "./breakfix start " + now.id + ($("#with-web").checked ? " --web" : "");
+  $("#start").textContent = "./bgc start " + now.id + ($("#with-web").checked ? " --web" : "");
 }
 
 function choose(id, focus = true) {
@@ -201,7 +201,7 @@ function heading(source, state = "") {
   let text = translate(source);
   if (restored) text += (isRussian() ? " · " : " ") + suffix;
   if (state === "open") text += isRussian() ? " · сбой сохраняется" : " still open";
-  document.title = text + " — Breakfix";
+  document.title = text + " — Bad Gateway Club";
   const title = $("#title");
   document.body.classList.toggle("restored", restored);
   const code = text.match(/ \d{3}$/);
@@ -261,7 +261,7 @@ function validate(data) {
   const valid = data?.format === "breakfix/v1" && validShift(data) && validMeasurement(data) &&
     typeof data.notes === "string" && typeof data.logs === "string" &&
     (data.timeline === undefined || validTimeline(data.timeline));
-  if (!valid) throw new Error("Choose a complete Breakfix v1 JSON report created with ./breakfix export.");
+  if (!valid) throw new Error("Choose a complete breakfix/v1 JSON report created with ./bgc export.");
   return data;
 }
 
@@ -279,7 +279,7 @@ async function readReport(files) {
     now.report = report;
     choose(report.case);
   } catch (error) {
-    message(error instanceof SyntaxError ? "Invalid JSON. Choose a Breakfix export." :
+    message(error instanceof SyntaxError ? "Invalid JSON. Choose a report from ./bgc export." :
       error instanceof DOMException ? "Could not read the file. Choose it again." : error.message);
   } finally {
     button.disabled = false;
@@ -668,7 +668,7 @@ function initLive(savedKey) {
       now.id = data.case;
       label("#goal", INCIDENTS[data.case].goal);
       $("#session").textContent = data.case + " / " + data.session;
-      $("#resume").textContent = "./breakfix shell " + data.case + (interactive ? " --web" : " --watch") +
+      $("#resume").textContent = "./bgc shell " + data.case + (interactive ? " --web" : " --watch") +
         (data.session === "main" ? "" : " --session " + data.session);
       for (const node of document.querySelectorAll("#session, #feed, .sheet, .jumps")) node.hidden = false;
     }
@@ -724,7 +724,7 @@ function initLive(savedKey) {
       $("#offline").classList.toggle("ended", ended);
       $("#back-catalogue").hidden = busy || !last || !!window.replaying;
       if (window.replaying && window.catalogueSession) {
-        $("#resume").textContent = "./breakfix --web --session " + window.catalogueSession;
+        $("#resume").textContent = "./bgc --web --session " + window.catalogueSession;
       }
       if (ended || busy) {
         const status = busy ? "Terminal in use" : "Shell closed";
@@ -735,7 +735,7 @@ function initLive(savedKey) {
       }
       if (last) {
         const session = window.catalogueSession || last.session;
-        $("#reopen").textContent = "./breakfix --web" + (session === "main" ? "" : " --session " + session);
+        $("#reopen").textContent = "./bgc --web" + (session === "main" ? "" : " --session " + session);
         label("#reopen-label", "Or open all labs and your practice history.");
       }
       label("#issue", ended ? "Bash closed. Your lab is still running." :
@@ -873,6 +873,6 @@ function init() {
 try {
   init();
 } catch {
-  message("Could not load incident data. Check that data.js is present or run ./breakfix list in your terminal.");
+  message("Could not load incident data. Check that data.js is present or run ./bgc list in your terminal.");
   $("#import").disabled = true;
 }

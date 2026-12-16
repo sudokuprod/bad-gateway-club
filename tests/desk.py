@@ -255,7 +255,7 @@ def launch(port, *, chrome=False):
                 except subprocess.TimeoutExpired:
                     child.kill()
                     child.wait(timeout=5)
-            subprocess.run(["./breakfix", "stop", *session, "--yes"], cwd=ROOT,
+            subprocess.run(["./bgc", "stop", *session, "--yes"], cwd=ROOT,
                            stdout=subprocess.DEVNULL, check=True, timeout=30)
     print("PASS  desk closed, link kept private, container removed")
 

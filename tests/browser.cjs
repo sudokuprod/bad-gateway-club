@@ -113,10 +113,10 @@ async function run(browser) {
   }
   await click("#retry");
   await click("#lab-mode");
-  assert.equal(await text("#start"), "./breakfix start checkout");
+  assert.equal(await text("#start"), "./bgc start checkout");
   await click("#with-web");
   await click("[data-copy=start]");
-  assert.equal(await page.evaluate(() => copied), "./breakfix start checkout --web");
+  assert.equal(await page.evaluate(() => copied), "./bgc start checkout --web");
   await shot("lab");
   await audit("lab");
   await click("#setup summary");
@@ -148,7 +148,7 @@ async function run(browser) {
     "prices","probes","queue","rates","retries","returns","rollout","space","stock","uploads"]);
   for (const caseId of cases) {
     await click("[data-id=" + caseId + "]");
-    assert.equal(await text("#start"), "./breakfix start " + caseId + " --web");
+    assert.equal(await text("#start"), "./bgc start " + caseId + " --web");
     assert.equal(await page.locator("#checks tr").count(), 1);
     assert(await page.locator("[data-id=" + caseId + "] svg").evaluate(el => el.getBBox().width > 0));
     await click("[data-phase='1']");

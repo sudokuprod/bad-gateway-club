@@ -56,8 +56,8 @@ class Prepare(unittest.TestCase):
         self.client.build.assert_called_once_with()
 
     def test_shortcut_runs_checkout_and_resumes_only_named_attempt(self):
-        cli = runpy.run_path(str(ROOT / "breakfix"))
-        with patch.object(sys, "argv", ["breakfix"]), patch.object(sys.stdin, "isatty", return_value=True), \
+        cli = runpy.run_path(str(ROOT / "bgc"))
+        with patch.object(sys, "argv", ["bgc"]), patch.object(sys.stdin, "isatty", return_value=True), \
                 patch.object(sys.stdout, "isatty", return_value=True), patch.object(engine, "_endpoint"), \
                 patch.object(engine.Engine, "sessions", return_value="breakfix-checkout-main\trunning"), \
                 patch.object(engine.Engine, "start") as start, patch.object(engine.Engine, "get") as get, \

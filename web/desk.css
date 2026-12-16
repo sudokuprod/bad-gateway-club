@@ -1,43 +1,86 @@
+@font-face {
+  font-family: "Sofia Sans Extra Condensed";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 1 1000;
+  src: url("fonts/sofia-sans-extra-condensed-cyrillic.v1.woff2") format("woff2");
+  unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+@font-face {
+  font-family: "Sofia Sans Extra Condensed";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 1 1000;
+  src: url("fonts/sofia-sans-extra-condensed-latin.v1.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: "Onest";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("fonts/onest-cyrillic.v1.woff2") format("woff2");
+  unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+@font-face {
+  font-family: "Onest";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("fonts/onest-latin.v1.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
 :root {
   color-scheme: light dark;
-  --paper: #faf9f5;
-  --ink: #1c2322;
-  --soft: #505954;
-  --line: #cfcec5;
-  --command-edge: #6f7776;
-  --quiet: #efeee8;
-  --signal: #b8310f;
-  --wash: #fae7dc;
-  --good: #106248;
-  --slate: #1e2827;
-  --milk: #fffdf7;
-  --screen: #132120;
-  --trace-surface: #1d2e2c;
-  --trace-edge: #425450;
-  --trace-muted: #bdceca;
-  --fault: #ff9a72;
-  --success: #8fe6c3;
-  --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --serif: Georgia, "Times New Roman", serif;
+  --paper: #fff5d8;
+  --ink: #291d22;
+  --soft: #624e43;
+  --line: #c6ab83;
+  --command-edge: #898399;
+  --quiet: #f5e5bb;
+  --signal: #ac2a20;
+  --wash: #ffd1bc;
+  --good: #00634c;
+  --slate: #261f28;
+  --milk: #fff6d8;
+  --screen: #171729;
+  --trace-surface: #282637;
+  --trace-edge: #544c63;
+  --trace-muted: #d2cddd;
+  --fault: #ff998f;
+  --success: #7be4bf;
+  --blue: #2456c9;
+  --butter: #ffce46;
+  --cream: #fff3cf;
+  --plum: #291d22;
+  --rose: #ff94a4;
+  --mint: #7be4bf;
+  --accent: #163f9f;
+  --sans: "Onest", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --display: "Sofia Sans Extra Condensed", "Arial Narrow", var(--sans);
   --mono: "SFMono-Regular", Menlo, Consolas, monospace;
   --gutter: 2rem;
   --ease: 160ms cubic-bezier(.16,1,.3,1);
 }
 :root[data-theme=dark] {
     color-scheme: dark;
-    --paper: #151a1a;
-    --ink: #faf6ea;
-    --soft: #bdc3bd;
-    --line: #424a48;
-    --quiet: #232b29;
-    --signal: #ff9470;
-    --wash: #452b22;
-    --good: #7cd7b5;
-    --slate: #070e0d;
+    --accent: #acc9ff;
+    --blue: #19368c;
+    --paper: #201e2e;
+    --ink: #fff2d6;
+    --soft: #d7cee0;
+    --line: #534b60;
+    --quiet: #332d43;
+    --signal: #ff9c91;
+    --wash: #502f40;
+    --good: #7be4bf;
+    --slate: #11101c;
 }
 :root[data-theme=light] {color-scheme: light}
 * { box-sizing: border-box }
 [hidden], .symbols { display: none !important }
+html { accent-color: var(--accent); caret-color: var(--accent) }
 ::selection { color: var(--paper); background: var(--signal) }
 body {
   margin: 0 auto;
@@ -95,15 +138,9 @@ h1:focus { outline: none }
 .outline:hover { border-color: var(--ink); background: var(--quiet) }
 
 header,.brand,.heading,.command,.probe,footer,#samples { display: flex; align-items: center }
-header { gap: 1.25rem; padding: 1.4rem 0; border-bottom: 2px solid var(--ink) }
-.brand {
-  gap: .65rem;
-  font-size: 1.75rem;
-  line-height: 1;
-  letter-spacing: -.04em;
-  font-weight: 750;
-}
-.brand svg { color: var(--signal); width: 2.45rem; height: auto }
+header { gap: 1rem; padding: 1rem 0; border-bottom: 2px solid var(--ink) }
+.brand { line-height: 1; flex: none }
+.brand svg { width: 12.5rem; height: auto; overflow: visible }
 .edition { color: var(--soft); border-left: 1px solid var(--line); padding-left: 1.25rem }
 #language {
   display: inline-flex; gap: .125rem; align-items: center;
@@ -116,7 +153,7 @@ header { gap: 1.25rem; padding: 1.4rem 0; border-bottom: 2px solid var(--ink) }
 }
 #language button:hover { color: var(--ink); background: var(--quiet) }
 #language [aria-pressed=true], #language [aria-pressed=true]:hover {
-  color: var(--paper); background: var(--ink);
+  color: var(--cream); background: var(--blue);
 }
 .live #language { margin-left: 0 }
 #theme { width: 2.5rem; border-radius: .35rem }
@@ -144,7 +181,7 @@ header { flex-wrap: wrap }
   color: var(--signal);
   border: 2px dashed currentColor;
   text-align: center;
-  font: bold 1.65rem/1.25 var(--serif);
+  font: bold 1.65rem/1.25 var(--display);
 }
 
 .sheet {
@@ -189,14 +226,15 @@ main { min-width: 0 }
   padding: 2.1rem 0;
 }
 h1 {
-  font: bold 3rem/1.07 var(--serif);
-  letter-spacing: -.035em;
+  font: 925 3.45rem/.98 var(--display);
+  text-transform: uppercase;
+  letter-spacing: -.01em;
 }
 h1 em { color: var(--signal); font-style: normal }
 .restored h1 em { color: var(--good) }
 .headline, #impact { grid-column: 1 / -1 }
 .headline { display: flex; align-items: center; gap: 1rem; justify-content: space-between; flex-wrap: wrap }
-.modes { display: flex; background: var(--quiet); padding: .2rem; border-radius: .45rem }
+.modes { display: flex; background: var(--quiet); padding: .2rem; border-radius: .35rem }
 .modes button { border-radius: .3rem; padding: .35rem .85rem; color: var(--soft); min-height: 2.35rem }
 .modes button[aria-pressed=true] { color: var(--paper); background: var(--ink) }
 .modes button:hover:not([aria-pressed=true]) { color: var(--signal) }
@@ -259,12 +297,12 @@ aside { border-left: 1px solid var(--line); padding-left: var(--gutter) }
 
 .report { border-top: 2px solid var(--ink); padding-top: 1.5rem }
 .heading { gap: .9rem; flex-wrap: wrap }
-#result { font: bold 1.8rem/1.15 var(--serif); letter-spacing: -.025em }
+#result { font: 900 2.15rem/1 var(--display); text-transform: uppercase; letter-spacing: -.025em }
 #verdict { font-weight: 600; font-size: .95rem }
 .pass { color: var(--good) }
 .fail { color: var(--signal) }
 #samples,#reset { margin-left: auto }
-#samples { background: var(--quiet); padding: .2rem; border-radius: .45rem }
+#samples { background: var(--quiet); padding: .2rem; border-radius: .35rem }
 #samples button { min-height: 2.2rem; border-radius: .3rem; padding: .35rem .95rem; color: var(--soft) }
 #samples button:hover { color: var(--signal) }
 #samples button[aria-pressed=true] { color: var(--paper); background: var(--ink) }
@@ -368,7 +406,7 @@ figure { margin: 0; min-width: 0 }
 #output { padding: 0; margin: .7rem 0 0; background: none; overflow: visible; max-height: none }
 #output[data-status=error]::first-line { color: var(--fault) }
 #output[data-status=success]::first-line { color: var(--success) }
-#practice h2 { font: bold 1.55rem/1.16 var(--serif); letter-spacing: -.025em }
+#practice h2 { font: bold 1.55rem/1.16 var(--display); letter-spacing: -.025em }
 .workbench h2 { margin: 1.4rem 0 .85rem }
 .chronicle { padding-left: var(--gutter); border-left: 1px solid var(--line); min-width: 0 }
 .chronicle h2 { margin-top: .2rem }
@@ -464,7 +502,7 @@ figure { margin: 0; min-width: 0 }
   background: var(--trace-surface); border-bottom: 1px solid var(--trace-edge);
 }
 #feed-title {
-  font: bold 1.65rem/1.2 var(--serif); letter-spacing: -.025em;
+  font: 900 1.95rem/1 var(--display); text-transform: uppercase;
   scroll-margin-top: 1.75rem;
 }
 .feed-heading span { color: var(--trace-muted); font: .85rem var(--mono) }
@@ -550,8 +588,7 @@ figure { margin: 0; min-width: 0 }
   :root { --gutter: 1rem }
   .edition { display: none }
   header { gap: .45rem; flex-wrap: wrap }
-  .brand { font-size: 1.5rem; gap: .4rem }
-  .brand svg { width: 2rem }
+  .brand svg { width: clamp(8.35rem, 43vw, 11rem) }
   #session { flex-basis: 100%; order: 1; font-size: .82rem }
   .live .brief { padding-bottom: 1.15rem }
   .live .probe-group .probe { margin-right: .3rem }
@@ -605,7 +642,7 @@ figure { margin: 0; min-width: 0 }
   html:lang(ru) h1, html:lang(ru) .workspace h1 { font-size: min(2rem, 10.1vw) }
 }
 @media (max-width: 18rem) {
-  .brand svg { display: none }
+  .brand svg { width: 7rem }
 }
 @media (prefers-reduced-motion: reduce) {
   :root { --ease: 0s }

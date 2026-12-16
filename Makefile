@@ -2,7 +2,7 @@
 BREAKFIX_TEST_PORT ?= 0
 check:
 	python3 -B -m unittest discover -s tests -v
-	./breakfix list >/dev/null
+	./bgc list >/dev/null
 verify: check
 	python3 -B tests/verify.py
 	python3 -B tests/regressions.py

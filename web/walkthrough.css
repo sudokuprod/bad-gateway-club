@@ -1,18 +1,5 @@
 /* Guided practice belongs to the interactive desk. The verdict stays in its own column. */
 .browsing #guide-toggle { display: none }
-.browsing .catalog-head {
-  display: grid; align-items: center; gap: .6rem 2rem;
-  grid-template-columns: minmax(0, 1fr) minmax(19rem, 27rem);
-}
-.catalog-head #catalog-intro { margin: 0 }
-#practice-type { grid-column: 2; grid-row: 1 / 3; text-align: right }
-#practice-options {
-  display: inline-flex; gap: .2rem; border: 1px solid var(--line); padding: .2rem; border-radius: .4rem;
-}
-#practice-options button { padding: .4rem .8rem; border-radius: .27rem; font-weight: 600 }
-#practice-options button:hover { background: var(--quiet) }
-#practice-options button[aria-pressed=true] { color: var(--paper); background: var(--ink) }
-#mode-help { margin-top: .55rem; font-size: .92rem; color: var(--soft); text-wrap: pretty }
 #guide-toggle { font-weight: 600; gap: .5rem; font-size: .925rem; white-space: nowrap }
 #guide-toggle i {
   display: flex; padding: 3px; width: 2rem; border-radius: 1rem; background: var(--soft);
@@ -37,9 +24,9 @@ body.workspace.guided { --workspace-height: clamp(34rem, 100dvh - 16rem, 69rem) 
 .guided:has(#offline:not([hidden])) #walkthrough { display: none }
 #walkthrough {
   flex: none; padding: .65rem 1.18rem .8rem; background: var(--study);
-  border-radius: .6rem .6rem 0 0; color: var(--ink); --study: #e6f0eb;
+  border-radius: .6rem .6rem 0 0; color: var(--ink); --study: #b6efda;
 }
-:root[data-theme=dark] #walkthrough { --study: #233531 }
+:root[data-theme=dark] #walkthrough { --study: #183e3c }
 .guided #console:not(.wide) { border-radius: 0 0 .6rem .6rem }
 .step-nav, .step-controls, .step-action, #step-topics { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap }
 .step-nav { flex-wrap: nowrap; gap: .9rem }
@@ -95,9 +82,6 @@ body.workspace.guided { --workspace-height: clamp(34rem, 100dvh - 16rem, 69rem) 
   .step-nav { gap: .5rem }
 }
 @media (max-width: 62rem) {
-  .browsing .catalog-head { display: block }
-  .catalog-head #catalog-intro { margin-top: .65rem }
-  #practice-type { margin-top: 1.2rem; text-align: left }
   #session { order: 2 }
 }
 @media (max-width: 58rem) {
@@ -108,8 +92,6 @@ body.workspace.guided { --workspace-height: clamp(34rem, 100dvh - 16rem, 69rem) 
 }
 @media (max-width: 38rem) {
   #guide-toggle { margin-left: 0 }
-  #practice-options { width: 100%; flex-wrap: wrap }
-  #practice-options button { flex: 1 1 auto; padding: .4rem; font-size: .88rem }
   .step-nav { flex-wrap: wrap; row-gap: .3rem }
   #step-title { order: 2; flex-basis: 100% }
   #walkthrough #step-fold { font-size: 1.075rem; padding-inline: 0 }

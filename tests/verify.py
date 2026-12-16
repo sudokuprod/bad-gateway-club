@@ -84,7 +84,7 @@ def require(ok, message):
 
 
 def cli(*args, expected=0, env=None, cwd=ROOT):
-    p = subprocess.run([str(ROOT / "breakfix"), *args], cwd=cwd, stdin=subprocess.DEVNULL,
+    p = subprocess.run([str(ROOT / "bgc"), *args], cwd=cwd, stdin=subprocess.DEVNULL,
                        capture_output=True, text=True, timeout=220, env=env)
     require(p.returncode == expected, f"{args} expected {expected}, got {p.returncode}: {p.stderr} {p.stdout[:350]}")
     return p.stdout

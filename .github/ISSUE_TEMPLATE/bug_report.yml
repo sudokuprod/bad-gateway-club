@@ -24,4 +24,4 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: Include your OS, Python, Docker and browser versions, plus the Breakfix revision if known.
+      description: Include your OS, Python, Docker and browser versions, plus the Bad Gateway Club revision if known.

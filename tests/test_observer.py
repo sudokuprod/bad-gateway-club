@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 import observer
+import preview
 from engine import EngineError
 
 AT = "2026-01-03T02:01:00Z"
@@ -18,13 +19,13 @@ ERROR = dict(case="checkout", session="trial", status="error", timeline=[], late
 OPEN = dict(case="checkout", status="open", timeline=[], latest=None)
 
 
-def request(server, path, *, method="GET", headers=(), host=HOST):
+def request(server, path, *, method="GET", headers=(), host=HOST, handler=observer._Reader):
     lines = [f"{method} {path} HTTP/1.1", *([f"Host: {host}"] if host else []), *headers, "", ""]
     client = Mock()
     client.makefile.return_value = io.BytesIO("\r\n".join(lines).encode("latin-1"))
     raw = io.BytesIO()
     client.sendall.side_effect = raw.write
-    observer._Reader(client, ("127.0.0.1", 1), server)
+    handler(client, ("127.0.0.1", 1), server)
     raw.seek(0)
     client.makefile.return_value = raw
     with HTTPResponse(client, method=method) as response:
@@ -51,6 +52,39 @@ class Reader(unittest.TestCase):
         with patch.object(observer, "WEB") as folder:
             folder.is_symlink.return_value = True
             self.assertEqual(request(self.server, "/")[0], 404)
+
+    def test_local_fonts_in_both_readers(self):
+        for handler in (preview.Reader, observer._Reader):
+            _, headers, _ = request(self.server, "/", handler=handler)
+            self.assertIn("font-src 'self';", headers["Content-Security-Policy"])
+            self.assertEqual(headers["Content-Type"], "text/html; charset=utf-8")
+            for name in preview.ASSETS:
+                if not name.startswith("fonts/"):
+                    continue
+                with self.subTest(handler=handler, font=name):
+                    code, headers, body = request(self.server, "/" + name, handler=handler)
+                    self.assertEqual(code, 200)
+                    self.assertEqual(headers["Content-Type"], "font/woff2")
+                    self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
+                    self.assertEqual(body, (preview.WEB / name).read_bytes())
+                    code, headers, body = request(self.server, "/" + name, handler=handler, method="HEAD")
+                    self.assertEqual((code, body), (200, b""))
+                    self.assertEqual(int(headers["Content-Length"]), (preview.WEB / name).stat().st_size)
+
+    def test_fonts_are_limited_to_exact_paths_and_regular_files(self):
+        font = "/fonts/onest-latin.v1.woff2"
+        for module, handler in ((preview, preview.Reader), (observer, observer._Reader)):
+            for path in ("/fonts/", "/fonts/../desk.js", "/fonts/LICENSE-onest.txt", font + "?other"):
+                self.assertEqual(request(self.server, path, handler=handler)[0], 404)
+            with patch.object(module, "WEB") as folder:
+                asset = folder.__truediv__.return_value
+                folder.is_symlink.return_value = asset.is_symlink.return_value = False
+                asset.parent.is_symlink.return_value = True
+                self.assertEqual(request(self.server, font, handler=handler)[0], 404)
+                asset.parent.is_symlink.return_value = False
+                asset.is_symlink.return_value = True
+                self.assertEqual(request(self.server, font, handler=handler)[0], 404)
+                asset.read_bytes.assert_not_called()
 
     def test_only_one_bearer_and_local_host(self):
         code, headers, body = request(self.server, "/state", headers=[self.auth, "Origin: http://" + HOST])

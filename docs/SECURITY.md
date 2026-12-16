@@ -10,7 +10,7 @@ The build context contains 16 regular files from `lab/`. The Dockerfile copies f
 
 The learner and services use UID and GID 10001. The root filesystem is read-only. Work and temporary storage are separate tmpfs mounts of 128 and 16 MiB, with nosuid, nodev and noexec. Limits are one CPU, 256 MiB of memory with the same swap ceiling, and 128 processes. All capabilities are dropped. New privileges are disabled. Networking is isolated with no published ports. No host paths, Docker socket, host namespaces or attached devices are requested.
 
-The CLI checks labels, names, immutable IDs, build identity and sandbox settings before entering a session. Removal requires the selected session's ownership and ID even if the build has changed. A stopped service can invalidate the exercise. Reset creates a new container. An interrupted launch can leave a session for inspection. Use `./breakfix status` and remove only the named attempt.
+The CLI checks labels, names, immutable IDs, build identity and sandbox settings before entering a session. Removal requires the selected session's ownership and ID even if the build has changed. A stopped service can invalidate the exercise. Reset creates a new container. An interrupted launch can leave a session for inspection. Use `./bgc status` and remove only the named attempt.
 
 ## Checks and privacy
 

@@ -18,7 +18,7 @@ from catalog import CASES
 import desk
 import engine
 
-CLI = runpy.run_path(str(ROOT / "breakfix"))
+CLI = runpy.run_path(str(ROOT / "bgc"))
 
 
 class Contracts(unittest.TestCase):

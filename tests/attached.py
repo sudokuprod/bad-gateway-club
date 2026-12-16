@@ -24,7 +24,7 @@ def opened(url):
     os.close(fd)
     return True
 webbrowser.open = opened
-runpy.run_path("breakfix", run_name="__main__")
+runpy.run_path("bgc", run_name="__main__")
 """
 
 
@@ -127,7 +127,7 @@ def exercise(port, chrome=False):
             if child.poll() is None:
                 child.kill()
                 child.wait()
-            subprocess.run(["./breakfix", "stop", *session, "--yes"], cwd=ROOT,
+            subprocess.run(["./bgc", "stop", *session, "--yes"], cwd=ROOT,
                            stdout=subprocess.DEVNULL, check=True, timeout=30)
     print(f"PASS  loopback desk · isolated URL, no POST, no idle traffic, reload to state in {elapsed:.3f}s · closed")
 

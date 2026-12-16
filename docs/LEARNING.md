@@ -4,7 +4,7 @@ A new page arrives during a handover. Your job is to make the customer operation
 
 ## Choose how to investigate
 
-On your first visit, `./breakfix --web` opens the catalogue with **Guided** selected. A direct launch such as `./breakfix start checkout --web` defaults to **Independent**. The browser remembers your choice. Switch **Guided mode** on or off during an incident without restarting Bash. Switching between English and Russian keeps commands and terminal output unchanged.
+On your first visit, `./bgc --web` opens the catalogue with **Guided** selected. A direct launch such as `./bgc start checkout --web` defaults to **Independent**. The browser remembers your choice. Switch **Guided mode** on or off during an incident without restarting Bash. Switching between English and Russian keeps commands and terminal output unchanged.
 
 **Guided** offers four observations, then a chance to test your explanation. At an empty Bash prompt, choose **Insert**, read the command and press Enter. Compare the output with the question above the terminal. Open **Look closer** for a clue, then choose **Next step** when you are ready. You can try your own commands at any point.
 
@@ -46,7 +46,7 @@ If the learner needs help, start with the actual obstacle. The fifth step distin
 
 ## Transfer and review
 
-Exit the lab shell and save the first report with `./breakfix export checkout` on the host. Run `./breakfix reset checkout --shuffle` to try the other checkout failure. Reset discards the original lab files. Resume with `./breakfix shell checkout --web` and switch off **Guided mode**. The two tickets and first checks read identically. Find the first observation that diverges.
+Exit the lab shell and save the first report with `./bgc export checkout` on the host. Run `./bgc reset checkout --shuffle` to try the other checkout failure. Reset discards the original lab files. Resume with `./bgc shell checkout --web` and switch off **Guided mode**. The two tickets and first checks read identically. Find the first observation that diverges.
 
 For returns, predict what would have to be true for either earlier intervention to work. Collect one observation before editing. Explain the difference in your own words. The regression suite replays both interventions against returns and requires both to fail.
 

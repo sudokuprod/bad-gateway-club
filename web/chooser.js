@@ -174,18 +174,31 @@
       const level = element("span");
       level.className = "level";
       level.append(bars, element("span"));
-      row.append(icon(id), element("strong"), element("small"), level);
+      const tile = element("span");
+      tile.className = "tile";
+      tile.append(icon(id));
+      row.append(tile, element("strong"), element("small"), level, icon("arrow"));
       row.onclick = () => {
         if (starting) return;
         chosen = slot;
         if (again(slot) || (track !== "all" && routes[track].indexOf(slot) === 2)) window.walkthrough.setMode(false);
         if (library && problem !== "stale") problem = "";
         render();
+        if (!compact.matches) $("#selected-lab").scrollTop = 0;
         if (compact.matches) {
           $("#selected-lab").focus({preventScroll:true});
           $("#selected-lab").scrollIntoView({block:"start"});
         }
       };
+      row.addEventListener("keydown", event => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const path = routes[track];
+        const at = path.indexOf(slot);
+        const next = {ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: path.length - 1};
+        if (!Object.hasOwn(next, event.key)) return;
+        event.preventDefault();
+        rows.get(path[next[event.key]])?.focus();
+      });
       rows.set(slot, row);
       $("#lab-rows").append(row);
     }
@@ -232,6 +245,8 @@
       if ($("#lab-rows").dataset.path !== track) {
         $("#lab-rows").dataset.path = track;
         for (const slot of path) $("#lab-rows").append(rows.get(slot));
+        $("#lab-rows").scrollTop = 0;
+        $("#selected-lab").scrollTop = 0;
       }
       txt("#all-labs span", catalog.hidden ? pick("All labs", "Все тренажёры") : pick("Back to Bash", "К терминалу"));
       txt("#catalog-title", pick("Choose a lab", "Выберите тренажёр"));
@@ -240,8 +255,9 @@
         "Выберите инцидент, чтобы увидеть цель и первую команду.") :
         pick("Choose a ticket. Decide what to investigate first.", "Выберите заявку и решите, с чего начать расследование."));
       txt("#jump-list span", pick("Browse all labs", "К списку заданий"));
-      txt("#choices-title", pick("Incidents", "Инциденты") + " · " + path.length);
-      txt("#level-title", pick("Difficulty", "Сложность"));
+      txt("#choices-title", pick("Incidents", "Инциденты"));
+      const position = path.indexOf(chosen) + 1;
+      txt("#position", pick("Selected ", "Выбрано ") + position + " / " + path.length);
       for (const [slot, row] of rows) {
         const id = idOf(slot);
         row.disabled = starting;
@@ -262,6 +278,23 @@
       const parts = selected.title.split(/(\b[45]\d\d\b)/);
       title.textContent = parts[0];
       if (parts[1]) title.append(element("em", parts[1]), parts[2]);
+      // Show only the symptom already printed on this ticket.
+      const pager = $(".pager");
+      if (pager.dataset.slot !== chosen || pager.dataset.code !== (parts[1] || "")) {
+        $("#pager-code").style.display = parts[1] ? "" : "none";
+        $("#pager-icon").style.display = parts[1] ? "none" : "";
+        if (parts[1]) {
+          document.querySelectorAll("#pager-code g use").forEach((digit, i) => digit.setAttribute("href", "#bf-pager-" + parts[1][i]));
+        } else {
+          $("#pager-icon use").setAttribute("href", "#" + id);
+        }
+        if (pager.dataset.slot !== chosen && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+          pager.animate([{transform:"rotate(0)"}, {transform:"rotate(-5deg)"}, {transform:"rotate(3deg)"},
+            {transform:"rotate(-1deg)"}, {transform:"rotate(0)"}], {duration:420, easing:"ease-out"});
+        }
+        pager.dataset.slot = chosen;
+        pager.dataset.code = parts[1] || "";
+      }
       txt("#preview-impact", selected.impact);
       txt("#target-title", pick("Your goal", "Ваша цель"));
       txt("#preview-target", selected.goal);
@@ -283,12 +316,12 @@
       const errors = {
         busy: pick("Another tab is using Bash. Close that connection and retry.",
           "Терминал занят другой вкладкой. Отключите её и попробуйте снова."),
-        unavailable: pick("Could not open this lab. Check Docker and run ./breakfix status on the host.",
-          "Не удалось открыть задание. Проверьте Docker и выполните ./breakfix status на компьютере."),
-        baseline: pick("The initial failure could not be verified. Check ./breakfix status on the host.",
-          "Не удалось подтвердить исходный сбой. Выполните ./breakfix status на компьютере."),
+        unavailable: pick("Could not open this lab. Check Docker and run ./bgc status on the host.",
+          "Не удалось открыть задание. Проверьте Docker и выполните ./bgc status на компьютере."),
+        baseline: pick("The initial failure could not be verified. Check ./bgc status on the host.",
+          "Не удалось подтвердить исходный сбой. Выполните ./bgc status на компьютере."),
         stale: pick("This link has expired. In your host terminal run ",
-          "Связь потеряна. В терминале компьютера снова запустите ") + "./breakfix --web" + suffix
+          "Связь потеряна. В терминале компьютера снова запустите ") + "./bgc --web" + suffix
       };
       const needsFirst = again(chosen) && !canRepeat(id);
       const older = library?.older[chosen];
@@ -298,7 +331,7 @@
       txt("#launch-error", older ?
         pick("Lab build " + older + " belongs to another version. Reopen that copy to export evidence. Start separately with ",
              "Сборка " + older + " относится к другой версии. Для экспорта откройте прежнюю копию. Начните отдельно через ") +
-          "./breakfix --web --session practice-new" : errors[error] || "");
+          "./bgc --web --session practice-new" : errors[error] || "");
       const replay = $("#repeat-lab");
       replay.hidden = again(chosen) || !canRepeat(id);
       replay.disabled = starting || problem === "stale" || blocked.includes(id + ":repeat");
@@ -306,7 +339,7 @@
         pick("Try independently", "Повторить самостоятельно"));
       $("#repeat-note").hidden = replay.hidden && !again(chosen);
       txt("#repeat-note", blocked.includes(id + ":repeat") ?
-        pick("Replay unavailable. Check ./breakfix status.", "Повтор недоступен. Проверьте ./breakfix status.") :
+        pick("Replay unavailable. Check ./bgc status.", "Повтор недоступен. Проверьте ./bgc status.") :
         pick("A replay opens in a separate lab. The original files stay available.",
           "Повтор проходит отдельно. Файлы первой попытки сохранятся.") +
           (returning ? pick(" Save edits before leaving Bash.", " Перед выходом из Bash сохраните правки.") : ""));
@@ -321,7 +354,7 @@
         returning ? pick("Back to Bash", "К терминалу") :
         running.includes(chosen) ? pick("Resume lab", "Продолжить") :
         switching ? pick("Switch lab", "Перейти к заданию") : pick("Start lab", "Начать тренировку"));
-      if (!catalog.hidden) document.title = pick("Choose a lab", "Выбор тренажёра") + " · Breakfix";
+      if (!catalog.hidden) document.title = pick("Choose a lab", "Выбор тренажёра") + " · Bad Gateway Club";
     }
 
     function show(open) {
@@ -349,8 +382,9 @@
         render();
         window.scrollTo(0, 0);
         $("#catalog-title").focus({preventScroll:true});
+        if (!compact.matches) rows.get(chosen).scrollIntoView({block:"nearest"});
       } else {
-        document.title = $("#title").textContent + " · Breakfix";
+        document.title = $("#title").textContent + " · Bad Gateway Club";
         render();
         window.dispatchEvent(new Event("resumedesk"));
         $("#terminal textarea")?.focus({preventScroll:true});
@@ -389,7 +423,7 @@
     $("#repeat-lab").onclick = () => choose(idOf(chosen) + ":repeat");
     $("#jump-list").onclick = () => {
       rows.get(chosen).focus({preventScroll:true});
-      $("#choices").scrollIntoView({block:"start"});
+      rows.get(chosen).scrollIntoView({block:"center"});
     };
     window.addEventListener("keydown", event => {
       if (event.key === "Escape" && desk && !catalog.hidden && !starting) show(false);

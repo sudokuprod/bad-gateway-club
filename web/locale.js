@@ -26,7 +26,7 @@
     "Rejoin this lab from your computer’s terminal.": "Вернуться в это задание из терминала компьютера можно командой ниже.",
     "Or open all labs and your practice history.": "Или откройте все задания и историю попыток.",
     "Import report": "Импорт отчёта",
-    "Drop one Breakfix report here": "Перетащите сюда один отчёт Breakfix",
+    "Drop one lab report here": "Перетащите сюда один отчёт лаборатории",
     "Copy resume command": "Скопировать команду для возврата",
     "Reconnect": "Переподключиться",
     "Incident selection": "Выбор инцидента",
@@ -37,14 +37,14 @@
     "Practice mode": "Режим тренировки",
     "Interactive demo": "Демо",
     "Linux lab": "Лаборатория Linux",
-    "Run in the Breakfix folder": "Запустите в папке Breakfix",
+    "Run in the project folder": "Запустите в папке проекта",
     "Copy start command": "Скопировать команду запуска",
     "Copy": "Копировать",
     "Copied": "Скопировано",
     "Copied start command": "Команда запуска скопирована",
     "Open Bash, timeline and checks in one browser tab": "Открыть Bash, хронологию и проверки в одной вкладке",
-    "Breakfix checks your setup, builds the lab if needed and opens Bash. It asks before downloading the pinned Python image.":
-      "Breakfix проверит окружение, при необходимости соберёт лабораторию и откроет Bash. Перед загрузкой образа Python запросит разрешение.",
+    "The launcher checks your setup, builds the lab if needed and opens Bash. It asks before downloading the pinned Python image.":
+      "Скрипт проверит окружение, при необходимости соберёт лабораторию и откроет Bash. Перед загрузкой образа Python запросит разрешение.",
     "Requirements and first download": "Требования и первая загрузка",
     "Use Python 3.11+ and a local Docker Engine on macOS or Linux. Run":
       "Нужны Python 3.11+ и локальный Docker Engine на macOS или Linux. Выполните",
@@ -111,8 +111,8 @@
     "Restored": "Восстановлено",
     "Back to sample": "К примеру",
     "Run": "Введите",
-    "in Bash at any time. Breakfix also checks after a reload or a change to settings or permissions.":
-      "в Bash в любой момент. Breakfix также запускает проверку после перезагрузки сервиса, изменения настроек или прав.",
+    "in Bash at any time. The lab also checks after a reload or a change to settings or permissions.":
+      "в Bash в любой момент. Лаборатория также запускает проверку после перезагрузки сервиса, изменения настроек или прав.",
     "Recovery checks and observations": "Проверки восстановления и наблюдения",
     "Result": "Итог",
     "Check": "Проверка",
@@ -156,12 +156,12 @@
     "Imported session": "Сеанс из отчёта",
     "No notes in this report.": "В отчёте нет заметок.",
     "No logs in this report.": "В отчёте нет журналов.",
-    "Choose a complete Breakfix v1 JSON report created with ./breakfix export.":
-      "Выберите полный отчёт Breakfix v1 в формате JSON. Его создаёт команда ./breakfix export.",
+    "Choose a complete breakfix/v1 JSON report created with ./bgc export.":
+      "Выберите полный отчёт breakfix/v1 в формате JSON. Его создаёт команда ./bgc export.",
     "Choose one JSON report at a time.": "Выберите один JSON-отчёт.",
     "Choose a report smaller than 2 MiB.": "Выберите отчёт меньше 2 МиБ.",
     "Reading report.": "Читаем отчёт.",
-    "Invalid JSON. Choose a Breakfix export.": "Некорректный JSON. Выберите отчёт из Breakfix.",
+    "Invalid JSON. Choose a report from ./bgc export.": "Некорректный JSON. Выберите отчёт из ./bgc export.",
     "Could not read the file. Choose it again.": "Не удалось прочитать файл. Выберите его ещё раз.",
     "Clipboard access is unavailable. Use Ctrl+C or Command+C to copy the selection.":
       "Буфер обмена недоступен. Скопируйте выделенный текст через Ctrl+C или Command+C.",
@@ -238,8 +238,8 @@
     "To rejoin, run this command on the host.": "Чтобы вернуться, выполните команду на хосте.",
     "Reconnect within 45 seconds to keep this shell, or reopen the lab from the host.":
       "Подключитесь в течение 45 секунд, чтобы сохранить сеанс Bash, или откройте лабораторию на хосте заново.",
-    "Could not load incident data. Check that data.js is present or run ./breakfix list in your terminal.":
-      "Не удалось загрузить инциденты. Проверьте наличие data.js или выполните ./breakfix list в терминале.",
+    "Could not load incident data. Check that data.js is present or run ./bgc list in your terminal.":
+      "Не удалось загрузить инциденты. Проверьте наличие data.js или выполните ./bgc list в терминале.",
     "Input too large. Paste a smaller block.": "Слишком много текста. Вставьте меньший фрагмент.",
     "Lab terminal. Shift Tab moves to the toolbar.": "Терминал лаборатории. Shift Tab переводит фокус на панель инструментов."
   };

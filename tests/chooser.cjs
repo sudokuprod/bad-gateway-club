@@ -108,7 +108,26 @@ async function exercise(browser) {
   assert.equal(await language("en").getAttribute("aria-pressed"), "true");
   assert.doesNotMatch(await item("stock").innerText(), cyrillic);
   assert.equal(await page.locator("#with-steps").getAttribute("aria-pressed"), "true");
+  await page.evaluate(() => document.fonts.ready);
+  assert.match(await page.title(), /Bad Gateway Club/);
+  assert(await page.evaluate(() => [...document.fonts].some(f =>
+    f.family.includes("Sofia Sans") && f.status === "loaded")));
   await shot("en");
+  step = "checking keyboard selection and the incident pager";
+  const code = () => page.locator("#pager-code g use").evaluateAll(digits =>
+    digits.map(d => d.getAttribute("href").slice(-1)).join(""));
+  assert.equal(await code(), "502");
+  await item("checkout").focus();
+  await page.keyboard.press("ArrowDown");
+  assert(await item("rates").evaluate(row => document.activeElement === row));
+  assert.equal(await code(), "502");
+  await page.keyboard.press("Enter");
+  assert.equal(await code(), "503");
+  await item("stock").click();
+  assert.equal(await page.locator("#pager-icon use").getAttribute("href"), "#stock");
+  assert.equal(await page.locator("#pager-code").isVisible(), false);
+  await item("checkout").click();
+  assert.equal(await page.locator("#begin-lab").isEnabled(), true);
   await page.locator("#on-my-own").click();
   await setLanguage("ru");
   assert(!await page.locator("#first-help").isVisible());
@@ -119,6 +138,11 @@ async function exercise(browser) {
   await page.locator("#with-steps").click();
   assert.match(await item("stock").innerText(), cyrillic);
   await shot("ru");
+  step = "checking long translated incident titles";
+  await page.setViewportSize({width:1280, height:720});
+  await item("probes").click();
+  assert(await page.locator("#begin-lab").evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
+  await page.setViewportSize(desktop);
   for (const [track, names] of [["signals", ["alerts", "latency", "retries"]],
                                 ["recovery", ["probes", "deploy", "ledger"]]]) {
     await page.locator('[data-track="' + track + '"]').click();
@@ -258,7 +282,7 @@ async function exercise(browser) {
   await shot("ledger");
   await enter("exit 0");
   await page.locator("#offline").waitFor();
-  assert.match(await page.locator("#reopen").textContent(), /^\.\/breakfix --web --session choose-/);
+  assert.match(await page.locator("#reopen").textContent(), /^\.\/bgc --web --session choose-/);
   assert.match(await page.locator("#connection").innerText(), /закрыта/);
   assert.deepEqual(errors, []);
   console.log("PASS ", browser.version(), "nineteen labs, default EN, persistent RU, keyboard, 320–1440, " +

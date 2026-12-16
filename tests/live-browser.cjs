@@ -39,12 +39,14 @@ module.exports = async function testLive(browser, controls) {
     if (headers.referer) errors.push("Unexpected referer");
     if (resource !== "/state") {
       if (headers.authorization) errors.push("Credentials on a public asset");
-      if (!["/", "/desk.js", "/desk.css", "/data.js", "/locale.js", "/ru.js"].includes(resource)) {
+      if (!["/", "/desk.js", "/desk.css", "/data.js", "/locale.js", "/ru.js",
+            "/fonts/sofia-sans-extra-condensed-latin.v1.woff2", "/fonts/sofia-sans-extra-condensed-cyrillic.v1.woff2",
+            "/fonts/onest-latin.v1.woff2", "/fonts/onest-cyrillic.v1.woff2"].includes(resource)) {
         errors.push("Unexpected asset");
         return route.abort();
       }
       return route.fulfill({path:path.join(__dirname, "../web", resource === "/" ? "index.html" : resource),
-        headers: {"Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'"}});
+        headers: {"Referrer-Policy": "no-referrer", "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; font-src 'self'"}});
     }
     if (headers.authorization !== "Bearer " + token) errors.push("Missing credentials");
     requests++;
@@ -144,7 +146,7 @@ module.exports = async function testLive(browser, controls) {
   mode = "offline";
   await wait("#connection", "Disconnected");
   await fit();
-  assert.match(await text("#resume"), /^\.\/breakfix shell checkout --watch --session night-2$/);
+  assert.match(await text("#resume"), /^\.\/bgc shell checkout --watch --session night-2$/);
   assert.match(await text("#source"), /Previous result/);
   const count = requests;
   await page.waitForTimeout(1000);

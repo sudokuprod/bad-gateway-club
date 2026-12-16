@@ -14,10 +14,10 @@ window.createTerminal = function createTerminal(token, disconnect) {
     minimumContrastRatio: 4.5, disableStdin: true, screenReaderMode: true,
     linkHandler: {activate() {}},
     theme: {
-      background: "#132120", foreground: "#faf6ea", cursor: "#8fe6c3", cursorAccent: "#132120",
+      background: "#171729", foreground: "#fff2d6", cursor: "#7be4bf", cursorAccent: "#171729",
       selectionBackground: "#416560", selectionForeground: "#ffffff",
-      cyan: "#85dadd", brightCyan: "#85dadd", green: "#8fe6c3", brightGreen: "#8fe6c3",
-      yellow: "#ffba81", brightYellow: "#ffba81", red: "#ff9a72", brightRed: "#ff9a72"
+      cyan: "#85dadd", brightCyan: "#85dadd", green: "#7be4bf", brightGreen: "#7be4bf",
+      yellow: "#ffba81", brightYellow: "#ffba81", red: "#ff998f", brightRed: "#ff998f"
     }
   });
   term.loadAddon(fit);

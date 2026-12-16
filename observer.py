@@ -8,7 +8,7 @@ import threading
 
 from engine import EngineError
 from lab import history
-from preview import ASSETS, WEB
+from preview import ASSETS, WEB, read_asset
 from progress import Attempt, Journal
 
 HOST = "127.0.0.1"
@@ -33,7 +33,7 @@ TERMINAL_HEAD = GUIDE_HEAD + b"""<link rel="stylesheet" href="vendor/xterm.css">
   <script defer src="terminal.js"></script>
   """
 PUBLIC_EVENTS = {"start", "probe", "edit", "reload", "check", "restored", "hint", "note", "review"}
-CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; "
+CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; "
        "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
 
@@ -149,22 +149,19 @@ class _Reader(BaseHTTPRequestHandler):
                 state["practice"] = bridge.attempt.public()
                 body = json.dumps(state).encode()
             return self._reply(200, "application/json", body)
-        name = "index.html" if self.path == "/" else self.path.removeprefix("/")
         assets = ASSETS if bridge is None else ASSETS | DESK_ASSETS
         if library is not None:
             assets = ASSETS | DESK_ASSETS | LIBRARY_ASSETS
-        if not self.path.startswith("/") or name not in assets:
+        asset = read_asset(WEB, self.path, assets)
+        if asset is None:
             return self.send_error(404)
-        asset = WEB / name
-        if WEB.is_symlink() or asset.parent.is_symlink() or asset.is_symlink() or not asset.is_file():
-            return self.send_error(404)
-        content = asset.read_bytes()
+        name, content_type, content = asset
         if (library is not None or bridge is not None) and name == "index.html":
             marker = b'<script defer src="desk.js">'
             extra = LIBRARY_HEAD if library is not None else b""
             scripts = TERMINAL_HEAD if bridge is not None else GUIDE_HEAD
             content = content.replace(marker, scripts + extra + marker, 1)
-        self._reply(200, assets[name] + "; charset=utf-8", content)
+        self._reply(200, content_type, content)
 
     do_HEAD = do_GET
 

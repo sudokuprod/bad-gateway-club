@@ -1,17 +1,31 @@
 /* The connected shift keeps the same paper, headline and service colors as the reader. */
 body.workspace {
-  max-width: 108rem; padding-bottom: 1.5rem;
+  max-width: 108rem; padding-bottom: 1rem;
+  --gutter: clamp(.85rem, 1.5vw, 1.6rem);
   --rail: clamp(22rem, 31vw, 32rem);
   --workspace-height: clamp(29rem, 100dvh - 16rem, 66rem);
 }
-.workspace header { padding-block: .9rem }
+.workspace header { padding-block: .7rem }
+.workspace:not(.browsing) header { border-color: var(--ink) }
+.workspace #all-labs { background: var(--quiet); color: var(--ink) }
+.workspace #all-labs:hover { color: var(--plum); background: var(--butter) }
+.workspace:not(.browsing) .brief {
+  padding: 1rem 1.15rem; margin-block: .75rem; border-radius: .6rem;
+  background: var(--blue); color: var(--cream);
+}
+.workspace .brief h1 em { color: var(--butter) }
+.workspace.restored .brief h1 em { color: var(--mint) }
+.workspace .brief #goal, .workspace .brief aside h2 { color: var(--cream) }
+.workspace .brief aside h2 { font: 875 1.55rem/1 var(--display); text-transform: uppercase }
+.workspace .brief .guidance { background: var(--paper); color: var(--ink); padding-inline: .5rem }
+.workspace .brief #hint { color: var(--cream) }
+.workspace .brief :focus-visible { outline-color: var(--butter) }
 .workspace main {
   display: grid; column-gap: var(--gutter);
   grid-template: "ticket ticket" auto "console rail" var(--workspace-height) / minmax(0, 1fr) var(--rail);
   align-items: start;
 }
 .workspace .brief {
-  padding: 1.6rem 0 1.7rem;
   display: grid; gap: .45rem var(--gutter);
   grid-template-columns: minmax(0, 1fr) var(--rail);
 }
@@ -66,7 +80,7 @@ body.workspace {
 #insert-label { color: var(--trace-muted); font-size: .9rem; margin-right: .25rem }
 .shell-actions code { font-size: .86rem; user-select: none; overflow-wrap: anywhere }
 #console .shell-actions button:not(#hint) {
-  border: 1px solid #536e67;
+  border: 1px solid #6a617d;
   padding-inline: .75rem; background: var(--screen); color: var(--milk);
 }
 #console .shell-actions #insert-probe { color: var(--success) }
@@ -86,7 +100,7 @@ body:has(#console.wide) { overflow: hidden }
   padding: 1rem 0 0; flex: none; max-height: calc(var(--workspace-height) - 13rem);
   overflow: auto; scrollbar-width: thin; overscroll-behavior: contain;
 }
-.workspace #result,.workspace #feed-title { font-size: 1.5rem }
+.workspace #result,.workspace #feed-title { font-size: 1.85rem }
 .workspace .heading { justify-content: space-between; gap: .5rem }
 .workspace #verdict { font-size: .89rem; color: var(--soft) }
 .workspace #verdict.fail { color: var(--signal) }

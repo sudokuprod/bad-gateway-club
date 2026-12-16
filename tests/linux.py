@@ -40,18 +40,18 @@ def verify_tree(path, expected, root=ROOT):
     for item in root.rglob("*"):
         require(not item.is_symlink() and (item.is_dir() or item.is_file()),
                 "Unexpected link or special file in source tree.")
-        actual.add("breakfix/" + item.relative_to(root).as_posix())
-    actual.add("breakfix")
+        actual.add("bad-gateway-club/" + item.relative_to(root).as_posix())
+    actual.add("bad-gateway-club")
     with tarfile.open(path, "r:gz") as archive:
         revision = archive.pax_headers.get("comment", "")
         require(re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", revision), "Missing git archive revision.")
-        name = re.fullmatch(r"breakfix-([a-f0-9]{7,64})\.tar\.gz", path.name)
+        name = re.fullmatch(r"bad-gateway-club-([a-f0-9]{7,64})\.tar\.gz", path.name)
         require(name and revision.startswith(name[1]), "Archive filename must match its Git revision.")
         for member in archive:
             require(member.name in actual and not {".git", "AGENTS.md", "CLAUDE.md", "out"} &
                     set(Path(member.name).parts), "Missing, duplicate or unsafe archive entry.")
             actual.remove(member.name)
-            item = root / member.name.removeprefix("breakfix").lstrip("/")
+            item = root / member.name.removeprefix("bad-gateway-club").lstrip("/")
             if member.isdir() and item.is_dir():
                 continue
             require(member.isfile() and item.is_file() and item.stat().st_nlink == 1

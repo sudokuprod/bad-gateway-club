@@ -77,7 +77,7 @@ def checkout(columns, *, workspace=False, case="checkout"):
     master, slave = pty.openpty()
     try:
         termios.tcsetwinsize(slave, (32, columns))
-        with subprocess.Popen(["./breakfix", "start", *session, *flags], cwd=ROOT, env=env,
+        with subprocess.Popen(["./bgc", "start", *session, *flags], cwd=ROOT, env=env,
                               stdin=slave, stdout=slave, stderr=slave, start_new_session=True) as child:
             os.close(slave)
             slave = None
@@ -92,7 +92,7 @@ def checkout(columns, *, workspace=False, case="checkout"):
         if slave is not None:
             os.close(slave)
         os.close(master)
-        result = subprocess.run(["./breakfix", "stop", *session, "--yes"], cwd=ROOT,
+        result = subprocess.run(["./bgc", "stop", *session, "--yes"], cwd=ROOT,
                                 text=True, capture_output=True, timeout=30)
         require(result.returncode == 0, f"Cleanup failed for {session[-1]}: {result.stderr}")
 

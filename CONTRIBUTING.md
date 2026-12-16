@@ -1,4 +1,4 @@
-# Contributing to Breakfix
+# Contributing to Bad Gateway Club
 
 Describe the behavior you want to change, how to reproduce it and which checks you ran. Use synthetic data throughout. Keep session URLs and files from `reports/` and `out/` private. Exports can contain notes and log excerpts. Leave incident solutions out of public bug reports.
 

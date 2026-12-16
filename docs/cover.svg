@@ -1,31 +1,244 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="222" viewBox="0 0 1200 222" role="img" aria-labelledby="title desc">
-  <title id="title">Breakfix — Linux incident practice</title>
-  <desc id="desc">The orders request returns 502 while the health check on the same port returns 200.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="480" viewBox="0 0 1400 480" role="img" aria-labelledby="cover-title cover-description">
+  <title id="cover-title">Bad Gateway Club — Linux incident practice</title>
+  <desc id="cover-description">The pager shows 502. In the terminal, http 8080/orders returns HTTP 502 Bad Gateway. On the same port, http 8080/health returns HTTP 200 OK.</desc>
+  <style>
+    /* The default frame contains the complete transcript. */
+    @media screen and (prefers-reduced-motion: no-preference) {
+      .pager { transform-origin:350px 250px; animation:ring .62s cubic-bezier(.36,.03,.62,.97) .09s; }
+      .orders { animation:typing 1.04s steps(16,end) .45s backwards; }
+      .failure { animation:answer .14s cubic-bezier(.23,1,.32,1) 1.63s backwards; }
+      .next { animation:prompt .02s steps(1,end) 2.12s backwards; }
+      .health { animation:typing 1.04s steps(16,end) 2.23s backwards; }
+      .success { animation:answer .14s cubic-bezier(.23,1,.32,1) 3.41s backwards; }
+    }
+    @keyframes ring {
+      0%,100% { transform:rotate(0); }
+      10% { transform:translate(1px,-4px) rotate(3.75deg); }
+      23% { transform:translate(-3px,-4px) rotate(-3.75deg); }
+      35% { transform:translate(2px,-4px) rotate(3.5deg); }
+      48% { transform:translate(-2px,0) rotate(-3deg); }
+      60% { transform:rotate(2.5deg); }
+      72% { transform:rotate(-1.75deg); }
+      85% { transform:rotate(1deg); }
+    }
+    @keyframes typing {
+      from { transform:translateX(0); opacity:1; }
+      to { transform:translateX(384px); opacity:1; }
+    }
+    @keyframes prompt { from { opacity:0; } to { opacity:1; } }
+    @keyframes answer {
+      from { opacity:0; transform:translateY(4px); }
+      to { opacity:1; transform:translateY(0); }
+    }
+  </style>
   <defs>
-    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#46625b"/></pattern>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M4 5h.1M16 17h.1" fill="none" stroke="#173d9d" stroke-linecap="round" stroke-width="6.5"/>
+    </pattern>
+    <!-- Hand-cut display letters on a 112 unit cap height. -->
+    <path id="letter-b" d="M1 0L21 -1Q41 -2 41 22L41 36Q41 49 32 53Q43 58 43 73L43 87Q42 111 22 112L0 113ZM16 17V46Q26 47 26 36L26 25Q26 16 16 17ZM16 62L16 94Q27 95 27 84L27 72Q27 61 16 62Z"/>
+    <path id="letter-a" d="M0 112L10 1L36 -1L46 112L28 113L27 92L18 92L17 111ZM18 75H27L23 21Z"/>
+    <path id="letter-d" d="M1 -1L20 -1Q41 -1 42 23L42 87Q42 111 20 112L0 113ZM16 17L16 94Q26 95 26 85V26Q26 16 16 17Z"/>
+    <path id="letter-g" d="M44 40L28 41V24Q28 16 23 16Q18 16 18 24L17 90Q17 98 22 98Q28 98 28 88V68L22 68V51L45 50L44 92Q43 114 22 114Q0 114 0 90V23Q1 -2 24 -2Q45 -2 45 23Z"/>
+    <path id="letter-t" d="M0 0L41 -1L41 19L29 20L28 113L11 112L12 20L0 20Z"/>
+    <path id="letter-e" d="M0 0L39 -1L38 19L17 19V45L34 44L33 63L17 64L17 94L38 93L37 112L0 113Z"/>
+    <path id="letter-w" d="M0 0L15 -1L18 70L26 1L40 0L46 70L50 0L65 -1L57 111L39 113L32 53L25 112L7 113Z"/>
+    <path id="letter-y" d="M0 1L18 -1L24 42L30 -1L47 -1L32 63L31 113L14 113L15 63Z"/>
+    <path id="letter-c" d="M43 43L27 45L27 23Q27 15 22 15Q17 15 17 23L17 89Q17 97 22 97Q27 97 27 89L27 66L43 64V91Q43 114 21 114Q0 114 0 90L0 23Q1 -2 23 -2Q44 -2 44 21Z"/>
+    <path id="letter-l" d="M1 0L18 -1L17 93L34 92L34 112L0 113Z"/>
+    <path id="letter-u" d="M0 1L18 0L17 90Q17 97 22 97Q27 97 27 90L28 0L45 -1L44 92Q43 114 21 114Q0 114 0 91Z"/>
+    <g id="name" fill-rule="evenodd">
+      <use href="#letter-b" transform="translate(0 -6) scale(1 1.08)"/>
+      <use href="#letter-a" transform="translate(46 1)"/>
+      <use href="#letter-d" transform="translate(96)"/>
+      <use href="#letter-g" transform="translate(163 -5) scale(1 1.07)"/>
+      <use href="#letter-a" transform="translate(212 1)"/>
+      <use href="#letter-t" transform="translate(252 -1) scale(1 1.025)"/>
+      <use href="#letter-e" transform="translate(297)"/>
+      <use href="#letter-w" transform="translate(339 -1)"/>
+      <use href="#letter-a" transform="translate(402)"/>
+      <use href="#letter-y" transform="translate(443 -1) scale(1 1.035)"/>
+      <use href="#letter-c" transform="translate(511 -4) scale(1 1.07)"/>
+      <use href="#letter-l" transform="translate(559)"/>
+      <use href="#letter-u" transform="translate(596 1)"/>
+      <use href="#letter-b" transform="translate(646 -2) scale(1 1.05)"/>
+    </g>
+    <clipPath id="row"><rect x="0" y="-35" width="410" height="46"/></clipPath>
+    <g id="cursor">
+      <rect x="0" y="-35" width="410" height="46" fill="#291d22"/>
+      <rect x="1" y="-30" width="18" height="34" fill="#ffcf44"/>
+    </g>
+    <g id="bf-pager-body" stroke-linecap="round" stroke-linejoin="round" fill="#291d22" stroke="#291d22">
+      <!-- The paper cut follows the silhouette, including the aerial and top key. -->
+      <g fill="#fff3cf" stroke="#fff3cf" stroke-width="32">
+        <path d="M161 137L198 94L259 91L275 111ZM72 283L120 250L87 353Z"/>
+        <path d="M56 185Q30 207 27 245Q22 287 54 317L66 313Q46 282 48 247Q50 212 69 192ZM74 210Q53 246 68 279L80 274Q68 243 85 217Z"/>
+        <path d="M673 186Q688 225 666 263L654 258Q671 219 657 192ZM646 205Q656 229 643 246L631 242Q639 225 634 208Z"/>
+        <path d="M199 101L167 57L190 43L212 94ZM234 87L233 23L263 27L246 88ZM270 94L294 55L312 71L279 102Z"/>
+        <path d="M636 19L678 39L640 83L670 94L589 148L609 103L581 97Z"/>
+        <path d="M87 332Q89 361 110 371Q85 374 78 407Q74 378 50 370Q76 363 87 332Z"/>
+        <g transform="matrix(.991 -.229 .271 .97 101 151)">
+          <path d="M74 -3L73 -21Q73 -28 58 -29L47 -99Q43 -115 24 -112Q4 -109 7 -90L18 -24Q10 -17 13 10L0 33L-27 56Q-38 70 -38 99L-36 254Q-36 309 25 310L386 310Q407 311 424 297L451 272Q470 258 469 224L468 50Q468 0 411 0L393 0L389 -11Q388 -20 376 -20L326 -20Q312 -19 306 1Z"/>
+        </g>
+      </g>
+
+      <!-- Offset wedges and sound waves. -->
+      <g stroke-width="7">
+        <path fill="#ffcf44" d="M56 185C18 217 15 282 54 317L66 313C38 264 44 227 69 192ZM74 210Q53 246 68 279L80 274Q68 243 85 217Z"/>
+        <path fill="#ffcf44" d="M673 186Q688 225 666 263L654 258Q671 219 657 192ZM646 205Q656 229 643 246L631 242Q639 225 634 208Z"/>
+        <path fill="#ff889c" d="M199 101L167 57L190 43L212 94ZM234 87L233 23L263 27L246 88ZM270 94L294 55L312 71L279 102Z"/>
+        <path fill="#ffcf44" d="M234 87L233 23L263 27L246 88Z"/>
+        <path fill="#7be4bf" d="M87 332Q89 361 110 371Q85 374 78 407Q74 378 50 370Q76 363 87 332Z"/>
+      </g>
+
+      <g transform="matrix(.991 -.229 .271 .97 101 151)">
+        <!-- Rubber aerial, its metal socket and the raised mute key. -->
+        <path stroke-width="10" d="M22 -3L7 -90C4 -109 19 -114 32 -112Q45 -111 47 -99L61 -9Z"/>
+        <path fill="#665264" stroke="none" d="M19 -95Q19 -103 30 -104Q36 -104 37 -97L43 -54L29 -52Z"/>
+        <path fill="#ff889c" stroke-width="6" d="M9 -78L49 -84L52 -67L12 -61Z"/>
+        <path fill="none" stroke="#fff3cf" stroke-width="6" d="M17 -89Q13 -102 26 -104"/>
+        <path fill="#7be4bf" stroke-width="9" d="M13 14L12 -13Q12 -26 22 -27L58 -29Q72 -30 73 -18L75 1Z"/>
+        <path fill="none" stroke-width="6" d="M29 -22V-5M45 -23V-6M60 -19V-10"/>
+        <path fill="#e8575f" stroke-width="10" d="M302 8L310 -10Q314 -20 327 -20L377 -20Q390 -19 391 -8L394 5Z"/>
+        <path fill="#ff889c" stroke-width="6" d="M323 1L327 -13Q329 -20 340 -20L377 -20Q390 -19 391 -8L394 5Z"/>
+        <path fill="none" stroke="#fff3cf" stroke-width="5" d="M338 -11L361 -11"/>
+
+        <!-- Deep orange moulding on the underside. -->
+        <path fill="#d85e30" stroke-width="12" d="M22 10L-27 56Q-38 70 -38 99L-36 254Q-36 309 25 310L386 310Q407 311 424 297L451 272Q470 258 469 224Z"/>
+        <path fill="#ff9636" stroke="none" d="M-31 93Q-31 72 -14 57L13 34L14 246L-22 274Q-30 262 -30 241Z"/>
+        <path fill="#291d22" stroke="none" d="M31 256L457 254L430 287Q402 302 369 301L281 304L367 293L172 296L143 303L62 305L123 293L26 295L-3 282Z"/>
+        <path fill="none" stroke-width="5.5" d="M12 30Q-18 50 -18 88L-17 230Q-20 295 48 293L177 293M407 282L388 301"/>
+        <path fill="none" stroke-width="7" d="M-31 118L-4 94M-29 129L-4 107M-30 142L-4 120M-29 155L-4 132M-31 167L-4 145"/>
+        <path fill="none" stroke-width="4" d="M-27 205L-5 186M-21 213L-7 202M-17 224L0 209"/>
+        <path stroke="#ffcf44" stroke-width="5" d="M185 293L225 293M237 293L246 293"/>
+
+        <!-- Yellow faceplate. -->
+        <path fill="#ffcf44" stroke-width="11" d="M0 56Q-1 0 56 0C148 -1 315 2 412 0Q469 -1 468 54L469 227Q469 281 413 280L62 278Q1 279 1 224Z"/>
+        <path fill="#ff9234" stroke="none" d="M444 44C450 106 451 155 450 198Q448 239 420 252Q438 202 379 211L338 212Q309 213 300 238Q287 204 253 214Q243 217 234 230Q210 196 179 226Q171 236 172 252L54 251Q24 251 12 228Q16 270 65 272L414 274Q465 275 463 226L462 43Q459 24 444 15Z"/>
+        <path fill="#fff3cf" stroke="none" d="M10 61Q7 7 61 8L369 10Q337 16 305 16L90 19C45 19 25 20 18 58L11 110ZM391 11Q440 5 449 30Q436 16 397 17Z"/>
+        <path fill="none" stroke="#fff3cf" stroke-width="7" d="M16 123L16 144"/>
+        <path fill="#e2742a" stroke="none" d="M28 144L438 116L446 175Q444 209 406 209L64 207Q34 207 28 180Z"/>
+        <path fill="#fff3cf" stroke="none" d="M34 166Q40 197 79 194L412 185L440 169Q436 202 405 202L59 201Q35 195 34 166Z"/>
+
+        <!-- Bezel, inset LCD bevel and reflected light. -->
+        <path fill="#54404a" stroke-width="10" d="M32 63Q32 29 66 29L407 28Q439 28 439 62L440 164Q440 194 406 194L67 193Q32 195 32 162Z"/>
+        <path stroke="none" d="M36 58Q41 32 67 33L404 32Q431 32 435 57L429 64L54 170L40 180Q34 173 36 153Z"/>
+        <path fill="none" stroke="#93686a" stroke-width="4.5" d="M89 186L341 187M355 187L370 187M412 186Q429 186 431 168"/>
+        <path fill="#418f81" stroke-width="6" d="M47 64Q47 43 68 43L404 42Q425 42 425 63L426 157Q426 179 404 179L68 178Q47 177 47 157Z"/>
+        <path fill="#7be4bf" stroke="none" d="M58 70Q58 54 77 54L416 53Q422 53 422 66L423 156Q423 176 404 176L68 175Q58 175 58 165Z"/>
+        <path fill="#b0f2c9" stroke="none" d="M71 175L169 54H202L106 175ZM121 175L218 54H230L134 175ZM299 175L394 53H416Q421 53 422 62L332 175Z"/>
+        <path fill="none" stroke="#d7f9d1" stroke-width="5" d="M411 96L411 145Q413 164 398 165L378 165"/>
+
+        <!-- Fluted speaker. -->
+        <g fill="none" stroke="#fff3cf" stroke-width="12">
+          <path d="M50 246L61 224M70 246L81 224M90 246L101 224M110 246L121 224M130 246L141 224"/>
+        </g>
+        <path fill="none" stroke-width="12" d="M48 242L59 220M68 242L79 220M88 242L99 220M108 242L119 220M128 242L139 220"/>
+
+        <!-- Two navigation buttons and a bubblegum key. -->
+        <path stroke-width="8" d="M176 238Q176 215 198 215Q222 215 221 238Q221 261 197 261Q176 260 176 238ZM238 238Q238 215 261 215Q284 215 284 238Q284 261 260 261Q238 261 238 238ZM303 239Q304 215 330 215L389 214Q414 214 414 237Q414 263 387 263L328 262Q303 261 303 239Z"/>
+        <g fill="#fff3cf" stroke-width="7">
+          <path d="M181 231C181 202 225 202 225 231C225 258 181 260 181 231ZM243 231C243 202 287 203 287 231C287 260 244 260 243 231Z"/>
+          <path fill="#e8575f" d="M309 233Q309 210 335 210L397 210Q420 210 420 231Q420 254 396 254L331 254Q309 254 309 233Z"/>
+        </g>
+        <path stroke="none" d="M192 231L209 220L209 242ZM277 231L259 242L259 220Z"/>
+        <path stroke="none" fill="#ff889c" d="M314 232Q314 214 335 214L398 214Q416 214 416 229Q411 241 394 241L332 241Q317 240 314 232Z"/>
+        <path fill="none" stroke="#fff3cf" stroke-width="5.5" d="M325 224Q331 218 344 219M392 220L398 220"/>
+        <path fill="none" stroke-width="7" d="M349 231L360 240L379 221"/>
+
+        <!-- Print dots and nicks in the case. -->
+        <g stroke="none" fill="#ce5a2a">
+          <circle cx="439" cy="213" r="2"/><circle cx="449" cy="213" r="2.7"/>
+          <circle cx="434" cy="223" r="2"/><circle cx="444" cy="223" r="2.8"/><circle cx="454" cy="223" r="3.3"/>
+          <circle cx="429" cy="233" r="2"/><circle cx="439" cy="233" r="2.8"/><circle cx="449" cy="233" r="3.3"/>
+          <circle cx="434" cy="243" r="2.6"/><circle cx="444" cy="243" r="3.4"/>
+          <circle cx="429" cy="253" r="2.6"/><circle cx="439" cy="253" r="3.4"/>
+        </g>
+        <path fill="none" stroke-width="4" d="M40 265L60 256M60 271L75 264M444 18L437 24M450 24L442 33"/>
+      </g>
+      <path fill="#ff889c" stroke-width="9" d="M636 19L678 39L640 83L670 94L589 148L609 103L581 97Z"/>
+      <path fill="#fff3cf" stroke="none" d="M641 34L654 41L607 82Z"/>
+    </g>
+
+    <!-- Message and reception pictograms. -->
+    <g id="bf-pager-status" transform="matrix(.991 -.229 .271 .97 101 151)" stroke="#291d22" fill="#291d22" stroke-linecap="round" stroke-linejoin="round" stroke-width="5.5">
+      <path fill="#7be4bf" d="M74 81H113V108H74Z"/>
+      <path fill="none" d="M75 83L93 98L112 83"/>
+      <path d="M77 144V139M88 144V132M99 144V124M110 144V117"/>
+    </g>
+
+    <!-- Seven-segment glyphs. Each cell has a 92 unit advance. -->
+    <path id="bf-pager-0" fill="#291d22" stroke="none" d="M5 3L8 0H74L77 3L62 18H20ZM79 5L82 8V40L73 49L64 40V20ZM82 65L82 97L79 100L64 85V65L73 56ZM5 102L20 87H62L77 102L74 105H8ZM0 65L9 56L18 65V85L3 100L0 97ZM3 5L18 20V40L9 49L0 40V8Z"/>
+    <path id="bf-pager-2" fill="#291d22" stroke="none" d="M5 3L8 0H74L77 3L62 18H20ZM79 5L82 8V40L73 49L64 40V20ZM10 52.5L19 44H63L72 52.5L63 61H19ZM0 65L9 56L18 65V85L3 100L0 97ZM5 102L20 87H62L77 102L74 105H8Z"/>
+    <path id="bf-pager-5" fill="#291d22" stroke="none" d="M5 3L8 0H74L77 3L62 18H20ZM3 5L18 20V40L9 49L0 40V8ZM10 52.5L19 44H63L72 52.5L63 61H19ZM82 65L82 97L79 100L64 85V65L73 56ZM5 102L20 87H62L77 102L74 105H8Z"/>
+    <path id="bf-pager-8" fill="#291d22" stroke="none" d="M5 3L8 0H74L77 3L62 18H20ZM79 5L82 8V40L73 49L64 40V20ZM82 65L82 97L79 100L64 85V65L73 56ZM5 102L20 87H62L77 102L74 105H8ZM0 65L9 56L18 65V85L3 100L0 97ZM3 5L18 20V40L9 49L0 40V8ZM10 52.5L19 44H63L72 52.5L63 61H19Z"/>
+    <g id="bf-pager-idle" transform="matrix(.991 -.229 .271 .97 101 151) translate(143 63) skewX(-5)" opacity=".13">
+      <use href="#bf-pager-8"/>
+      <use href="#bf-pager-8" x="92"/>
+      <use href="#bf-pager-8" x="184"/>
+    </g>
+    <g id="art">
+      <use href="#bf-pager-body"/>
+      <use href="#bf-pager-status"/>
+      <use href="#bf-pager-idle"/>
+      <g transform="matrix(.991 -.229 .271 .97 101 151) translate(143 63) skewX(-5)">
+        <use href="#bf-pager-5"/>
+        <use href="#bf-pager-0" x="92"/>
+        <use href="#bf-pager-2" x="184"/>
+      </g>
+    </g>
   </defs>
-  <rect width="1200" height="222" rx="14" fill="#132120"/>
-  <rect x="525" y="12" width="658" height="198" fill="url(#grid)" opacity=".55"/>
-  <g transform="translate(52 53) scale(1.9)" fill="#ff956e" fill-rule="evenodd">
-    <path d="M0 2h18c9 0 12 9 5 15H0Zm8 6v4h9a2 2 0 0 0 0-4Z"/>
-    <path d="M0 20h23c7 6 4 15-5 15H0Zm8 5v4h9a2 2 0 0 0 0-4Z"/>
-    <path d="M26 2h16v6H29ZM29 11h10v6H26ZM31 20h8L29 35h-8Z"/>
-  </g>
-  <text x="146" y="117" fill="#faf8ef" font-family="Helvetica Neue,Arial,sans-serif" font-weight="bold" font-size="86" letter-spacing="-4">Breakfix</text>
-  <text x="53" y="170" fill="#c6d9d2" font-family="Georgia,serif" font-size="35">Linux incident practice</text>
-  <g stroke="#82a49b" stroke-width="2.5" fill="none">
-    <path d="M544 111H680Q701 111 701 90V81Q701 60 722 60H1116M680 111Q701 111 701 132V141Q701 162 722 162H1116"/>
-    <circle cx="544" cy="111" r="6" fill="#132120"/>
-  </g>
-  <g font-family="Menlo,Consolas,monospace" font-size="26">
-    <path fill="#132120" d="M560 89h104v44H560zM747 36h219v48H747zM747 138h219v48H747z"/>
-    <text x="571" y="120" fill="#c6d9d2">:8080</text>
-    <text x="769" y="69" fill="#faf8ef">GET /orders</text>
-    <text x="769" y="171" fill="#faf8ef">GET /health</text>
-    <rect x="1016" y="31" width="125" height="58" rx="9" fill="#ff956e"/>
-    <rect x="1016" y="133" width="125" height="58" rx="9" fill="#8fe6c3"/>
-    <g font-weight="bold" font-size="31" fill="#132120">
-      <text x="1050" y="71">502</text><text x="1050" y="173">200</text>
+
+  <rect width="1400" height="480" fill="#2456c9"/>
+  <path fill="url(#dots)" d="M0 0H330L0 184ZM1400 0H1120L1400 177ZM976 480L1400 307V480ZM0 306L440 480H0Z"/>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <g fill="#fff3cf">
+      <path d="M745 32C746 64 755 70 782 75Q753 80 744 111Q740 80 709 76Q739 70 745 32Z"/>
+      <path d="M1230 375Q1234 413 1264 417Q1234 420 1229 456Q1225 423 1196 418Q1226 414 1230 375Z"/>
+      <path d="M1290 367Q1294 386 1310 390Q1293 392 1288 412Q1286 393 1268 389Q1285 386 1290 367Z"/>
+    </g>
+
+    <!-- Bad Gateway Club -->
+    <g transform="translate(57 53) rotate(-1.6) skewX(-7) scale(.935 1)" aria-label="Bad Gateway Club">
+      <use href="#name" transform="translate(-5 10)" fill="#291d22" stroke="#291d22" stroke-width="16"/>
+      <use href="#name" transform="translate(-3 8)" fill="#ff889c" stroke="#ff889c" stroke-width="7"/>
+      <use href="#name" fill="#291d22" stroke="#291d22" stroke-width="10"/>
+      <use href="#name" fill="#fff3cf"/>
+    </g>
+
+    <g transform="translate(740 27) scale(.9)">
+      <g class="pager"><use href="#art"/></g>
+    </g>
+
+    <!-- Both probes run against the same port. -->
+    <g transform="translate(100 207)">
+      <rect x="6" y="12" width="596" height="238" rx="25" fill="#173488"/>
+      <rect width="596" height="238" rx="22" fill="#291d22" stroke="#fff3cf" stroke-width="14"/>
+      <path fill="#fff3cf" d="M0 21Q0 0 21 0H575Q596 0 596 21V27H0Z"/>
+      <g stroke="#291d22" stroke-width="4">
+        <circle cx="23" cy="12" r="9" fill="#ff889c"/>
+        <circle cx="52" cy="12" r="9" fill="#ffcf44"/>
+        <circle cx="81" cy="12" r="9" fill="#7be4bf"/>
+        <path d="M106 12H544M562 5L576 19M562 19L576 5"/>
+      </g>
+      <g font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="39" font-weight="700" fill="#fff3cf">
+        <g transform="translate(78 78)">
+          <text x="-46" fill="#ffcf44">$</text>
+          <text textLength="384" lengthAdjust="spacingAndGlyphs">http 8080/orders</text>
+          <g clip-path="url(#row)"><use href="#cursor" class="orders" opacity="0"/></g>
+        </g>
+        <g transform="translate(78 121)">
+          <text class="failure" fill="#ff889c" textLength="480" lengthAdjust="spacingAndGlyphs">HTTP 502 Bad Gateway</text>
+        </g>
+        <g transform="translate(78 175)" class="next">
+          <text x="-46" fill="#ffcf44">$</text>
+          <text textLength="384" lengthAdjust="spacingAndGlyphs">http 8080/health</text>
+          <g clip-path="url(#row)"><use href="#cursor" class="health" opacity="0"/></g>
+        </g>
+        <g transform="translate(78 218)">
+          <text class="success" fill="#7be4bf" textLength="264" lengthAdjust="spacingAndGlyphs">HTTP 200 OK</text>
+        </g>
+      </g>
     </g>
   </g>
 </svg>

@@ -23,7 +23,7 @@ from terminal import OUT, ROOT, require
 
 
 def containers(session):
-    status = subprocess.run(["./breakfix", "status"], cwd=ROOT, timeout=30,
+    status = subprocess.run(["./bgc", "status"], cwd=ROOT, timeout=30,
                             check=True, text=True, capture_output=True)
     return set(re.findall(r"^breakfix-([a-z]+)-" + re.escape(session) + r"\s", status.stdout, re.M))
 
@@ -170,11 +170,11 @@ def launch(port, *, chrome=False, practice=False):
             if practice and "checkout" in containers(session):
                 replay = retry_name(session, key(Engine().identity("checkout", session)))
                 if "checkout" in containers(replay):
-                    subprocess.run(["./breakfix", "stop", "checkout", "--session", replay, "--yes"],
+                    subprocess.run(["./bgc", "stop", "checkout", "--session", replay, "--yes"],
                                    cwd=ROOT, stdout=subprocess.DEVNULL, check=True, timeout=30)
                     require(not containers(replay), "Replay was not cleaned up")
             for case in sorted(containers(session)):
-                subprocess.run(["./breakfix", "stop", case, "--session", session, "--yes"],
+                subprocess.run(["./bgc", "stop", case, "--session", session, "--yes"],
                                cwd=ROOT, stdout=subprocess.DEVNULL, check=True, timeout=30)
             require(not containers(session), "Lab chooser cleanup failed")
     print("PASS  chooser closed, link kept private, test containers removed")

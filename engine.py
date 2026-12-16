@@ -55,9 +55,9 @@ def _invoke(args, *, data=None, tty=False, timeout=20) -> subprocess.CompletedPr
         result = subprocess.run(["docker", *args], env=env, input=data, timeout=timeout,
                                 capture_output=not tty, check=False)
     except FileNotFoundError as e:
-        raise EngineError("Docker CLI missing. Install Docker and run ./breakfix doctor.") from e
+        raise EngineError("Docker CLI missing. Install Docker and run ./bgc doctor.") from e
     except subprocess.TimeoutExpired as e:
-        raise EngineError("Docker timed out. Check ./breakfix status before retrying.") from e
+        raise EngineError("Docker timed out. Check ./bgc status before retrying.") from e
     except OSError as e:
         raise EngineError(f"Cannot run Docker ({e.strerror}).") from e
     if not tty:
@@ -82,13 +82,13 @@ def _endpoint() -> str:
         host = _output(_invoke(args + ([context] if context else []), timeout=8),
                        "Cannot read the local Docker context. Check docker context ls.")
     if not re.fullmatch(r"unix:///[^?#\x00-\x1f]+", host):
-        raise EngineError("Breakfix requires a local Docker Unix socket. Select a local context.")
+        raise EngineError("Bad Gateway Club requires a local Docker Unix socket. Select a local context.")
     try:
         path = Path(host.removeprefix("unix://")).resolve(strict=True)
         if not stat.S_ISSOCK(path.stat().st_mode):
             raise OSError
     except (OSError, RuntimeError) as e:
-        raise EngineError("Docker socket unavailable. Start local Docker and run ./breakfix doctor.") from e
+        raise EngineError("Docker socket unavailable. Start local Docker and run ./bgc doctor.") from e
     return f"unix://{path}"
 
 
@@ -202,7 +202,7 @@ class Engine:
         value = _output(self._run("version", "--format",
                                   "{{.Client.Version}} {{.Server.Version}} {{.Server.Os}}/{{.Server.Arch}}",
                                   timeout=10),
-                        "Docker is unavailable. Start local Docker and run ./breakfix doctor.")
+                        "Docker is unavailable. Start local Docker and run ./bgc doctor.")
         fields = value.split()
         if len(fields) != 3 or not fields[2].startswith("linux/"):
             raise EngineError("A local Linux Docker engine is required.")
@@ -245,7 +245,7 @@ class Engine:
         source = hashlib.sha256(_archive()).hexdigest()
         inspection = self._run("image", "inspect", f"breakfix:lab-{source[:16]}")
         if inspection.returncode:
-            raise MissingImage("No image for this revision. Run ./breakfix build.")
+            raise MissingImage("No image for this revision. Run ./bgc build.")
         row = _record(inspection, "Cannot inspect the lab image.")
         try:
             cfg = row["Config"]
@@ -255,7 +255,7 @@ class Engine:
                 return row["Id"]
         except (KeyError, TypeError):
             pass
-        raise EngineError("Unexpected image metadata. Rebuild with ./breakfix build.")
+        raise EngineError("Unexpected image metadata. Rebuild with ./bgc build.")
 
     def start(self, case: str, session: str, *, seed=None) -> str:
         name = validate_start(case, session, seed)
@@ -278,7 +278,7 @@ class Engine:
         started = self._run(*args, image, case, timeout=45)
         if started.returncode and "already in use" in started.stderr:
             raise EngineError(f"{name} already exists. Use shell to resume or reset to discard it.")
-        cid = _output(started, "Cannot start the isolated lab. Check ./breakfix doctor and ./breakfix status.")
+        cid = _output(started, "Cannot start the isolated lab. Check ./bgc doctor and ./bgc status.")
         row = self.info(case, session)
         if row["Id"] != cid or row["Image"] != image:
             raise EngineError("The session changed during launch. Access refused.")
@@ -286,7 +286,7 @@ class Engine:
 
     def _inspect(self, case, session):
         row = _record(self._run("container", "inspect", _name(case, session)),
-                      f"Cannot find {case}/{session}. Check ./breakfix status or start the incident.")
+                      f"Cannot find {case}/{session}. Check ./bgc status or start the incident.")
         _owned(row, case, session)
         return row
 
@@ -328,7 +328,7 @@ class Engine:
 
     def sessions(self) -> str:
         return _output(self._run("container", "ls", "--all", "--filter", f"label={OWNER}",
-                                 "--format", "{{.Names}}\t{{.State}}"), "Cannot list local Breakfix sessions.")
+                                 "--format", "{{.Names}}\t{{.State}}"), "Cannot list local Bad Gateway Club sessions.")
 
     def terminal(self, cid, case, session):
         """Create only the fixed PTY worker for this already authorized attempt."""

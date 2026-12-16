@@ -40,7 +40,7 @@ python3 -B tests/lessons.py
 
 The first command checks all 19 English and Russian lessons without Docker. It checks the opening probe against each ticket, validates the other commands and scans the text for known repair instructions.
 
-The second repeats those checks and needs the local lab image built by `make verify` or `./breakfix build`. It runs four Bash diagnostics in each of 20 fresh containers, including both checkout failures. Each of the 80 commands must produce the expected exit status and evidence. Each run checks the timeline, confirms that the original incident remains open and removes its container.
+The second repeats those checks and needs the local lab image built by `make verify` or `./bgc build`. It runs four Bash diagnostics in each of 20 fresh containers, including both checkout failures. Each of the 80 commands must produce the expected exit status and evidence. Each run checks the timeline, confirms that the original incident remains open and removes its container.
 
 ## Optional Chrome checks
 
@@ -54,7 +54,7 @@ python3 -B tests/catalogue.py --chrome
 
 The first command runs the WebSocket exercise, then opens a direct lab in Chrome. It switches from Independent to Guided, checks that an inserted probe waits for Enter and compares the timeline and verdict with terminal output. It tests keyboard controls and layouts, records `out/desk-*.png` and measures time to visible recovery. The second command checks the read-only browser view. The third checks the Guided default in the catalogue, language changes during an unfinished command, step position after reload and switching between labs. It also checks both interview paths, a partial alert fix, automatic recovery and a SQLite comparison in real Bash. It then completes First shift in three real lab containers, checks the opposite draw, preserved files and historical outcome, and measures the final row and cursor at ten window and text sizes. Run just this part with `python3 -B tests/catalogue.py --practice`. The non-browser timings measure the HTTP snapshot. Browser rendering can add latency.
 
-With axe-core installed, set `BREAKFIX_AXE=1` for the desk and catalogue checks to scan for accessibility issues. The separate `node tests/browser.cjs` check requires axe-core and exercises the offline demo, report imports and simulated live states. Its optional argument `http://127.0.0.1:PORT/` points to a static `preview.py` server. Never pass a private live URL on the command line. Breakfix serves its pinned browser assets locally. Learners need none of these test tools.
+With axe-core installed, set `BREAKFIX_AXE=1` for the desk and catalogue checks to scan for accessibility issues. The separate `node tests/browser.cjs` check requires axe-core and exercises the offline demo, report imports and simulated live states. Its optional argument `http://127.0.0.1:PORT/` points to a static `preview.py` server. Never pass a private live URL on the command line. Bad Gateway Club serves its pinned browser assets locally. Learners need none of these test tools.
 
 ## Independent Linux acceptance
 
@@ -63,7 +63,7 @@ Use a separate native Linux x86_64 machine or runner with local Docker Engine, P
 The release archive comes from this command in a clean checkout.
 
 ```sh
-git archive --prefix=breakfix/ --format=tar.gz HEAD > "breakfix-$(git rev-parse --short HEAD).tar.gz"
+git archive --prefix=bad-gateway-club/ --format=tar.gz HEAD > "bad-gateway-club-$(git rev-parse --short HEAD).tar.gz"
 ```
 
 On the independent machine, set `ARCHIVE` to the archive filename and `SHA256` to its expected hash. Verify the archive before extraction.
@@ -71,7 +71,7 @@ On the independent machine, set `ARCHIVE` to the archive filename and `SHA256` t
 ```sh
 printf '%s  %s\n' "$SHA256" "$ARCHIVE" | sha256sum -c - &&
 tar -xzf "$ARCHIVE" &&
-cd breakfix &&
+cd bad-gateway-club &&
 python3 tests/linux.py --archive "../$ARCHIVE" --sha256 "$SHA256"
 ```
 

@@ -204,7 +204,7 @@ class Library:
             if old:
                 old.owner.release()
         view.close()
-        print(f"Lab open · {case} / {selected}   |   Save: ./breakfix export {case} --session {selected}",
+        print(f"Lab open · {case} / {selected}   |   Save: ./bgc export {case} --session {selected}",
               flush=True)
         return {"desk": next_view.token}
 
@@ -216,7 +216,7 @@ class Library:
                 current = self.view.bridge
                 if current is None:
                     if time.monotonic() >= self.deadline:
-                        raise EngineError("Selection timed out. Run ./breakfix --web to try again.")
+                        raise EngineError("Selection timed out. Run ./bgc --web to try again.")
                 elif current.finished.is_set() or (not current.owner.locked() and
                         (current.process.poll() is not None or time.monotonic() >= current.deadline)):
                     return current.wait()
@@ -236,7 +236,7 @@ def launch(engine, session, seed, port):
         try:
             url = f"http://{HOST}:{server.server_port}/#choose={library.view.token}"
             if not webbrowser.open(url):
-                raise EngineError("No desktop browser found. Run ./breakfix list, then ./breakfix start CASE.")
+                raise EngineError("No desktop browser found. Run ./bgc list, then ./bgc start CASE.")
             print("Choose a lab in your browser. Keep this window open. Ctrl-C closes the desk.", flush=True)
             return library.run()
         finally:
@@ -245,8 +245,8 @@ def launch(engine, session, seed, port):
             http.join()
             library.view.close()
             if library.view.case:
-                print("Sessions kept. List them with ./breakfix status")
+                print("Sessions kept. List them with ./bgc status")
                 active = (retry_name(session, library.view.metadata["identities"][library.view.case])
                           if library.view.repeat else session)
-                print(f"Reopen catalogue  ./breakfix --web --session {session}")
-                print(f"Discard files  ./breakfix stop {library.view.case} --session {active}")
+                print(f"Reopen catalogue  ./bgc --web --session {session}")
+                print(f"Discard files  ./bgc stop {library.view.case} --session {active}")

@@ -1,10 +1,10 @@
-# Breakfix field guide
+# Bad Gateway Club field guide
 
 [Quick start](../README.md) · [Labs](#choose-another-incident) · [Session controls](#save-resume-or-start-over) · [Automation](#automation)
 
 ## Your first investigation
 
-Leave the launcher open. In the [catalogue](catalogue.png), select **Checkout returns 502** and choose **Start lab**. Choose **Resume lab** to continue a running attempt. On a new attempt Breakfix confirms the initial symptom before it hands you a shell.
+Leave the launcher open. In the [catalogue](catalogue.png), select **Checkout returns 502** and choose **Start lab**. Choose **Resume lab** to continue a running attempt. On a new attempt the launcher confirms the initial symptom before it hands you a shell. Use the arrow keys to move between incidents and Enter to preview a selection. Only the launch button opens Bash.
 
 **Guided** gives you four observations to make and a fifth step to test your explanation. Click **Look closer** for a question about the current output. You can step back, skip ahead or switch to **Independent** without losing the shell. Only a service check can mark the incident as restored. Use **I’m stuck** on the last step for help with a tool, an unchanged symptom or an open check. **Keep open in Bash** pins the explanation. The title collapses the step so you can read more output.
 
@@ -32,7 +32,7 @@ You can also use coreutils, grep, sed, awk and Python. To replace one line from 
 
 ### How recovery works
 
-When Bash returns to the prompt, Breakfix checks for changes to relevant files, permissions and service reloads. A change triggers real test traffic, including writes. Saving a configuration can leave the live process using earlier settings. Check the service log to see what it applied.
+When Bash returns to the prompt, the lab checks for changes to relevant files, permissions and service reloads. A change triggers real test traffic, including writes. Saving a configuration can leave the live process using earlier settings. Check the service log to see what it applied.
 
 Reading logs and waiting at the prompt leave the service alone. Run `check` yourself after other interventions. Cached details describe the last measurement, even when the system has changed since. The timeline groups requests by route to keep identifiers private. Use the service logs to follow an individual order or product.
 
@@ -42,20 +42,20 @@ For checkout, five different orders must survive creation and readback. The chec
 
 ### Work in the browser
 
-Choose **All labs** to browse the catalogue while keeping the current shell. Escape returns to that shell. Switching to a different incident closes this shell and its jobs. Save any edits first. Files and timeline stay in the original running container. To free its resources, export your work and stop that incident on the host. A direct command such as `./breakfix start prices --web` skips the catalogue and stays on that incident.
+Choose **All labs** to browse the catalogue while keeping the current shell. Escape returns to that shell. Switching to a different incident closes this shell and its jobs. Save any edits first. Files and timeline stay in the original running container. To free its resources, export your work and stop that incident on the host. A direct command such as `./bgc start prices --web` skips the catalogue and stays on that incident.
 
 Use Tab for Bash completion and the arrow keys for command history. Ctrl-C interrupts the current job. Shift-Tab moves focus to the toolbar. Expand the terminal for long logs and press Escape to return. You can scroll the timeline independently. On a narrow screen, use the jump links above the terminal.
 
-Only one tab can control this terminal. Refreshing the page rejoins the same shell for up to 45 seconds after disconnection. Breakfix retains up to 128 KiB of recent terminal output in memory for reconnects. A command may continue running during that time. Keep the link private and use synthetic data only. Type `exit` in Bash or press Ctrl-C in the host launcher to close the connection promptly. Reopen the session with `./breakfix --web`.
+Only one tab can control this terminal. Refreshing the page rejoins the same shell for up to 45 seconds after disconnection. The launcher retains up to 128 KiB of recent terminal output in memory for reconnects. A command may continue running during that time. Keep the link private and use synthetic data only. Type `exit` in Bash or press Ctrl-C in the host launcher to close the connection promptly. Reopen the session with `./bgc --web`.
 
 ## Other ways to practice
 
 | Command | Where to work |
 | --- | --- |
-| `./breakfix --web` | [Choose a lab](catalogue.png), then use [Bash, timeline and checks](workspace.png) in one tab. |
-| `./breakfix` | [Terminal workspace](checkout.png) with pinned activity and [automatic checks](restored.png). |
-| `./breakfix --watch` | Type in the host terminal and follow the [read-only desk](live.png) alongside it. |
-| `./breakfix shell checkout --plain` | Rejoin a running attempt with classic Bash and manual checks. |
+| `./bgc --web` | [Choose a lab](catalogue.png), then use [Bash, timeline and checks](workspace.png) in one tab. |
+| `./bgc` | [Terminal workspace](checkout.png) with pinned activity and [automatic checks](restored.png). |
+| `./bgc --watch` | Type in the host terminal and follow the [read-only desk](live.png) alongside it. |
+| `./bgc shell checkout --plain` | Rejoin a running attempt with classic Bash and manual checks. |
 
 In the terminal workspace, use Ctrl-L to redraw the screen. Below 64 columns or 20 rows, in a dumb terminal or with `NO_COLOR=1`, you get a scrolling brief with automatic checks. The browser modes work on a local desktop. Never forward the port to another machine.
 
@@ -65,7 +65,7 @@ In the terminal workspace, use Ctrl-L to redraw the screen. Below 64 columns or 
 
 ## Choose another incident
 
-Run `./breakfix list` on the host. Use `./breakfix start prices --web` to investigate stale prices in a browser. Substitute another ID below for your next shift.
+Run `./bgc list` on the host. Use `./bgc start prices --web` to investigate stale prices in a browser. Substitute another ID below for your next shift.
 
 | ID | Signal | What recovery must demonstrate |
 | --- | --- | --- |
@@ -93,26 +93,26 @@ Each new `latency` or `ledger` attempt draws fresh data. You may recognise the i
 
 The desk identifies checks repeated after a fresh start. Rates, queue, events and space focus on the live service. Rates and queue also validate saved settings. An open prerequisite can leave the cold test pending. A fresh start proves that a new operation works with saved configuration. This test does not migrate historical data.
 
-For a repeatable checkout draw, start with `./breakfix start checkout --seed monday`. An unseeded fresh start can repeat a previous draw. The checker measures service behavior. Your explanation of the evidence is part of the debrief.
+For a repeatable checkout draw, start with `./bgc start checkout --seed monday`. An unseeded fresh start can repeat a previous draw. The checker measures service behavior. Your explanation of the evidence is part of the debrief.
 
 ## Save, resume or start over
 
 **My progress** shows your recent browser attempts. The first successful measurement stays in the history even if you later break the live service again. The current desk always uses the latest valid measurement. Reopening the same attempt restores its step. A reset begins a new attempt.
 
-To try again without overwriting work, choose **Try independently** in the catalogue after recovery. **Resume replay** returns to that separate attempt. Checkout selects the other failure on the first replay. The original and the replay each consume a running container. Return through the same `./breakfix --web` session to keep the practice record together. If you reset or stop the original, its older replay stays available through `./breakfix status` and the host CLI. To start another independent replay, stop its previous `rep-…` container after saving any evidence.
+To try again without overwriting work, choose **Try independently** in the catalogue after recovery. **Resume replay** returns to that separate attempt. Checkout selects the other failure on the first replay. The original and the replay each consume a running container. Return through the same `./bgc --web` session to keep the practice record together. If you reset or stop the original, its older replay stays available through `./bgc status` and the host CLI. To start another independent replay, stop its previous `rep-…` container after saving any evidence.
 
 An **Older build** message means that the running lab was created with different source files. Use the matching project copy to export it. Start in a different session to keep it intact.
 
-`exit` leaves the container running. From the host, use `./breakfix status` to list sessions and `./breakfix shell checkout --web` to rejoin one. You can also run `./breakfix logs checkout` or `./breakfix timeline checkout --follow` in another terminal. Ctrl-C stops the feed.
+`exit` leaves the container running. From the host, use `./bgc status` to list sessions and `./bgc shell checkout --web` to rejoin one. You can also run `./bgc logs checkout` or `./bgc timeline checkout --follow` in another terminal. Ctrl-C stops the feed.
 
 **Export before reset, stop or Docker shutdown. Temporary files will be lost.** Export runs a new check and saves a JSON report in `./reports/` even when the incident remains open. Reports include notes and log tails. Use synthetic data and keep them local.
 
 ```sh
-./breakfix export checkout
-./breakfix stop checkout
+./bgc export checkout
+./bgc stop checkout
 ```
 
-To retry instead, run `./breakfix reset checkout` and rejoin with `./breakfix`. Add `--shuffle` to reset to the other checkout failure. Both reset and stop ask for confirmation. Use `--session night-2` on each command for a separate attempt.
+To retry instead, run `./bgc reset checkout` and rejoin with `./bgc`. Add `--shuffle` to reset to the other checkout failure. Both reset and stop ask for confirmation. Use `--session night-2` on each command for a separate attempt.
 
 ## Automation
 
@@ -120,11 +120,11 @@ Interactive starts handle preparation. For detached runs, preload the pinned bas
 
 ```sh
 docker pull python:3.13-slim-bookworm@sha256:73aa5faee130c60da030e105ec971ccf57473fbd22ce73bd6fc9ba99a40b838d
-./breakfix build
-./breakfix doctor
-./breakfix start checkout --detach --session demo
-./breakfix check checkout --json --session demo
-./breakfix stop checkout --session demo --yes
+./bgc build
+./bgc doctor
+./bgc start checkout --detach --session demo
+./bgc check checkout --json --session demo
+./bgc stop checkout --session demo --yes
 ```
 
 A fresh incident returns **1**. Allow for that status in scripts so cleanup still runs. Check and export return **0** for recovery and **2** for a usage or environment error. Interrupted host commands return 130. In automation, `--yes` confirms loss of temporary data.
