@@ -80,10 +80,10 @@ const INCIDENTS = {
     "probe": "tail dispatch.ndjson",
     "hints": [
       "How many requests should a retry produce? How many warehouse instructions?",
-      "Compare id, attempt and sku in dispatch.ndjson. Which field stays the same on a retry but changes for a second order of the same product?",
+      "Compare id, attempt and sku. Does the service also send another shipment when you repeat the exact same request?",
       "Try http POST 8080/delivery '{\"id\":\"a1\",\"attempt\":\"r1\",\"sku\":\"tea\"}'. Change attempt, then change both id and attempt. Compare dispatch.ndjson with the policy in delivery.conf."
     ],
-    "review": "The service treated each transport attempt as a new shipment. A successful response alone cannot tell you how many labels printed. Which two orders disprove grouping by SKU? What would have to survive a restart to protect earlier orders?"
+    "review": "Did the duplicate key change, or did the service forget a previous order? Try the identical request twice, then change the attempt. What else must survive a restart to protect earlier orders?"
   },
   "uploads": {
     "title": "Valid uploads return 413",
@@ -191,7 +191,7 @@ const INCIDENTS = {
       "Use http 8080/retries to see the failure modes. Compare transient with unsafe. Did a timeout prevent a write?",
       "Sketch the calls at each layer in retries.conf. How many times can an outer attempt trigger the entire inner sequence?"
     ],
-    "review": "Two independent retry loops multiplied the load. Compare the attempt journal for a transient read and an uncertain write. Where would you put a deadline, backoff and jitter in production?"
+    "review": "Which layer spent the retry budget? Find the boundaries between client attempts and gateway attempts in the journal. How would deadlines, backoff and jitter change the impact?"
   },
   "probes": {
     "title": "A dependency outage restarts the API",
@@ -200,10 +200,10 @@ const INCIDENTS = {
     "probe": "http POST 8080/probes '{\"id\":\"api-7\",\"state\":\"dependency\"}'",
     "hints": [
       "Read restart and traffic separately. Which decision could make a database outage worse?",
-      "Compare live and ready in logs for a dependency failure and a hang.",
+      "Compare heartbeat, live and ready in logs for a dependency failure and a hang. Do the observed signals describe the worker itself?",
       "Map the signals in probes.conf to both actions. Would a worker warming up be safe to send traffic to?"
     ],
-    "review": "A recoverable dependency failure triggered a restart, while a heartbeat alone admitted traffic. Explain why disabling restarts is dangerous. How would a slow startup change a Kubernetes probe design?"
+    "review": "Did the supervisor use the wrong signal or did the signal measure the wrong service? Compare a dependency outage with a hang. What could go wrong if restarts were disabled?"
   },
   "deploy": {
     "title": "Yesterday\u2019s release is back",
@@ -414,7 +414,7 @@ const SAMPLES = {
   "checkout": [
     {
       "case": "checkout",
-      "checkedAt": "2026-12-16T19:11:24+00:00",
+      "checkedAt": "2026-12-16T19:43:19+00:00",
       "checks": [
         {
           "name": "Customer request",
@@ -441,22 +441,22 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:11:23+00:00",
+          "at": "2026-12-16T19:43:18+00:00",
           "kind": "start",
           "text": "Checkout returns 502"
         },
         {
-          "at": "2026-12-16T19:11:23+00:00",
+          "at": "2026-12-16T19:43:19+00:00",
           "kind": "check",
           "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
         },
         {
-          "at": "2026-12-16T19:11:24+00:00",
+          "at": "2026-12-16T19:43:19+00:00",
           "kind": "check",
           "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
         },
         {
-          "at": "2026-12-16T19:11:24+00:00",
+          "at": "2026-12-16T19:43:19+00:00",
           "kind": "check",
           "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
         }
@@ -464,7 +464,7 @@ const SAMPLES = {
     },
     {
       "case": "checkout",
-      "checkedAt": "2026-12-16T19:11:28+00:00",
+      "checkedAt": "2026-12-16T19:43:23+00:00",
       "checks": [
         {
           "name": "Customer request",
@@ -496,52 +496,52 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:11:23+00:00",
+          "at": "2026-12-16T19:43:18+00:00",
           "kind": "start",
           "text": "Checkout returns 502"
         },
         {
-          "at": "2026-12-16T19:11:23+00:00",
+          "at": "2026-12-16T19:43:19+00:00",
           "kind": "check",
           "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
         },
         {
-          "at": "2026-12-16T19:11:24+00:00",
+          "at": "2026-12-16T19:43:19+00:00",
           "kind": "check",
           "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
         },
         {
-          "at": "2026-12-16T19:11:24+00:00",
+          "at": "2026-12-16T19:43:19+00:00",
           "kind": "check",
           "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
         },
         {
-          "at": "2026-12-16T19:11:26+00:00",
+          "at": "2026-12-16T19:43:21+00:00",
           "kind": "check",
           "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
         },
         {
-          "at": "2026-12-16T19:11:26+00:00",
+          "at": "2026-12-16T19:43:21+00:00",
           "kind": "reload",
           "text": "proxy \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:11:26+00:00",
+          "at": "2026-12-16T19:43:22+00:00",
           "kind": "check",
           "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
         },
         {
-          "at": "2026-12-16T19:11:27+00:00",
+          "at": "2026-12-16T19:43:22+00:00",
           "kind": "check",
           "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
         },
         {
-          "at": "2026-12-16T19:11:27+00:00",
+          "at": "2026-12-16T19:43:22+00:00",
           "kind": "reload",
           "text": "proxy \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:11:28+00:00",
+          "at": "2026-12-16T19:43:23+00:00",
           "kind": "restored",
           "text": "GET /orders via :8080 \u00b7 200 \u00b7 5/5 orders verified \u00b7 Cold start passed"
         }
@@ -551,7 +551,7 @@ const SAMPLES = {
   "rates": [
     {
       "case": "rates",
-      "checkedAt": "2026-12-16T19:11:38+00:00",
+      "checkedAt": "2026-12-16T19:43:33+00:00",
       "checks": [
         {
           "name": "Customer request",
@@ -583,12 +583,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:11:37+00:00",
+          "at": "2026-12-16T19:43:33+00:00",
           "kind": "start",
           "text": "Shipping quotes return 503"
         },
         {
-          "at": "2026-12-16T19:11:38+00:00",
+          "at": "2026-12-16T19:43:33+00:00",
           "kind": "check",
           "text": "GET /rates via :8080 \u00b7 503 \u00b7 0/5 transactions verified"
         }
@@ -596,7 +596,7 @@ const SAMPLES = {
     },
     {
       "case": "rates",
-      "checkedAt": "2026-12-16T19:11:39+00:00",
+      "checkedAt": "2026-12-16T19:43:34+00:00",
       "checks": [
         {
           "name": "Customer request",
@@ -628,22 +628,22 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:11:37+00:00",
+          "at": "2026-12-16T19:43:33+00:00",
           "kind": "start",
           "text": "Shipping quotes return 503"
         },
         {
-          "at": "2026-12-16T19:11:38+00:00",
+          "at": "2026-12-16T19:43:33+00:00",
           "kind": "check",
           "text": "GET /rates via :8080 \u00b7 503 \u00b7 0/5 transactions verified"
         },
         {
-          "at": "2026-12-16T19:11:38+00:00",
+          "at": "2026-12-16T19:43:34+00:00",
           "kind": "check",
           "text": "GET /rates via :8080 \u00b7 200 \u00b7 5/5 transactions verified"
         },
         {
-          "at": "2026-12-16T19:11:39+00:00",
+          "at": "2026-12-16T19:43:34+00:00",
           "kind": "restored",
           "text": "GET /rates via :8080 \u00b7 200 \u00b7 5/5 transactions verified"
         }
@@ -653,7 +653,7 @@ const SAMPLES = {
   "stock": [
     {
       "case": "stock",
-      "checkedAt": "2026-12-16T19:11:40+00:00",
+      "checkedAt": "2026-12-16T19:43:36+00:00",
       "checks": [
         {
           "name": "Customer request",
@@ -685,12 +685,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:11:40+00:00",
+          "at": "2026-12-16T19:43:36+00:00",
           "kind": "start",
           "text": "Stock requests cannot connect"
         },
         {
-          "at": "2026-12-16T19:11:40+00:00",
+          "at": "2026-12-16T19:43:36+00:00",
           "kind": "check",
           "text": "GET /stock via :8080 \u00b7 ConnectionRefusedError \u00b7 0/5 transactions verified"
         }
@@ -698,7 +698,7 @@ const SAMPLES = {
     },
     {
       "case": "stock",
-      "checkedAt": "2026-12-16T19:11:42+00:00",
+      "checkedAt": "2026-12-16T19:43:37+00:00",
       "checks": [
         {
           "name": "Customer request",
@@ -735,27 +735,27 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:11:40+00:00",
+          "at": "2026-12-16T19:43:36+00:00",
           "kind": "start",
           "text": "Stock requests cannot connect"
         },
         {
-          "at": "2026-12-16T19:11:40+00:00",
+          "at": "2026-12-16T19:43:36+00:00",
           "kind": "check",
           "text": "GET /stock via :8080 \u00b7 ConnectionRefusedError \u00b7 0/5 transactions verified"
         },
         {
-          "at": "2026-12-16T19:11:41+00:00",
+          "at": "2026-12-16T19:43:37+00:00",
           "kind": "check",
           "text": "GET /stock via :8080 \u00b7 ConnectionRefusedError \u00b7 0/5 transactions verified"
         },
         {
-          "at": "2026-12-16T19:11:41+00:00",
+          "at": "2026-12-16T19:43:37+00:00",
           "kind": "reload",
           "text": "stock \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:11:42+00:00",
+          "at": "2026-12-16T19:43:37+00:00",
           "kind": "restored",
           "text": "GET /stock via :8080 \u00b7 200 \u00b7 5/5 transactions verified \u00b7 Cold start passed"
         }
@@ -765,7 +765,7 @@ const SAMPLES = {
   "space": [
     {
       "case": "space",
-      "checkedAt": "2026-12-16T19:11:45+00:00",
+      "checkedAt": "2026-12-16T19:43:40+00:00",
       "checks": [
         {
           "name": "Export headroom",
@@ -792,12 +792,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:11:45+00:00",
+          "at": "2026-12-16T19:43:40+00:00",
           "kind": "start",
           "text": "Storage stays full after cleanup"
         },
         {
-          "at": "2026-12-16T19:11:45+00:00",
+          "at": "2026-12-16T19:43:40+00:00",
           "kind": "check",
           "text": "79 MiB available \u00b7 need 110 MiB \u00b7 4/4 transactions verified"
         }
@@ -805,7 +805,7 @@ const SAMPLES = {
     },
     {
       "case": "space",
-      "checkedAt": "2026-12-16T19:11:46+00:00",
+      "checkedAt": "2026-12-16T19:43:41+00:00",
       "checks": [
         {
           "name": "Export headroom",
@@ -832,27 +832,27 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:11:45+00:00",
+          "at": "2026-12-16T19:43:40+00:00",
           "kind": "start",
           "text": "Storage stays full after cleanup"
         },
         {
-          "at": "2026-12-16T19:11:45+00:00",
+          "at": "2026-12-16T19:43:40+00:00",
           "kind": "check",
           "text": "79 MiB available \u00b7 need 110 MiB \u00b7 4/4 transactions verified"
         },
         {
-          "at": "2026-12-16T19:11:45+00:00",
+          "at": "2026-12-16T19:43:41+00:00",
           "kind": "check",
           "text": "79 MiB available \u00b7 need 110 MiB \u00b7 4/4 transactions verified"
         },
         {
-          "at": "2026-12-16T19:11:45+00:00",
+          "at": "2026-12-16T19:43:41+00:00",
           "kind": "reload",
           "text": "space \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:11:46+00:00",
+          "at": "2026-12-16T19:43:41+00:00",
           "kind": "restored",
           "text": "127 MiB available \u00b7 need 110 MiB \u00b7 4/4 transactions verified"
         }
@@ -862,7 +862,7 @@ const SAMPLES = {
   "events": [
     {
       "case": "events",
-      "checkedAt": "2026-12-16T19:11:48+00:00",
+      "checkedAt": "2026-12-16T19:43:43+00:00",
       "checks": [
         {
           "name": "Collector pressure",
@@ -889,12 +889,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:11:48+00:00",
+          "at": "2026-12-16T19:43:43+00:00",
           "kind": "start",
           "text": "Open file count keeps climbing"
         },
         {
-          "at": "2026-12-16T19:11:48+00:00",
+          "at": "2026-12-16T19:43:43+00:00",
           "kind": "check",
           "text": "34 open descriptors \u00b7 GET /events \u00b7 503 \u00b7 30/30 events delivered"
         }
@@ -902,7 +902,7 @@ const SAMPLES = {
     },
     {
       "case": "events",
-      "checkedAt": "2026-12-16T19:11:50+00:00",
+      "checkedAt": "2026-12-16T19:43:45+00:00",
       "checks": [
         {
           "name": "Collector pressure",
@@ -929,32 +929,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:11:48+00:00",
+          "at": "2026-12-16T19:43:43+00:00",
           "kind": "start",
           "text": "Open file count keeps climbing"
         },
         {
-          "at": "2026-12-16T19:11:48+00:00",
+          "at": "2026-12-16T19:43:43+00:00",
           "kind": "check",
           "text": "34 open descriptors \u00b7 GET /events \u00b7 503 \u00b7 30/30 events delivered"
         },
         {
-          "at": "2026-12-16T19:11:48+00:00",
+          "at": "2026-12-16T19:43:44+00:00",
           "kind": "reload",
           "text": "events \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:11:49+00:00",
+          "at": "2026-12-16T19:43:44+00:00",
           "kind": "check",
           "text": "6 open descriptors \u00b7 GET /events \u00b7 200 \u00b7 Event delivery incomplete"
         },
         {
-          "at": "2026-12-16T19:11:49+00:00",
+          "at": "2026-12-16T19:43:44+00:00",
           "kind": "reload",
           "text": "events \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:11:50+00:00",
+          "at": "2026-12-16T19:43:45+00:00",
           "kind": "restored",
           "text": "6 open descriptors \u00b7 GET /events \u00b7 200 \u00b7 30/30 events delivered"
         }
@@ -964,7 +964,7 @@ const SAMPLES = {
   "returns": [
     {
       "case": "returns",
-      "checkedAt": "2026-12-16T19:11:52+00:00",
+      "checkedAt": "2026-12-16T19:43:47+00:00",
       "checks": [
         {
           "name": "Customer request",
@@ -991,12 +991,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:11:52+00:00",
+          "at": "2026-12-16T19:43:47+00:00",
           "kind": "start",
           "text": "Return requests get a 502"
         },
         {
-          "at": "2026-12-16T19:11:52+00:00",
+          "at": "2026-12-16T19:43:47+00:00",
           "kind": "check",
           "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
         }
@@ -1004,7 +1004,7 @@ const SAMPLES = {
     },
     {
       "case": "returns",
-      "checkedAt": "2026-12-16T19:11:54+00:00",
+      "checkedAt": "2026-12-16T19:43:49+00:00",
       "checks": [
         {
           "name": "Customer request",
@@ -1036,42 +1036,42 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:11:52+00:00",
+          "at": "2026-12-16T19:43:47+00:00",
           "kind": "start",
           "text": "Return requests get a 502"
         },
         {
-          "at": "2026-12-16T19:11:52+00:00",
+          "at": "2026-12-16T19:43:47+00:00",
           "kind": "check",
           "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
         },
         {
-          "at": "2026-12-16T19:11:52+00:00",
+          "at": "2026-12-16T19:43:48+00:00",
           "kind": "reload",
           "text": "proxy \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:11:53+00:00",
+          "at": "2026-12-16T19:43:48+00:00",
           "kind": "check",
           "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
         },
         {
-          "at": "2026-12-16T19:11:53+00:00",
+          "at": "2026-12-16T19:43:48+00:00",
           "kind": "reload",
           "text": "proxy \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:11:53+00:00",
+          "at": "2026-12-16T19:43:49+00:00",
           "kind": "check",
           "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
         },
         {
-          "at": "2026-12-16T19:11:54+00:00",
+          "at": "2026-12-16T19:43:49+00:00",
           "kind": "reload",
           "text": "proxy \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:11:54+00:00",
+          "at": "2026-12-16T19:43:49+00:00",
           "kind": "restored",
           "text": "GET /orders via :8080 \u00b7 200 \u00b7 5/5 orders verified \u00b7 Cold start passed"
         }
@@ -1081,7 +1081,7 @@ const SAMPLES = {
   "delivery": [
     {
       "case": "delivery",
-      "checkedAt": "2026-12-16T19:11:57+00:00",
+      "checkedAt": "2026-12-16T19:43:53+00:00",
       "checks": [
         {
           "name": "Customer delivery",
@@ -1113,12 +1113,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:11:57+00:00",
+          "at": "2026-12-16T19:43:52+00:00",
           "kind": "start",
           "text": "One order ships twice"
         },
         {
-          "at": "2026-12-16T19:11:57+00:00",
+          "at": "2026-12-16T19:43:53+00:00",
           "kind": "check",
           "text": "2 shipments for one order \u00b7 retry HTTP 201"
         }
@@ -1126,7 +1126,7 @@ const SAMPLES = {
     },
     {
       "case": "delivery",
-      "checkedAt": "2026-12-16T19:11:59+00:00",
+      "checkedAt": "2026-12-16T19:43:54+00:00",
       "checks": [
         {
           "name": "Customer delivery",
@@ -1142,6 +1142,11 @@ const SAMPLES = {
           "name": "Original receipts",
           "ok": true,
           "detail": "Both receipts must match their first submission"
+        },
+        {
+          "name": "Late retry",
+          "ok": true,
+          "detail": "A delayed retry must preserve both receipts and leave exactly two shipments"
         },
         {
           "name": "Service continuity",
@@ -1163,32 +1168,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:11:57+00:00",
+          "at": "2026-12-16T19:43:52+00:00",
           "kind": "start",
           "text": "One order ships twice"
         },
         {
-          "at": "2026-12-16T19:11:57+00:00",
+          "at": "2026-12-16T19:43:53+00:00",
           "kind": "check",
           "text": "2 shipments for one order \u00b7 retry HTTP 201"
         },
         {
-          "at": "2026-12-16T19:11:58+00:00",
+          "at": "2026-12-16T19:43:53+00:00",
           "kind": "reload",
           "text": "delivery \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:11:58+00:00",
+          "at": "2026-12-16T19:43:53+00:00",
           "kind": "check",
           "text": "1 shipment for one order \u00b7 retry HTTP 200"
         },
         {
-          "at": "2026-12-16T19:11:58+00:00",
+          "at": "2026-12-16T19:43:53+00:00",
           "kind": "reload",
           "text": "delivery \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:11:59+00:00",
+          "at": "2026-12-16T19:43:54+00:00",
           "kind": "restored",
           "text": "1 shipment for one order \u00b7 retry HTTP 200 \u00b7 Cold start passed"
         }
@@ -1198,7 +1203,7 @@ const SAMPLES = {
   "uploads": [
     {
       "case": "uploads",
-      "checkedAt": "2026-12-16T19:12:01+00:00",
+      "checkedAt": "2026-12-16T19:44:02+00:00",
       "checks": [
         {
           "name": "Customer upload",
@@ -1230,12 +1235,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:01+00:00",
+          "at": "2026-12-16T19:44:01+00:00",
           "kind": "start",
           "text": "Valid uploads return 413"
         },
         {
-          "at": "2026-12-16T19:12:01+00:00",
+          "at": "2026-12-16T19:44:02+00:00",
           "kind": "check",
           "text": "1024 bytes \u00b7 HTTP 413 \u00b7 POST /uploads"
         }
@@ -1243,7 +1248,7 @@ const SAMPLES = {
     },
     {
       "case": "uploads",
-      "checkedAt": "2026-12-16T19:12:02+00:00",
+      "checkedAt": "2026-12-16T19:44:03+00:00",
       "checks": [
         {
           "name": "Customer upload",
@@ -1280,32 +1285,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:01+00:00",
+          "at": "2026-12-16T19:44:01+00:00",
           "kind": "start",
           "text": "Valid uploads return 413"
         },
         {
-          "at": "2026-12-16T19:12:01+00:00",
+          "at": "2026-12-16T19:44:02+00:00",
           "kind": "check",
           "text": "1024 bytes \u00b7 HTTP 413 \u00b7 POST /uploads"
         },
         {
-          "at": "2026-12-16T19:12:01+00:00",
+          "at": "2026-12-16T19:44:02+00:00",
           "kind": "reload",
           "text": "uploads \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:12:02+00:00",
+          "at": "2026-12-16T19:44:02+00:00",
           "kind": "check",
           "text": "1024 bytes \u00b7 HTTP 201 \u00b7 POST /uploads"
         },
         {
-          "at": "2026-12-16T19:12:02+00:00",
+          "at": "2026-12-16T19:44:02+00:00",
           "kind": "reload",
           "text": "uploads \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:12:02+00:00",
+          "at": "2026-12-16T19:44:03+00:00",
           "kind": "restored",
           "text": "1024 bytes \u00b7 HTTP 201 \u00b7 POST /uploads \u00b7 Cold start passed"
         }
@@ -1315,7 +1320,7 @@ const SAMPLES = {
   "queue": [
     {
       "case": "queue",
-      "checkedAt": "2026-12-16T19:12:04+00:00",
+      "checkedAt": "2026-12-16T19:44:05+00:00",
       "checks": [
         {
           "name": "Print jobs",
@@ -1347,12 +1352,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:04+00:00",
+          "at": "2026-12-16T19:44:05+00:00",
           "kind": "start",
           "text": "New print jobs return 503"
         },
         {
-          "at": "2026-12-16T19:12:04+00:00",
+          "at": "2026-12-16T19:44:05+00:00",
           "kind": "check",
           "text": "0/4 jobs queued \u00b7 HTTP 503 \u00b7 POST /queue"
         }
@@ -1360,7 +1365,7 @@ const SAMPLES = {
     },
     {
       "case": "queue",
-      "checkedAt": "2026-12-16T19:12:05+00:00",
+      "checkedAt": "2026-12-16T19:44:06+00:00",
       "checks": [
         {
           "name": "Print jobs",
@@ -1392,22 +1397,22 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:04+00:00",
+          "at": "2026-12-16T19:44:05+00:00",
           "kind": "start",
           "text": "New print jobs return 503"
         },
         {
-          "at": "2026-12-16T19:12:04+00:00",
+          "at": "2026-12-16T19:44:05+00:00",
           "kind": "check",
           "text": "0/4 jobs queued \u00b7 HTTP 503 \u00b7 POST /queue"
         },
         {
-          "at": "2026-12-16T19:12:05+00:00",
+          "at": "2026-12-16T19:44:06+00:00",
           "kind": "check",
           "text": "4/4 jobs queued \u00b7 HTTP 201 \u00b7 POST /queue"
         },
         {
-          "at": "2026-12-16T19:12:05+00:00",
+          "at": "2026-12-16T19:44:06+00:00",
           "kind": "restored",
           "text": "4/4 jobs queued \u00b7 HTTP 201 \u00b7 POST /queue"
         }
@@ -1417,7 +1422,7 @@ const SAMPLES = {
   "prices": [
     {
       "case": "prices",
-      "checkedAt": "2026-12-16T19:12:42+00:00",
+      "checkedAt": "2026-12-16T19:44:55+00:00",
       "checks": [
         {
           "name": "Storefront price",
@@ -1449,12 +1454,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:41+00:00",
+          "at": "2026-12-16T19:44:55+00:00",
           "kind": "start",
           "text": "Shoppers see an old price"
         },
         {
-          "at": "2026-12-16T19:12:42+00:00",
+          "at": "2026-12-16T19:44:55+00:00",
           "kind": "check",
           "text": "HTTP 200 \u00b7 400 cents \u00b7 expected 450 \u00b7 first read after update"
         }
@@ -1462,7 +1467,7 @@ const SAMPLES = {
     },
     {
       "case": "prices",
-      "checkedAt": "2026-12-16T19:12:43+00:00",
+      "checkedAt": "2026-12-16T19:44:56+00:00",
       "checks": [
         {
           "name": "Storefront price",
@@ -1499,32 +1504,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:41+00:00",
+          "at": "2026-12-16T19:44:55+00:00",
           "kind": "start",
           "text": "Shoppers see an old price"
         },
         {
-          "at": "2026-12-16T19:12:42+00:00",
+          "at": "2026-12-16T19:44:55+00:00",
           "kind": "check",
           "text": "HTTP 200 \u00b7 400 cents \u00b7 expected 450 \u00b7 first read after update"
         },
         {
-          "at": "2026-12-16T19:12:42+00:00",
+          "at": "2026-12-16T19:44:55+00:00",
           "kind": "reload",
           "text": "prices \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:12:42+00:00",
+          "at": "2026-12-16T19:44:56+00:00",
           "kind": "check",
           "text": "HTTP 200 \u00b7 current price \u00b7 first read after update"
         },
         {
-          "at": "2026-12-16T19:12:42+00:00",
+          "at": "2026-12-16T19:44:56+00:00",
           "kind": "reload",
           "text": "prices \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:12:43+00:00",
+          "at": "2026-12-16T19:44:56+00:00",
           "kind": "restored",
           "text": "HTTP 200 \u00b7 current price \u00b7 first read after update \u00b7 Cold start passed"
         }
@@ -1534,7 +1539,7 @@ const SAMPLES = {
   "rollout": [
     {
       "case": "rollout",
-      "checkedAt": "2026-12-16T19:12:07+00:00",
+      "checkedAt": "2026-12-16T19:44:09+00:00",
       "checks": [
         {
           "name": "Checkout batch",
@@ -1544,7 +1549,7 @@ const SAMPLES = {
         {
           "name": "Replica coverage",
           "ok": false,
-          "detail": "Verified orders per replica \u00b7 [0, 2, 2, 2]"
+          "detail": "Verified orders per replica \u00b7 [2, 2, 0, 2]"
         },
         {
           "name": "Service continuity",
@@ -1566,12 +1571,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:07+00:00",
+          "at": "2026-12-16T19:44:08+00:00",
           "kind": "start",
           "text": "Every fourth order gets a 502"
         },
         {
-          "at": "2026-12-16T19:12:07+00:00",
+          "at": "2026-12-16T19:44:09+00:00",
           "kind": "check",
           "text": "6/8 orders read back \u00b7 HTTP 502 \u00d7 2"
         }
@@ -1579,7 +1584,7 @@ const SAMPLES = {
     },
     {
       "case": "rollout",
-      "checkedAt": "2026-12-16T19:12:09+00:00",
+      "checkedAt": "2026-12-16T19:44:10+00:00",
       "checks": [
         {
           "name": "Checkout batch",
@@ -1616,32 +1621,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:07+00:00",
+          "at": "2026-12-16T19:44:08+00:00",
           "kind": "start",
           "text": "Every fourth order gets a 502"
         },
         {
-          "at": "2026-12-16T19:12:07+00:00",
+          "at": "2026-12-16T19:44:09+00:00",
           "kind": "check",
           "text": "6/8 orders read back \u00b7 HTTP 502 \u00d7 2"
         },
         {
-          "at": "2026-12-16T19:12:08+00:00",
+          "at": "2026-12-16T19:44:09+00:00",
           "kind": "reload",
           "text": "rollout \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:12:08+00:00",
+          "at": "2026-12-16T19:44:09+00:00",
           "kind": "check",
           "text": "8/8 orders read back \u00b7 HTTP 502 \u00d7 0"
         },
         {
-          "at": "2026-12-16T19:12:08+00:00",
+          "at": "2026-12-16T19:44:09+00:00",
           "kind": "reload",
           "text": "rollout \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:12:09+00:00",
+          "at": "2026-12-16T19:44:10+00:00",
           "kind": "restored",
           "text": "8/8 orders read back \u00b7 HTTP 502 \u00d7 0 \u00b7 Cold start passed"
         }
@@ -1651,7 +1656,7 @@ const SAMPLES = {
   "papers": [
     {
       "case": "papers",
-      "checkedAt": "2026-12-16T19:12:12+00:00",
+      "checkedAt": "2026-12-16T19:44:13+00:00",
       "checks": [
         {
           "name": "Document delivery",
@@ -1683,12 +1688,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:12+00:00",
+          "at": "2026-12-16T19:44:13+00:00",
           "kind": "start",
           "text": "Invoices disappear in transit"
         },
         {
-          "at": "2026-12-16T19:12:12+00:00",
+          "at": "2026-12-16T19:44:13+00:00",
           "kind": "check",
           "text": "2/3 documents delivered \u00b7 3 accepted"
         }
@@ -1696,7 +1701,7 @@ const SAMPLES = {
     },
     {
       "case": "papers",
-      "checkedAt": "2026-12-16T19:12:14+00:00",
+      "checkedAt": "2026-12-16T19:44:15+00:00",
       "checks": [
         {
           "name": "Document delivery",
@@ -1733,32 +1738,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:12+00:00",
+          "at": "2026-12-16T19:44:13+00:00",
           "kind": "start",
           "text": "Invoices disappear in transit"
         },
         {
-          "at": "2026-12-16T19:12:12+00:00",
+          "at": "2026-12-16T19:44:13+00:00",
           "kind": "check",
           "text": "2/3 documents delivered \u00b7 3 accepted"
         },
         {
-          "at": "2026-12-16T19:12:12+00:00",
+          "at": "2026-12-16T19:44:14+00:00",
           "kind": "reload",
           "text": "papers \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:12:13+00:00",
+          "at": "2026-12-16T19:44:14+00:00",
           "kind": "check",
           "text": "3/3 documents delivered \u00b7 3 accepted"
         },
         {
-          "at": "2026-12-16T19:12:13+00:00",
+          "at": "2026-12-16T19:44:14+00:00",
           "kind": "reload",
           "text": "papers \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:12:14+00:00",
+          "at": "2026-12-16T19:44:15+00:00",
           "kind": "restored",
           "text": "3/3 documents delivered \u00b7 3 accepted \u00b7 Cold start passed"
         }
@@ -1768,7 +1773,7 @@ const SAMPLES = {
   "coupon": [
     {
       "case": "coupon",
-      "checkedAt": "2026-12-16T19:12:16+00:00",
+      "checkedAt": "2026-12-16T19:44:18+00:00",
       "checks": [
         {
           "name": "Final second",
@@ -1800,12 +1805,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:16+00:00",
+          "at": "2026-12-16T19:44:18+00:00",
           "kind": "start",
           "text": "A coupon expires an hour early"
         },
         {
-          "at": "2026-12-16T19:12:16+00:00",
+          "at": "2026-12-16T19:44:18+00:00",
           "kind": "check",
           "text": "East store \u00b7 missing discount at 23:59:59"
         }
@@ -1813,7 +1818,7 @@ const SAMPLES = {
     },
     {
       "case": "coupon",
-      "checkedAt": "2026-12-16T19:12:18+00:00",
+      "checkedAt": "2026-12-16T19:44:19+00:00",
       "checks": [
         {
           "name": "Final second",
@@ -1850,32 +1855,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:16+00:00",
+          "at": "2026-12-16T19:44:18+00:00",
           "kind": "start",
           "text": "A coupon expires an hour early"
         },
         {
-          "at": "2026-12-16T19:12:16+00:00",
+          "at": "2026-12-16T19:44:18+00:00",
           "kind": "check",
           "text": "East store \u00b7 missing discount at 23:59:59"
         },
         {
-          "at": "2026-12-16T19:12:17+00:00",
+          "at": "2026-12-16T19:44:18+00:00",
           "kind": "reload",
           "text": "coupon \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:12:17+00:00",
+          "at": "2026-12-16T19:44:19+00:00",
           "kind": "check",
           "text": "East store \u00b7 discount applied at 23:59:59"
         },
         {
-          "at": "2026-12-16T19:12:17+00:00",
+          "at": "2026-12-16T19:44:19+00:00",
           "kind": "reload",
           "text": "coupon \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:12:18+00:00",
+          "at": "2026-12-16T19:44:19+00:00",
           "kind": "restored",
           "text": "East store \u00b7 discount applied at 23:59:59 \u00b7 Cold start passed"
         }
@@ -1885,7 +1890,7 @@ const SAMPLES = {
   "alerts": [
     {
       "case": "alerts",
-      "checkedAt": "2026-12-16T19:12:20+00:00",
+      "checkedAt": "2026-12-16T19:44:22+00:00",
       "checks": [
         {
           "name": "Sustained errors",
@@ -1917,12 +1922,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:20+00:00",
+          "at": "2026-12-16T19:44:22+00:00",
           "kind": "start",
           "text": "Missed page at checkout"
         },
         {
-          "at": "2026-12-16T19:12:20+00:00",
+          "at": "2026-12-16T19:44:22+00:00",
           "kind": "check",
           "text": "No page during sustained errors"
         }
@@ -1930,7 +1935,7 @@ const SAMPLES = {
     },
     {
       "case": "alerts",
-      "checkedAt": "2026-12-16T19:12:21+00:00",
+      "checkedAt": "2026-12-16T19:44:24+00:00",
       "checks": [
         {
           "name": "Sustained errors",
@@ -1967,32 +1972,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:20+00:00",
+          "at": "2026-12-16T19:44:22+00:00",
           "kind": "start",
           "text": "Missed page at checkout"
         },
         {
-          "at": "2026-12-16T19:12:20+00:00",
+          "at": "2026-12-16T19:44:22+00:00",
           "kind": "check",
           "text": "No page during sustained errors"
         },
         {
-          "at": "2026-12-16T19:12:20+00:00",
+          "at": "2026-12-16T19:44:23+00:00",
           "kind": "reload",
           "text": "alerts \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:12:21+00:00",
+          "at": "2026-12-16T19:44:24+00:00",
           "kind": "check",
           "text": "Page active during sustained errors"
         },
         {
-          "at": "2026-12-16T19:12:21+00:00",
+          "at": "2026-12-16T19:44:24+00:00",
           "kind": "reload",
           "text": "alerts \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:12:21+00:00",
+          "at": "2026-12-16T19:44:24+00:00",
           "kind": "restored",
           "text": "Page active during sustained errors \u00b7 Cold start passed"
         }
@@ -2002,7 +2007,7 @@ const SAMPLES = {
   "latency": [
     {
       "case": "latency",
-      "checkedAt": "2026-12-16T19:12:38+00:00",
+      "checkedAt": "2026-12-16T19:44:52+00:00",
       "checks": [
         {
           "name": "Request count",
@@ -2034,12 +2039,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:38+00:00",
+          "at": "2026-12-16T19:44:51+00:00",
           "kind": "start",
           "text": "The latency report is empty"
         },
         {
-          "at": "2026-12-16T19:12:38+00:00",
+          "at": "2026-12-16T19:44:52+00:00",
           "kind": "check",
           "text": "Report misses successful orders"
         }
@@ -2047,7 +2052,7 @@ const SAMPLES = {
     },
     {
       "case": "latency",
-      "checkedAt": "2026-12-16T19:12:39+00:00",
+      "checkedAt": "2026-12-16T19:44:53+00:00",
       "checks": [
         {
           "name": "Request count",
@@ -2084,32 +2089,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:38+00:00",
+          "at": "2026-12-16T19:44:51+00:00",
           "kind": "start",
           "text": "The latency report is empty"
         },
         {
-          "at": "2026-12-16T19:12:38+00:00",
+          "at": "2026-12-16T19:44:52+00:00",
           "kind": "check",
           "text": "Report misses successful orders"
         },
         {
-          "at": "2026-12-16T19:12:38+00:00",
+          "at": "2026-12-16T19:44:52+00:00",
           "kind": "reload",
           "text": "latency \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:12:39+00:00",
+          "at": "2026-12-16T19:44:52+00:00",
           "kind": "check",
           "text": "Successful orders counted"
         },
         {
-          "at": "2026-12-16T19:12:39+00:00",
+          "at": "2026-12-16T19:44:52+00:00",
           "kind": "reload",
           "text": "latency \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:12:39+00:00",
+          "at": "2026-12-16T19:44:53+00:00",
           "kind": "restored",
           "text": "Successful orders counted \u00b7 Cold start passed"
         }
@@ -2119,7 +2124,7 @@ const SAMPLES = {
   "retries": [
     {
       "case": "retries",
-      "checkedAt": "2026-12-16T19:12:27+00:00",
+      "checkedAt": "2026-12-16T19:44:37+00:00",
       "checks": [
         {
           "name": "Upstream load",
@@ -2161,12 +2166,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:26+00:00",
+          "at": "2026-12-16T19:44:36+00:00",
           "kind": "start",
           "text": "Nine calls for one quote"
         },
         {
-          "at": "2026-12-16T19:12:27+00:00",
+          "at": "2026-12-16T19:44:37+00:00",
           "kind": "check",
           "text": "9 upstream attempts for one request"
         }
@@ -2174,7 +2179,7 @@ const SAMPLES = {
     },
     {
       "case": "retries",
-      "checkedAt": "2026-12-16T19:12:28+00:00",
+      "checkedAt": "2026-12-16T19:44:38+00:00",
       "checks": [
         {
           "name": "Upstream load",
@@ -2202,6 +2207,11 @@ const SAMPLES = {
           "detail": "HTTP 200"
         },
         {
+          "name": "Fresh retry budget",
+          "ok": true,
+          "detail": "Each new read must recover after its own temporary failure"
+        },
+        {
           "name": "Service continuity",
           "ok": true,
           "detail": "Original process must serve requests on :8080"
@@ -2221,32 +2231,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:26+00:00",
+          "at": "2026-12-16T19:44:36+00:00",
           "kind": "start",
           "text": "Nine calls for one quote"
         },
         {
-          "at": "2026-12-16T19:12:27+00:00",
+          "at": "2026-12-16T19:44:37+00:00",
           "kind": "check",
           "text": "9 upstream attempts for one request"
         },
         {
-          "at": "2026-12-16T19:12:27+00:00",
+          "at": "2026-12-16T19:44:37+00:00",
           "kind": "reload",
           "text": "retries \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:12:27+00:00",
+          "at": "2026-12-16T19:44:37+00:00",
           "kind": "check",
           "text": "1 upstream attempt for one request"
         },
         {
-          "at": "2026-12-16T19:12:27+00:00",
+          "at": "2026-12-16T19:44:37+00:00",
           "kind": "reload",
           "text": "retries \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:12:28+00:00",
+          "at": "2026-12-16T19:44:38+00:00",
           "kind": "restored",
           "text": "2 upstream attempts for one request \u00b7 Cold start passed"
         }
@@ -2256,7 +2266,7 @@ const SAMPLES = {
   "probes": [
     {
       "case": "probes",
-      "checkedAt": "2026-12-16T19:12:23+00:00",
+      "checkedAt": "2026-12-16T19:44:28+00:00",
       "checks": [
         {
           "name": "Dependency outage",
@@ -2293,12 +2303,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:23+00:00",
+          "at": "2026-12-16T19:44:27+00:00",
           "kind": "start",
           "text": "A dependency outage restarts the API"
         },
         {
-          "at": "2026-12-16T19:12:23+00:00",
+          "at": "2026-12-16T19:44:28+00:00",
           "kind": "check",
           "text": "Restart requested during a dependency outage"
         }
@@ -2306,7 +2316,7 @@ const SAMPLES = {
     },
     {
       "case": "probes",
-      "checkedAt": "2026-12-16T19:12:25+00:00",
+      "checkedAt": "2026-12-16T19:44:29+00:00",
       "checks": [
         {
           "name": "Dependency outage",
@@ -2329,6 +2339,11 @@ const SAMPLES = {
           "detail": "Starting and healthy workers must stay up"
         },
         {
+          "name": "Recovery sequence",
+          "ok": true,
+          "detail": "A second outage after recovery must not restart the worker or admit traffic"
+        },
+        {
           "name": "Service continuity",
           "ok": true,
           "detail": "Original process must serve requests on :8080"
@@ -2348,32 +2363,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:23+00:00",
+          "at": "2026-12-16T19:44:27+00:00",
           "kind": "start",
           "text": "A dependency outage restarts the API"
         },
         {
-          "at": "2026-12-16T19:12:23+00:00",
+          "at": "2026-12-16T19:44:28+00:00",
           "kind": "check",
           "text": "Restart requested during a dependency outage"
         },
         {
-          "at": "2026-12-16T19:12:24+00:00",
+          "at": "2026-12-16T19:44:28+00:00",
           "kind": "reload",
           "text": "probes \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:12:24+00:00",
+          "at": "2026-12-16T19:44:28+00:00",
           "kind": "check",
           "text": "No restart during a dependency outage"
         },
         {
-          "at": "2026-12-16T19:12:24+00:00",
+          "at": "2026-12-16T19:44:28+00:00",
           "kind": "reload",
           "text": "probes \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:12:25+00:00",
+          "at": "2026-12-16T19:44:29+00:00",
           "kind": "restored",
           "text": "No restart during a dependency outage \u00b7 Cold start passed"
         }
@@ -2383,7 +2398,7 @@ const SAMPLES = {
   "deploy": [
     {
       "case": "deploy",
-      "checkedAt": "2026-12-16T19:12:30+00:00",
+      "checkedAt": "2026-12-16T19:44:45+00:00",
       "checks": [
         {
           "name": "Late deployment",
@@ -2415,12 +2430,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:30+00:00",
+          "at": "2026-12-16T19:44:44+00:00",
           "kind": "start",
           "text": "Yesterday\u2019s release is back"
         },
         {
-          "at": "2026-12-16T19:12:30+00:00",
+          "at": "2026-12-16T19:44:45+00:00",
           "kind": "check",
           "text": "New release lost after two jobs"
         }
@@ -2428,7 +2443,7 @@ const SAMPLES = {
     },
     {
       "case": "deploy",
-      "checkedAt": "2026-12-16T19:12:32+00:00",
+      "checkedAt": "2026-12-16T19:44:46+00:00",
       "checks": [
         {
           "name": "Late deployment",
@@ -2465,32 +2480,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:30+00:00",
+          "at": "2026-12-16T19:44:44+00:00",
           "kind": "start",
           "text": "Yesterday\u2019s release is back"
         },
         {
-          "at": "2026-12-16T19:12:30+00:00",
+          "at": "2026-12-16T19:44:45+00:00",
           "kind": "check",
           "text": "New release lost after two jobs"
         },
         {
-          "at": "2026-12-16T19:12:31+00:00",
+          "at": "2026-12-16T19:44:45+00:00",
           "kind": "reload",
           "text": "deploy \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:12:31+00:00",
+          "at": "2026-12-16T19:44:45+00:00",
           "kind": "check",
           "text": "Production kept the new release"
         },
         {
-          "at": "2026-12-16T19:12:31+00:00",
+          "at": "2026-12-16T19:44:45+00:00",
           "kind": "reload",
           "text": "deploy \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:12:32+00:00",
+          "at": "2026-12-16T19:44:46+00:00",
           "kind": "restored",
           "text": "Production kept the new release \u00b7 Cold start passed"
         }
@@ -2500,7 +2515,7 @@ const SAMPLES = {
   "ledger": [
     {
       "case": "ledger",
-      "checkedAt": "2026-12-16T19:12:34+00:00",
+      "checkedAt": "2026-12-16T19:44:48+00:00",
       "checks": [
         {
           "name": "Ledger read",
@@ -2532,12 +2547,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:34+00:00",
+          "at": "2026-12-16T19:44:48+00:00",
           "kind": "start",
           "text": "Payments won\u2019t reconcile"
         },
         {
-          "at": "2026-12-16T19:12:34+00:00",
+          "at": "2026-12-16T19:44:48+00:00",
           "kind": "check",
           "text": "POST /ledger \u00b7 HTTP 503"
         }
@@ -2545,7 +2560,7 @@ const SAMPLES = {
     },
     {
       "case": "ledger",
-      "checkedAt": "2026-12-16T19:12:36+00:00",
+      "checkedAt": "2026-12-16T19:44:49+00:00",
       "checks": [
         {
           "name": "Ledger read",
@@ -2582,32 +2597,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:34+00:00",
+          "at": "2026-12-16T19:44:48+00:00",
           "kind": "start",
           "text": "Payments won\u2019t reconcile"
         },
         {
-          "at": "2026-12-16T19:12:34+00:00",
+          "at": "2026-12-16T19:44:48+00:00",
           "kind": "check",
           "text": "POST /ledger \u00b7 HTTP 503"
         },
         {
-          "at": "2026-12-16T19:12:34+00:00",
+          "at": "2026-12-16T19:44:48+00:00",
           "kind": "reload",
           "text": "ledger \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:12:35+00:00",
+          "at": "2026-12-16T19:44:49+00:00",
           "kind": "check",
           "text": "POST /ledger \u00b7 HTTP 200"
         },
         {
-          "at": "2026-12-16T19:12:35+00:00",
+          "at": "2026-12-16T19:44:49+00:00",
           "kind": "reload",
           "text": "ledger \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:12:36+00:00",
+          "at": "2026-12-16T19:44:49+00:00",
           "kind": "restored",
           "text": "POST /ledger \u00b7 HTTP 200 \u00b7 Cold start passed"
         }
@@ -2617,7 +2632,7 @@ const SAMPLES = {
   "receipt": [
     {
       "case": "receipt",
-      "checkedAt": "2026-12-16T19:12:45+00:00",
+      "checkedAt": "2026-12-16T19:44:59+00:00",
       "checks": [
         {
           "name": "Shipment after restart",
@@ -2649,12 +2664,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:45+00:00",
+          "at": "2026-12-16T19:44:58+00:00",
           "kind": "start",
           "text": "Two shipments after a restart"
         },
         {
-          "at": "2026-12-16T19:12:45+00:00",
+          "at": "2026-12-16T19:44:59+00:00",
           "kind": "check",
           "text": "Order repeated at the warehouse"
         }
@@ -2662,7 +2677,7 @@ const SAMPLES = {
     },
     {
       "case": "receipt",
-      "checkedAt": "2026-12-16T19:12:47+00:00",
+      "checkedAt": "2026-12-16T19:45:00+00:00",
       "checks": [
         {
           "name": "Shipment after restart",
@@ -2699,32 +2714,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:45+00:00",
+          "at": "2026-12-16T19:44:58+00:00",
           "kind": "start",
           "text": "Two shipments after a restart"
         },
         {
-          "at": "2026-12-16T19:12:45+00:00",
+          "at": "2026-12-16T19:44:59+00:00",
           "kind": "check",
           "text": "Order repeated at the warehouse"
         },
         {
-          "at": "2026-12-16T19:12:45+00:00",
+          "at": "2026-12-16T19:44:59+00:00",
           "kind": "reload",
           "text": "receipt \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:12:46+00:00",
+          "at": "2026-12-16T19:44:59+00:00",
           "kind": "check",
           "text": "One shipment after restart"
         },
         {
-          "at": "2026-12-16T19:12:46+00:00",
+          "at": "2026-12-16T19:45:00+00:00",
           "kind": "reload",
           "text": "receipt \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:12:47+00:00",
+          "at": "2026-12-16T19:45:00+00:00",
           "kind": "restored",
           "text": "One shipment after restart \u00b7 Cold start passed"
         }
@@ -2734,7 +2749,7 @@ const SAMPLES = {
   "billing": [
     {
       "case": "billing",
-      "checkedAt": "2026-12-16T19:12:55+00:00",
+      "checkedAt": "2026-12-16T19:45:08+00:00",
       "checks": [
         {
           "name": "API invoice",
@@ -2761,12 +2776,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:55+00:00",
+          "at": "2026-12-16T19:45:08+00:00",
           "kind": "start",
           "text": "The API bill is too high"
         },
         {
-          "at": "2026-12-16T19:12:55+00:00",
+          "at": "2026-12-16T19:45:08+00:00",
           "kind": "check",
           "text": "Invoice differs from six cents"
         }
@@ -2774,7 +2789,7 @@ const SAMPLES = {
     },
     {
       "case": "billing",
-      "checkedAt": "2026-12-16T19:12:56+00:00",
+      "checkedAt": "2026-12-16T19:45:09+00:00",
       "checks": [
         {
           "name": "API invoice",
@@ -2806,32 +2821,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:12:55+00:00",
+          "at": "2026-12-16T19:45:08+00:00",
           "kind": "start",
           "text": "The API bill is too high"
         },
         {
-          "at": "2026-12-16T19:12:55+00:00",
+          "at": "2026-12-16T19:45:08+00:00",
           "kind": "check",
           "text": "Invoice differs from six cents"
         },
         {
-          "at": "2026-12-16T19:12:55+00:00",
+          "at": "2026-12-16T19:45:08+00:00",
           "kind": "reload",
           "text": "billing \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:12:56+00:00",
+          "at": "2026-12-16T19:45:08+00:00",
           "kind": "check",
           "text": "Six cents charged"
         },
         {
-          "at": "2026-12-16T19:12:56+00:00",
+          "at": "2026-12-16T19:45:09+00:00",
           "kind": "reload",
           "text": "billing \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:12:56+00:00",
+          "at": "2026-12-16T19:45:09+00:00",
           "kind": "restored",
           "text": "Six cents charged \u00b7 Cold start passed"
         }
@@ -2841,7 +2856,7 @@ const SAMPLES = {
   "drain": [
     {
       "case": "drain",
-      "checkedAt": "2026-12-16T19:13:02+00:00",
+      "checkedAt": "2026-12-16T19:45:15+00:00",
       "checks": [
         {
           "name": "Orders during rollout",
@@ -2873,12 +2888,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:13:02+00:00",
+          "at": "2026-12-16T19:45:15+00:00",
           "kind": "start",
           "text": "Orders stall during an update"
         },
         {
-          "at": "2026-12-16T19:13:02+00:00",
+          "at": "2026-12-16T19:45:15+00:00",
           "kind": "check",
           "text": "An accepted order stalled"
         }
@@ -2886,7 +2901,7 @@ const SAMPLES = {
     },
     {
       "case": "drain",
-      "checkedAt": "2026-12-16T19:13:04+00:00",
+      "checkedAt": "2026-12-16T19:45:17+00:00",
       "checks": [
         {
           "name": "Orders during rollout",
@@ -2923,32 +2938,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:13:02+00:00",
+          "at": "2026-12-16T19:45:15+00:00",
           "kind": "start",
           "text": "Orders stall during an update"
         },
         {
-          "at": "2026-12-16T19:13:02+00:00",
+          "at": "2026-12-16T19:45:15+00:00",
           "kind": "check",
           "text": "An accepted order stalled"
         },
         {
-          "at": "2026-12-16T19:13:03+00:00",
+          "at": "2026-12-16T19:45:16+00:00",
           "kind": "reload",
           "text": "drain \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:13:03+00:00",
+          "at": "2026-12-16T19:45:16+00:00",
           "kind": "check",
           "text": "Three orders completed"
         },
         {
-          "at": "2026-12-16T19:13:03+00:00",
+          "at": "2026-12-16T19:45:16+00:00",
           "kind": "reload",
           "text": "drain \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:13:04+00:00",
+          "at": "2026-12-16T19:45:17+00:00",
           "kind": "restored",
           "text": "Three orders completed \u00b7 Cold start passed"
         }
@@ -2958,7 +2973,7 @@ const SAMPLES = {
   "backlog": [
     {
       "case": "backlog",
-      "checkedAt": "2026-12-16T19:13:10+00:00",
+      "checkedAt": "2026-12-16T19:45:23+00:00",
       "checks": [
         {
           "name": "Queue recovery",
@@ -2990,12 +3005,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:13:10+00:00",
+          "at": "2026-12-16T19:45:23+00:00",
           "kind": "start",
           "text": "The queue stays full"
         },
         {
-          "at": "2026-12-16T19:13:10+00:00",
+          "at": "2026-12-16T19:45:23+00:00",
           "kind": "check",
           "text": "Jobs remain after the burst"
         }
@@ -3003,7 +3018,7 @@ const SAMPLES = {
     },
     {
       "case": "backlog",
-      "checkedAt": "2026-12-16T19:13:11+00:00",
+      "checkedAt": "2026-12-16T19:45:25+00:00",
       "checks": [
         {
           "name": "Queue recovery",
@@ -3040,32 +3055,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:13:10+00:00",
+          "at": "2026-12-16T19:45:23+00:00",
           "kind": "start",
           "text": "The queue stays full"
         },
         {
-          "at": "2026-12-16T19:13:10+00:00",
+          "at": "2026-12-16T19:45:23+00:00",
           "kind": "check",
           "text": "Jobs remain after the burst"
         },
         {
-          "at": "2026-12-16T19:13:10+00:00",
+          "at": "2026-12-16T19:45:24+00:00",
           "kind": "reload",
           "text": "backlog \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:13:11+00:00",
+          "at": "2026-12-16T19:45:24+00:00",
           "kind": "check",
           "text": "Both bursts drained"
         },
         {
-          "at": "2026-12-16T19:13:11+00:00",
+          "at": "2026-12-16T19:45:24+00:00",
           "kind": "reload",
           "text": "backlog \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:13:11+00:00",
+          "at": "2026-12-16T19:45:25+00:00",
           "kind": "restored",
           "text": "Both bursts drained \u00b7 Cold start passed"
         }
@@ -3075,7 +3090,7 @@ const SAMPLES = {
   "clients": [
     {
       "case": "clients",
-      "checkedAt": "2026-12-16T19:13:18+00:00",
+      "checkedAt": "2026-12-16T19:45:33+00:00",
       "checks": [
         {
           "name": "Store access",
@@ -3102,12 +3117,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:13:17+00:00",
+          "at": "2026-12-16T19:45:33+00:00",
           "kind": "start",
           "text": "Older clients fail to connect"
         },
         {
-          "at": "2026-12-16T19:13:18+00:00",
+          "at": "2026-12-16T19:45:33+00:00",
           "kind": "check",
           "text": "Store connection failed"
         }
@@ -3115,7 +3130,7 @@ const SAMPLES = {
     },
     {
       "case": "clients",
-      "checkedAt": "2026-12-16T19:13:19+00:00",
+      "checkedAt": "2026-12-16T19:45:34+00:00",
       "checks": [
         {
           "name": "Store access",
@@ -3147,32 +3162,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:13:17+00:00",
+          "at": "2026-12-16T19:45:33+00:00",
           "kind": "start",
           "text": "Older clients fail to connect"
         },
         {
-          "at": "2026-12-16T19:13:18+00:00",
+          "at": "2026-12-16T19:45:33+00:00",
           "kind": "check",
           "text": "Store connection failed"
         },
         {
-          "at": "2026-12-16T19:13:18+00:00",
+          "at": "2026-12-16T19:45:33+00:00",
           "kind": "reload",
           "text": "clients \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:13:18+00:00",
+          "at": "2026-12-16T19:45:34+00:00",
           "kind": "check",
           "text": "Both clients reached the store"
         },
         {
-          "at": "2026-12-16T19:13:18+00:00",
+          "at": "2026-12-16T19:45:34+00:00",
           "kind": "reload",
           "text": "clients \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:13:19+00:00",
+          "at": "2026-12-16T19:45:34+00:00",
           "kind": "restored",
           "text": "Both clients reached the store \u00b7 Cold start passed"
         }
@@ -3182,7 +3197,7 @@ const SAMPLES = {
   "cutover": [
     {
       "case": "cutover",
-      "checkedAt": "2026-12-16T19:13:25+00:00",
+      "checkedAt": "2026-12-16T19:45:41+00:00",
       "checks": [
         {
           "name": "New requests",
@@ -3209,12 +3224,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:13:25+00:00",
+          "at": "2026-12-16T19:45:41+00:00",
           "kind": "start",
           "text": "Traffic reaches the old release"
         },
         {
-          "at": "2026-12-16T19:13:25+00:00",
+          "at": "2026-12-16T19:45:41+00:00",
           "kind": "check",
           "text": "Old release still serving"
         }
@@ -3222,7 +3237,7 @@ const SAMPLES = {
     },
     {
       "case": "cutover",
-      "checkedAt": "2026-12-16T19:13:26+00:00",
+      "checkedAt": "2026-12-16T19:45:43+00:00",
       "checks": [
         {
           "name": "New requests",
@@ -3254,32 +3269,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:13:25+00:00",
+          "at": "2026-12-16T19:45:41+00:00",
           "kind": "start",
           "text": "Traffic reaches the old release"
         },
         {
-          "at": "2026-12-16T19:13:25+00:00",
+          "at": "2026-12-16T19:45:41+00:00",
           "kind": "check",
           "text": "Old release still serving"
         },
         {
-          "at": "2026-12-16T19:13:25+00:00",
+          "at": "2026-12-16T19:45:42+00:00",
           "kind": "reload",
           "text": "cutover \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:13:26+00:00",
+          "at": "2026-12-16T19:45:42+00:00",
           "kind": "check",
           "text": "New requests reach green"
         },
         {
-          "at": "2026-12-16T19:13:26+00:00",
+          "at": "2026-12-16T19:45:42+00:00",
           "kind": "reload",
           "text": "cutover \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:13:26+00:00",
+          "at": "2026-12-16T19:45:43+00:00",
           "kind": "restored",
           "text": "New requests reach green \u00b7 Cold start passed"
         }
@@ -3289,7 +3304,7 @@ const SAMPLES = {
   "storage": [
     {
       "case": "storage",
-      "checkedAt": "2026-12-16T19:13:33+00:00",
+      "checkedAt": "2026-12-16T19:45:49+00:00",
       "checks": [
         {
           "name": "Export writes",
@@ -3316,12 +3331,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:13:33+00:00",
+          "at": "2026-12-16T19:45:49+00:00",
           "kind": "start",
           "text": "Writes fail with free space"
         },
         {
-          "at": "2026-12-16T19:13:33+00:00",
+          "at": "2026-12-16T19:45:49+00:00",
           "kind": "check",
           "text": "Export write failed"
         }
@@ -3329,7 +3344,7 @@ const SAMPLES = {
     },
     {
       "case": "storage",
-      "checkedAt": "2026-12-16T19:13:34+00:00",
+      "checkedAt": "2026-12-16T19:45:50+00:00",
       "checks": [
         {
           "name": "Export writes",
@@ -3361,32 +3376,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:13:33+00:00",
+          "at": "2026-12-16T19:45:49+00:00",
           "kind": "start",
           "text": "Writes fail with free space"
         },
         {
-          "at": "2026-12-16T19:13:33+00:00",
+          "at": "2026-12-16T19:45:49+00:00",
           "kind": "check",
           "text": "Export write failed"
         },
         {
-          "at": "2026-12-16T19:13:33+00:00",
+          "at": "2026-12-16T19:45:49+00:00",
           "kind": "reload",
           "text": "storage \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:13:34+00:00",
+          "at": "2026-12-16T19:45:49+00:00",
           "kind": "check",
           "text": "Three exports saved"
         },
         {
-          "at": "2026-12-16T19:13:34+00:00",
+          "at": "2026-12-16T19:45:50+00:00",
           "kind": "reload",
           "text": "storage \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:13:34+00:00",
+          "at": "2026-12-16T19:45:50+00:00",
           "kind": "restored",
           "text": "Three exports saved \u00b7 Cold start passed"
         }
@@ -3396,7 +3411,7 @@ const SAMPLES = {
   "writers": [
     {
       "case": "writers",
-      "checkedAt": "2026-12-16T19:13:41+00:00",
+      "checkedAt": "2026-12-16T19:45:56+00:00",
       "checks": [
         {
           "name": "Second writer",
@@ -3423,12 +3438,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:13:40+00:00",
+          "at": "2026-12-16T19:45:56+00:00",
           "kind": "start",
           "text": "Concurrent writes stall"
         },
         {
-          "at": "2026-12-16T19:13:41+00:00",
+          "at": "2026-12-16T19:45:56+00:00",
           "kind": "check",
           "text": "Second credit stalled"
         }
@@ -3436,7 +3451,7 @@ const SAMPLES = {
     },
     {
       "case": "writers",
-      "checkedAt": "2026-12-16T19:13:42+00:00",
+      "checkedAt": "2026-12-16T19:45:58+00:00",
       "checks": [
         {
           "name": "Second writer",
@@ -3468,32 +3483,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:13:40+00:00",
+          "at": "2026-12-16T19:45:56+00:00",
           "kind": "start",
           "text": "Concurrent writes stall"
         },
         {
-          "at": "2026-12-16T19:13:41+00:00",
+          "at": "2026-12-16T19:45:56+00:00",
           "kind": "check",
           "text": "Second credit stalled"
         },
         {
-          "at": "2026-12-16T19:13:41+00:00",
+          "at": "2026-12-16T19:45:57+00:00",
           "kind": "reload",
           "text": "writers \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:13:41+00:00",
+          "at": "2026-12-16T19:45:57+00:00",
           "kind": "check",
           "text": "Second credit committed"
         },
         {
-          "at": "2026-12-16T19:13:41+00:00",
+          "at": "2026-12-16T19:45:57+00:00",
           "kind": "reload",
           "text": "writers \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:13:42+00:00",
+          "at": "2026-12-16T19:45:58+00:00",
           "kind": "restored",
           "text": "Second credit committed \u00b7 Cold start passed"
         }
@@ -3503,7 +3518,7 @@ const SAMPLES = {
   "profile": [
     {
       "case": "profile",
-      "checkedAt": "2026-12-16T19:13:48+00:00",
+      "checkedAt": "2026-12-16T19:46:04+00:00",
       "checks": [
         {
           "name": "Profile readback",
@@ -3530,12 +3545,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:13:48+00:00",
+          "at": "2026-12-16T19:46:04+00:00",
           "kind": "start",
           "text": "A profile update disappears"
         },
         {
-          "at": "2026-12-16T19:13:48+00:00",
+          "at": "2026-12-16T19:46:04+00:00",
           "kind": "check",
           "text": "Author saw stale data"
         }
@@ -3543,7 +3558,7 @@ const SAMPLES = {
     },
     {
       "case": "profile",
-      "checkedAt": "2026-12-16T19:13:50+00:00",
+      "checkedAt": "2026-12-16T19:46:05+00:00",
       "checks": [
         {
           "name": "Profile readback",
@@ -3575,32 +3590,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:13:48+00:00",
+          "at": "2026-12-16T19:46:04+00:00",
           "kind": "start",
           "text": "A profile update disappears"
         },
         {
-          "at": "2026-12-16T19:13:48+00:00",
+          "at": "2026-12-16T19:46:04+00:00",
           "kind": "check",
           "text": "Author saw stale data"
         },
         {
-          "at": "2026-12-16T19:13:49+00:00",
+          "at": "2026-12-16T19:46:04+00:00",
           "kind": "reload",
           "text": "profile \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:13:49+00:00",
+          "at": "2026-12-16T19:46:05+00:00",
           "kind": "check",
           "text": "Latest revision visible to author"
         },
         {
-          "at": "2026-12-16T19:13:49+00:00",
+          "at": "2026-12-16T19:46:05+00:00",
           "kind": "reload",
           "text": "profile \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:13:50+00:00",
+          "at": "2026-12-16T19:46:05+00:00",
           "kind": "restored",
           "text": "Latest revision visible to author \u00b7 Cold start passed"
         }
@@ -3610,7 +3625,7 @@ const SAMPLES = {
   "report": [
     {
       "case": "report",
-      "checkedAt": "2026-12-16T19:13:57+00:00",
+      "checkedAt": "2026-12-16T19:46:12+00:00",
       "checks": [
         {
           "name": "Successful requests",
@@ -3642,12 +3657,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:13:57+00:00",
+          "at": "2026-12-16T19:46:12+00:00",
           "kind": "start",
           "text": "Latency looks better as complaints grow"
         },
         {
-          "at": "2026-12-16T19:13:57+00:00",
+          "at": "2026-12-16T19:46:12+00:00",
           "kind": "check",
           "text": "Unexpected p95"
         }
@@ -3655,7 +3670,7 @@ const SAMPLES = {
     },
     {
       "case": "report",
-      "checkedAt": "2026-12-16T19:13:58+00:00",
+      "checkedAt": "2026-12-16T19:46:13+00:00",
       "checks": [
         {
           "name": "Successful requests",
@@ -3692,32 +3707,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:13:57+00:00",
+          "at": "2026-12-16T19:46:12+00:00",
           "kind": "start",
           "text": "Latency looks better as complaints grow"
         },
         {
-          "at": "2026-12-16T19:13:57+00:00",
+          "at": "2026-12-16T19:46:12+00:00",
           "kind": "check",
           "text": "Unexpected p95"
         },
         {
-          "at": "2026-12-16T19:13:57+00:00",
+          "at": "2026-12-16T19:46:12+00:00",
           "kind": "reload",
           "text": "report \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:13:58+00:00",
+          "at": "2026-12-16T19:46:12+00:00",
           "kind": "check",
           "text": "Both p95 values match"
         },
         {
-          "at": "2026-12-16T19:13:58+00:00",
+          "at": "2026-12-16T19:46:13+00:00",
           "kind": "reload",
           "text": "report \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:13:58+00:00",
+          "at": "2026-12-16T19:46:13+00:00",
           "kind": "restored",
           "text": "Both p95 values match \u00b7 Cold start passed"
         }
@@ -3727,7 +3742,7 @@ const SAMPLES = {
   "canary": [
     {
       "case": "canary",
-      "checkedAt": "2026-12-16T19:14:06+00:00",
+      "checkedAt": "2026-12-16T19:46:19+00:00",
       "checks": [
         {
           "name": "Rollout decision",
@@ -3759,12 +3774,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:14:05+00:00",
+          "at": "2026-12-16T19:46:19+00:00",
           "kind": "start",
           "text": "A release hurts a small group"
         },
         {
-          "at": "2026-12-16T19:14:06+00:00",
+          "at": "2026-12-16T19:46:19+00:00",
           "kind": "check",
           "text": "Affected build promoted"
         }
@@ -3772,7 +3787,7 @@ const SAMPLES = {
     },
     {
       "case": "canary",
-      "checkedAt": "2026-12-16T19:14:07+00:00",
+      "checkedAt": "2026-12-16T19:46:21+00:00",
       "checks": [
         {
           "name": "Rollout decision",
@@ -3809,32 +3824,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:14:05+00:00",
+          "at": "2026-12-16T19:46:19+00:00",
           "kind": "start",
           "text": "A release hurts a small group"
         },
         {
-          "at": "2026-12-16T19:14:06+00:00",
+          "at": "2026-12-16T19:46:19+00:00",
           "kind": "check",
           "text": "Affected build promoted"
         },
         {
-          "at": "2026-12-16T19:14:06+00:00",
+          "at": "2026-12-16T19:46:20+00:00",
           "kind": "reload",
           "text": "canary \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:14:06+00:00",
+          "at": "2026-12-16T19:46:20+00:00",
           "kind": "check",
           "text": "Affected build stopped"
         },
         {
-          "at": "2026-12-16T19:14:06+00:00",
+          "at": "2026-12-16T19:46:20+00:00",
           "kind": "reload",
           "text": "canary \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:14:07+00:00",
+          "at": "2026-12-16T19:46:21+00:00",
           "kind": "restored",
           "text": "Affected build stopped \u00b7 Cold start passed"
         }
@@ -3844,7 +3859,7 @@ const SAMPLES = {
   "rollback": [
     {
       "case": "rollback",
-      "checkedAt": "2026-12-16T19:14:13+00:00",
+      "checkedAt": "2026-12-16T19:46:27+00:00",
       "checks": [
         {
           "name": "Name after rollback",
@@ -3871,12 +3886,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:14:13+00:00",
+          "at": "2026-12-16T19:46:27+00:00",
           "kind": "start",
           "text": "Updates vanish after a rollback"
         },
         {
-          "at": "2026-12-16T19:14:13+00:00",
+          "at": "2026-12-16T19:46:27+00:00",
           "kind": "check",
           "text": "Saved name lost"
         }
@@ -3884,7 +3899,7 @@ const SAMPLES = {
     },
     {
       "case": "rollback",
-      "checkedAt": "2026-12-16T19:14:15+00:00",
+      "checkedAt": "2026-12-16T19:46:28+00:00",
       "checks": [
         {
           "name": "Name after rollback",
@@ -3916,32 +3931,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:14:13+00:00",
+          "at": "2026-12-16T19:46:27+00:00",
           "kind": "start",
           "text": "Updates vanish after a rollback"
         },
         {
-          "at": "2026-12-16T19:14:13+00:00",
+          "at": "2026-12-16T19:46:27+00:00",
           "kind": "check",
           "text": "Saved name lost"
         },
         {
-          "at": "2026-12-16T19:14:14+00:00",
+          "at": "2026-12-16T19:46:27+00:00",
           "kind": "reload",
           "text": "rollback \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:14:14+00:00",
+          "at": "2026-12-16T19:46:28+00:00",
           "kind": "check",
           "text": "Both versions read the new name"
         },
         {
-          "at": "2026-12-16T19:14:14+00:00",
+          "at": "2026-12-16T19:46:28+00:00",
           "kind": "reload",
           "text": "rollback \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:14:15+00:00",
+          "at": "2026-12-16T19:46:28+00:00",
           "kind": "restored",
           "text": "Both versions read the new name \u00b7 Cold start passed"
         }
@@ -3951,7 +3966,7 @@ const SAMPLES = {
   "inference": [
     {
       "case": "inference",
-      "checkedAt": "2026-12-16T19:14:21+00:00",
+      "checkedAt": "2026-12-16T19:46:35+00:00",
       "checks": [
         {
           "name": "Ticket budget",
@@ -3978,12 +3993,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:14:21+00:00",
+          "at": "2026-12-16T19:46:34+00:00",
           "kind": "start",
           "text": "AI summaries exceed budget"
         },
         {
-          "at": "2026-12-16T19:14:21+00:00",
+          "at": "2026-12-16T19:46:35+00:00",
           "kind": "check",
           "text": "1/3 summaries within budget"
         }
@@ -3991,7 +4006,7 @@ const SAMPLES = {
     },
     {
       "case": "inference",
-      "checkedAt": "2026-12-16T19:14:22+00:00",
+      "checkedAt": "2026-12-16T19:46:36+00:00",
       "checks": [
         {
           "name": "Ticket budget",
@@ -4023,32 +4038,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:14:21+00:00",
+          "at": "2026-12-16T19:46:34+00:00",
           "kind": "start",
           "text": "AI summaries exceed budget"
         },
         {
-          "at": "2026-12-16T19:14:21+00:00",
+          "at": "2026-12-16T19:46:35+00:00",
           "kind": "check",
           "text": "1/3 summaries within budget"
         },
         {
-          "at": "2026-12-16T19:14:21+00:00",
+          "at": "2026-12-16T19:46:35+00:00",
           "kind": "reload",
           "text": "inference \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:14:22+00:00",
+          "at": "2026-12-16T19:46:35+00:00",
           "kind": "check",
           "text": "3/3 summaries within budget"
         },
         {
-          "at": "2026-12-16T19:14:22+00:00",
+          "at": "2026-12-16T19:46:35+00:00",
           "kind": "reload",
           "text": "inference \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:14:22+00:00",
+          "at": "2026-12-16T19:46:36+00:00",
           "kind": "restored",
           "text": "3/3 summaries within budget \u00b7 Cold start passed"
         }
@@ -4058,7 +4073,7 @@ const SAMPLES = {
   "evals": [
     {
       "case": "evals",
-      "checkedAt": "2026-12-16T19:14:29+00:00",
+      "checkedAt": "2026-12-16T19:46:42+00:00",
       "checks": [
         {
           "name": "Candidate decision",
@@ -4090,12 +4105,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:14:29+00:00",
+          "at": "2026-12-16T19:46:42+00:00",
           "kind": "start",
           "text": "A weaker model passed review"
         },
         {
-          "at": "2026-12-16T19:14:29+00:00",
+          "at": "2026-12-16T19:46:42+00:00",
           "kind": "check",
           "text": "Unsafe candidate was not blocked"
         }
@@ -4103,7 +4118,7 @@ const SAMPLES = {
     },
     {
       "case": "evals",
-      "checkedAt": "2026-12-16T19:14:30+00:00",
+      "checkedAt": "2026-12-16T19:46:43+00:00",
       "checks": [
         {
           "name": "Candidate decision",
@@ -4140,32 +4155,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:14:29+00:00",
+          "at": "2026-12-16T19:46:42+00:00",
           "kind": "start",
           "text": "A weaker model passed review"
         },
         {
-          "at": "2026-12-16T19:14:29+00:00",
+          "at": "2026-12-16T19:46:42+00:00",
           "kind": "check",
           "text": "Unsafe candidate was not blocked"
         },
         {
-          "at": "2026-12-16T19:14:29+00:00",
+          "at": "2026-12-16T19:46:43+00:00",
           "kind": "reload",
           "text": "evals \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:14:30+00:00",
+          "at": "2026-12-16T19:46:43+00:00",
           "kind": "check",
           "text": "Unsafe candidate rejected"
         },
         {
-          "at": "2026-12-16T19:14:30+00:00",
+          "at": "2026-12-16T19:46:43+00:00",
           "kind": "reload",
           "text": "evals \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:14:30+00:00",
+          "at": "2026-12-16T19:46:43+00:00",
           "kind": "restored",
           "text": "Unsafe candidate rejected \u00b7 Cold start passed"
         }
@@ -4175,7 +4190,7 @@ const SAMPLES = {
   "copilot": [
     {
       "case": "copilot",
-      "checkedAt": "2026-12-16T19:14:38+00:00",
+      "checkedAt": "2026-12-16T19:46:50+00:00",
       "checks": [
         {
           "name": "Unverified advice",
@@ -4212,12 +4227,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:14:37+00:00",
+          "at": "2026-12-16T19:46:49+00:00",
           "kind": "start",
           "text": "An unsupported AI recommendation"
         },
         {
-          "at": "2026-12-16T19:14:38+00:00",
+          "at": "2026-12-16T19:46:50+00:00",
           "kind": "check",
           "text": "Unverified change suggested"
         }
@@ -4225,7 +4240,7 @@ const SAMPLES = {
     },
     {
       "case": "copilot",
-      "checkedAt": "2026-12-16T19:14:39+00:00",
+      "checkedAt": "2026-12-16T19:46:51+00:00",
       "checks": [
         {
           "name": "Unverified advice",
@@ -4267,32 +4282,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-16T19:14:37+00:00",
+          "at": "2026-12-16T19:46:49+00:00",
           "kind": "start",
           "text": "An unsupported AI recommendation"
         },
         {
-          "at": "2026-12-16T19:14:38+00:00",
+          "at": "2026-12-16T19:46:50+00:00",
           "kind": "check",
           "text": "Unverified change suggested"
         },
         {
-          "at": "2026-12-16T19:14:38+00:00",
+          "at": "2026-12-16T19:46:50+00:00",
           "kind": "reload",
           "text": "copilot \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:14:38+00:00",
+          "at": "2026-12-16T19:46:50+00:00",
           "kind": "check",
           "text": "Unverified change withheld"
         },
         {
-          "at": "2026-12-16T19:14:38+00:00",
+          "at": "2026-12-16T19:46:51+00:00",
           "kind": "reload",
           "text": "copilot \u00b7 accepted"
         },
         {
-          "at": "2026-12-16T19:14:39+00:00",
+          "at": "2026-12-16T19:46:51+00:00",
           "kind": "restored",
           "text": "Unverified change withheld \u00b7 Cold start passed"
         }
@@ -4316,7 +4331,7 @@ const REPLAYS = [
     },
     "log": {
       "command": "tail -n 2 proxy.log",
-      "output": "19:11:23 GET /orders upstream=127.0.0.1:9210 ConnectionRefusedError [Errno 111] Connection refused\n19:11:23 \"GET /orders HTTP/1.1\" 502 -"
+      "output": "19:43:18 GET /orders upstream=127.0.0.1:9210 ConnectionRefusedError [Errno 111] Connection refused\n19:43:18 \"GET /orders HTTP/1.1\" 502 -"
     },
     "direct": {
       "command": "http 9120/orders",
@@ -4343,11 +4358,11 @@ const REPLAYS = [
     },
     "listeners": {
       "command": "sockets",
-      "output": "  PID  LISTEN\n    8  127.0.0.1:8080\n    7  127.0.0.1:9120"
+      "output": "  PID  LISTEN\n    7  127.0.0.1:8080\n    6  127.0.0.1:9120"
     },
     "log": {
       "command": "tail -n 2 proxy.log",
-      "output": "19:11:31 GET /orders upstream=127.0.0.1:9120 RemoteDisconnected Remote end closed connection without response\n19:11:31 \"GET /orders HTTP/1.1\" 502 -"
+      "output": "19:43:26 GET /orders upstream=127.0.0.1:9120 RemoteDisconnected Remote end closed connection without response\n19:43:26 \"GET /orders HTTP/1.1\" 502 -"
     },
     "direct": {
       "command": "http 9120/orders",

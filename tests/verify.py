@@ -80,6 +80,18 @@ COUNTEREXAMPLES = {
 }
 
 
+ALTERNATES = {
+    "checkout": CHECKOUT_ALT,
+    "delivery": ("sed -i s/retention=none/retention=last/ delivery.conf && reload delivery",
+                 "sed -i s/retention=last/retention=memory/ delivery.conf && reload delivery"),
+    "retries": ("sed -i s/gateway_retries=8/gateway_retries=0/ retries.conf && reload retries",
+                "sed -i s/gateway_retries=0/gateway_retries=1/ retries.conf && reload retries"),
+    "probes": ("sed -i s/liveness=live/liveness=off/ probes.conf && reload probes",
+               "sed -i -e s/liveness=off/liveness=live/ -e s/live_source=database/live_source=worker/ "
+               "probes.conf && reload probes"),
+}
+
+
 for pack in (advanced_fixtures, aiops_fixtures):
     CASES.update(pack.CASES)
     EXPECTED.update(pack.EXPECTED)
@@ -191,7 +203,18 @@ def acceptance(client, case, evidence, *, alternate=False):
             location = cli("export", *session, expected=1, cwd=OUT).split()[1]
             record = json.loads((OUT / location).read_text())
             require(record["notes"] == "synthetic 502\n" and record["logs"] and "other.log" not in record["logs"] and not record["passed"], "Export failed")
-        false_fix, repair = CHECKOUT_ALT if alternate and case == "checkout" else CASES[case]
+        false_fix, repair = ALTERNATES.get(case, CASES[case]) if alternate else CASES[case]
+        if case in ALTERNATES and case != "checkout":
+            original = evidence["cases"].get(case)
+            if alternate:
+                require(original and original["initial"]["checks"][0] == symptom,
+                        f"{case} draw changed the public symptom")
+            if case == "retries":
+                calls = [json.loads(row) for row in run(client, cid, "head", "-9", "attempts.ndjson").splitlines()]
+                layers = [(entry["client_attempt"], entry["gateway_attempt"]) for entry in calls]
+                expected = [(1, i) for i in range(1, 10)] if alternate else [
+                    (i, j) for i in range(1, 4) for j in range(1, 4)]
+                require(layers == expected, "Missing retry layer evidence")
         if case in COUNTEREXAMPLES:
             if case != "queue":
                 run(client, cid, "cp", case + ".conf", "/tmp/broken.conf")
@@ -231,8 +254,9 @@ def acceptance(client, case, evidence, *, alternate=False):
         if case == "events":
             require(not rejected["checks"][1]["ok"], "Disabled writes went unnoticed")
         if case in COUNTEREXAMPLES:
+            expected = "Late retry" if case == "delivery" and alternate else COUNTEREXAMPLES[case]
             require(rejected["checks"][0]["ok"] and any(
-                row["name"] == COUNTEREXAMPLES[case] and not row["ok"] for row in rejected["checks"]),
+                row["name"] == expected and not row["ok"] for row in rejected["checks"]),
                 f"Superficial {case} recovery failed for the wrong reason")
         intervene(client, cid, repair)
         restored = measure(0)

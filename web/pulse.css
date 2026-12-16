@@ -66,6 +66,31 @@
 .pulse-values > div { border-bottom: 1px solid var(--line); padding-block: .53rem; font-size: .93rem }
 .pulse-values dd { margin: 0; font: 650 .9rem/1.4 var(--mono) }
 
+.pulse-tools {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem;
+}
+#pulse-reference { margin-right: auto }
+#pulse-reference:empty { display: none }
+.pulse-set,.pulse-back {
+  color: var(--accent); background: var(--quiet); font-size: .86rem; font-weight: 680;
+  min-height: 2rem; padding: .3rem .6rem; border-radius: .32rem;
+}
+.pulse-set:hover,.pulse-back:hover { background: var(--butter); color: var(--plum) }
+.pulse-tools .pulse-clear:hover { text-decoration: underline; text-underline-offset: .22em }
+.pulse-panel :is(.pulse-set,.pulse-back,.pulse-clear):focus-visible { outline-offset: -2px }
+.pulse-diff { margin: .55rem 0 }
+.pulse-diff > div {
+  display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; align-items: baseline;
+  text-align: right; gap: .28rem; padding: .37rem 0; border-bottom: 1px solid var(--line);
+  font: 560 .84rem/1.35 var(--mono);
+}
+.pulse-diff > div:first-child {
+  font: 630 .85rem/1.35 var(--sans); color: var(--soft); border-color: var(--ink);
+}
+.pulse-diff span:first-child { text-align: left; font-family: var(--sans) }
+.pulse-diff span:last-child { color: var(--accent); font-weight: 730 }
+.pulse-caveat { margin-bottom: .4rem; color: var(--ink) }
+
 /* The branches denote the lab's topology, not a correlation inferred from timestamps. */
 .pulse-map { padding: .2rem 0 .45rem }
 .pulse-upstream { display: flex; align-items: center; position: relative; gap: 1.35rem }
@@ -136,5 +161,5 @@
   .pulse-list { max-height: 22rem }
 }
 @media (pointer: coarse) {
-  .workspace .pulse-tabs button,.pulse-clear { min-height: 2.75rem }
+  .workspace .pulse-tabs button,.pulse-clear,.pulse-set,.pulse-back { min-height: 2.75rem }
 }

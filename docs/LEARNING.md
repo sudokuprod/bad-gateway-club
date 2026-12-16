@@ -81,6 +81,10 @@ If the learner needs help, start with the actual obstacle. The fifth step distin
 
 ## Transfer and review
 
+Skill map offers a delayed replay once two other distinct labs have passed since the original recovery. It considers the 48 recent attempts, prioritizes earlier work with help, and requires a running original with an available alternate cause and no existing replay. The learner explicitly starts the new sandbox. Older same-cause replays of Delivery, Probes and Retries do not count as alternate recoveries. A successful Receipt attempt can lead to Billing as a separate transfer exercise if it has not been opened yet.
+
+To test a shipment fix, try a late retry after a second purchase. For API restarts, repeat a database outage after recovery. For retries, check whether a new request has its own budget after the first request exhausts its allowance.
+
 Exit the lab shell and save the first report with `./bgc export checkout` on the host. Run `./bgc reset checkout --shuffle` to try the other checkout failure. Reset discards the original lab files. Resume with `./bgc shell checkout --web` and switch off **Guided mode**. The two tickets and first checks read identically. Find the first observation that diverges.
 
 For returns, predict what would have to be true for either earlier intervention to work. Collect one observation before editing. Explain the difference in your own words. The regression suite replays both interventions against returns and requires both to fail.

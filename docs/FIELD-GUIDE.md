@@ -55,6 +55,8 @@ Use the tabs alongside Bash to follow the same request.
 | **Map** | After a probe, inspect the latest replies by service. Select a node to open the corresponding requests. Direct checks can reach a service without going through the entry point. |
 | **Logs** | Filter the most recent 64 HTTP observations across services and compare two replies. Run `logs` in Bash for the service messages. |
 
+Use **Pin sample** to compare six readings against a fixed observation. **Replace** picks a new reference. The reference stays in memory until you clear it, reload the page or switch labs. A short gap may leave some of the same requests in both windows. Let the overlap warning disappear before comparing separate periods. Paired metrics are descriptive and do not determine the verdict. **Back to map** returns to the selected service.
+
 Use **Report** to write up your evidence. **Save report** downloads a text snapshot and your analysis. Save before switching labs or refreshing the page. A report does not run a new check.
 
 Only one tab can control this terminal. Refreshing the page rejoins the same shell for up to 45 seconds after disconnection. The launcher retains up to 128 KiB of recent terminal output in memory for reconnects. A command may continue running during that time. Keep the link private and use synthetic data only. Type `exit` in Bash or press Ctrl-C in the host launcher to close the connection promptly. Reopen the session with `./bgc --web`.
@@ -115,7 +117,7 @@ Run `./bgc list` on the host. Use `./bgc start prices --web` to investigate stal
 | `evals` | A weaker model passed review | Require four distinct examples and 75% success per language. Allow qualifying releases. |
 | `copilot` | AI suggests an unsupported action | Withhold unsupported advice, allow verified diagnostics and require human approval for justified changes. |
 
-`checkout` and the 15 cases from `receipt` through `copilot` each have two causes. For a repeatable draw use `./bgc start inference --seed monday`. An unseeded fresh start can repeat a previous draw. To switch causes after saving your work, run `./bgc reset inference --shuffle`, then `./bgc shell inference --web`.
+`checkout`, `delivery`, `probes`, `retries` and the 15 cases from `receipt` through `copilot` each have two causes. For a repeatable draw use `./bgc start inference --seed monday`. An unseeded fresh start can repeat a previous draw. To switch causes after saving your work, run `./bgc reset inference --shuffle`, then `./bgc shell inference --web`.
 
 Each new `latency` or `ledger` attempt draws fresh data. You may recognise the incident and still need to measure it again. The [interview guide](INTERVIEW.md) suggests follow-up questions for On-call signals and Safe releases. See [learning design](LEARNING.md) for all 34.
 
@@ -152,6 +154,8 @@ Run these checks on the host without Docker. The first example qualifies. The se
 ```
 
 Supply one labelled observation per line using exactly the fields in the examples. The evaluator checks every observed and required group (`slice`). Within a group, identical copies of the same `sample` count once. Conflicting copies are invalid. The defaults are `--min-samples 4 --quality 75 --p95-ms 800 --mean-cost-micros 12000`. Quality uses the percentage of `passed` labels. Cost is the mean in millionths of your billing unit. The nearest-rank latency includes every unique trial. Exit codes are 0 for pass, 1 for hold and 2 for invalid input or usage. This command consumes existing labels and makes no model calls.
+
+For [paired release evaluation](EVALUATION.md), add `--baseline examples/baseline.jsonl`. Both sides must contain identical sample IDs per group. Policy applies to each group even if overall quality stays constant.
 
 ## Create an HTTP admission lab
 

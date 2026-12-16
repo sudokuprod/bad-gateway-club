@@ -62,7 +62,7 @@ class View:
 
     @property
     def listing(self):
-        return json.dumps(dict(self.metadata, **self.journal.history())).encode()
+        return json.dumps(dict(self.metadata, dynamic=sorted(DYNAMIC), **self.journal.history())).encode()
 
     def attach(self, engine, cid, session, snapshot):
         attempt = Attempt(self.journal, self.case, cid, self.repeat)
@@ -168,7 +168,7 @@ class Library:
                 cid = self.engine.get(case, selected)
                 snapshot = _snapshot(self.engine, cid, case, selected)
             else:
-                seed = self.seed if case == "checkout" else None
+                seed = self.seed if case in DYNAMIC else None
                 if repeat:
                     first = self.engine.info(case, self.session)
                     if (key(first["Id"]) != identities[case] or

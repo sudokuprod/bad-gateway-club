@@ -22,7 +22,7 @@ FILES = ("Dockerfile", "service.py", "audit.py", "desk.py", "tools.py", "catalog
          "aiops.py", "aiops_cases.py", "pulse.py", "studio.py")
 EXPANSION = ("receipt", "billing", "drain", "backlog", "clients", "cutover", "storage", "writers",
              "profile", "report", "canary", "rollback", "inference", "evals", "copilot")
-DYNAMIC = frozenset(("checkout", *EXPANSION))
+DYNAMIC = frozenset(("checkout", "delivery", "probes", "retries", *EXPANSION))
 CASES = ("checkout", "returns", "rates", "stock", "space", "events",
          "delivery", "uploads", "queue", "prices", "rollout", "papers", "coupon",
          "alerts", "latency", "probes", "retries", "deploy", "ledger", *EXPANSION)

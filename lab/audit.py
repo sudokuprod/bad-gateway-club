@@ -154,20 +154,28 @@ def delivery(request, folder):
     first, second = [dict(id=secrets.token_hex(6), attempt=secrets.token_hex(6), sku=sku)
                      for _ in range(2)]
     created = request(8080, "/delivery", first)
-    other = request(8080, "/delivery", second)
-    # Simulate clients losing the first response and retrying out of order.
     retry = request(8080, "/delivery", dict(first, attempt=secrets.token_hex(6)))
+    other = request(8080, "/delivery", second)
     again = request(8080, "/delivery", dict(second, attempt=secrets.token_hex(6)))
     effects = shipments(folder, first)
     once = created == (201, first) and retry == (200, first) and effects == [first]
     distinct = other == (201, second) and again == (200, second) and shipments(folder, second) == [second]
     original = all(request(8080, "/delivery/" + item["id"]) == (200, item) for item in (first, second))
     count = "1 shipment" if len(effects) == 1 else f"{len(effects)} shipments"
-    return [
+    checks = [
         ("Customer delivery", once, f"{count} for one order · retry HTTP {retry[0]}"),
         ("Independent orders", distinct, f"Second order for the same SKU · HTTP {other[0]} · retry {again[0]}"),
         ("Original receipts", original, "Both receipts must match their first submission"),
     ]
+    if once and distinct and original:
+        # A cache holding only the most recent receipt passes both immediate retries.
+        late = request(8080, "/delivery", dict(first, attempt=secrets.token_hex(6)))
+        preserved = late == (200, first) and all(
+            request(8080, "/delivery/" + item["id"]) == (200, item) and shipments(folder, item) == [item]
+            for item in (first, second))
+        checks.append(("Late retry", preserved,
+                       "A delayed retry must preserve both receipts and leave exactly two shipments"))
+    return checks
 
 
 def upload(request, size):

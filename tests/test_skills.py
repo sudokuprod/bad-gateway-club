@@ -39,6 +39,18 @@ class SkillHistory(unittest.TestCase):
         self.complete("new")
         self.assertEqual(self.journal.history()["skills"]["checkout"], ["recovered", "solo"])
 
+    def test_old_replay_is_not_proof_of_solving_an_alternate_cause(self):
+        for case in ("probes", "delivery", "retries"):
+            trial = Attempt(self.journal, case, case, repeat=True)
+            trial.lesson(0, False)
+            trial.update(dict(timeline=[], latest={"passed": True, "checkedAt": "2026-03-16T08:00:00Z"},
+                              status="restored"))
+            self.assertIn("alternate", Journal("test").history()["skills"][case])
+        self.path.write_text(json.dumps(self.journal.rows))
+        for facts in Journal("test").history()["skills"].values():
+            self.assertNotIn("alternate", facts)
+            self.assertIn("solo", facts)
+
     def test_archive_preserves_prior_record_and_rejects_stale_writers_and_links(self):
         self.complete("one")
         other = Journal("test")

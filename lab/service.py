@@ -54,8 +54,11 @@ def validate_policy(role, opts):
     if role in DRILLS:
         return DRILLS[role].validate(role, opts)
     scenarios.validate(role, opts)
-    if role == "delivery" and opts.get("dedupe_by") not in ("attempt", "id", "sku"):
-        raise ValueError("use dedupe_by attempt, id or sku")
+    if role == "delivery":
+        if opts.get("dedupe_by") not in ("attempt", "id", "sku"):
+            raise ValueError("use dedupe_by attempt, id or sku")
+        if opts.get("retention", "memory") not in ("memory", "last", "none"):
+            raise ValueError("use retention memory, last or none")
     if role == "prices" and opts.get("cache") not in ("manual", "off", "invalidate", "write_through"):
         raise ValueError("use cache manual, off, invalidate or write_through")
     if role == "uploads" and not 1 <= int(opts.get("max_body", 0)) <= 4096:
@@ -113,10 +116,15 @@ def initialize(case):
     port = 8081 if case == "stock" else 8080
     extra = {
         "events": "pool_size=80\nwrite_events=yes\n",
-        "delivery": "# Duplicate key: attempt, id or sku\ndedupe_by=attempt\n",
         "uploads": "# Request body in bytes, 1..4096\nmax_body=512\n",
         "prices": "# Cache: manual, off, invalidate or write_through\ncache=manual\n",
     }.get(case, "")
+    if case == "delivery":
+        alternate = "BF_DRAW" in os.environ and checkout_draw()
+        key, retention = ("id", "none") if alternate else ("attempt", "memory")
+        extra = (f"# Duplicate key: attempt, id or sku\ndedupe_by={key}\n"
+                 "# Duplicate lookup: memory (recent orders), last (latest dispatch) or none\n"
+                 f"retention={retention}\n")
     Path(case + ".conf").write_text(f"listen={port}\n{extra}")
     return [case]
 
@@ -144,6 +152,7 @@ class Service:
         self.turn = 0
         self.inflight = {}
         self.records = {}
+        self.last_dispatch = None
         self.cache = {}
         self.hits = 0
         self.server = None
@@ -257,7 +266,14 @@ class Service:
     def dispatch(self, item):
         field = self.opts["dedupe_by"]
         value = item.get(field, item["id"])
-        for previous in self.records.values():
+        retention = self.opts.get("retention", "memory")
+        # Shipping receipts and the retry lookup have different lifetimes.
+        candidates = self.records.values()
+        if retention == "none":
+            candidates = ()
+        elif retention == "last":
+            candidates = [self.records[self.last_dispatch]] if self.last_dispatch in self.records else ()
+        for previous in candidates:
             if previous.get(field, previous["id"]) == value:
                 log(f"duplicate {field}={value!r} · shipment skipped")
                 if previous["id"] != item["id"]:
@@ -271,7 +287,8 @@ class Service:
         except OSError as err:
             log(f"cannot dispatch shipment: {err}")
             return 503, {"error": "Dispatch unavailable"}
-        log(f"sent shipment for id={item['id']!r} using {field}={value!r}")
+        self.last_dispatch = item["id"]
+        log(f"sent shipment for id={item['id']!r} using {field}={value!r} retention={retention}")
         return 201, item
 
     def price(self, key):

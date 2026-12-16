@@ -377,12 +377,12 @@ window.LESSONS = {
       en: [
         "Count the shipments",
         "Count the lines for box-7 and compare them with the earlier order. Match each warehouse instruction to a request.",
-        "Which field stays the same on a retry but changes when another customer buys tea? How does delivery.conf decide what counts as a duplicate?"
+        "Try the previous request again without changing any field. Did the warehouse receive it twice? Compare this with a new attempt on the same order."
       ],
       ru: [
         "Посчитайте отправления",
         "Сосчитайте строки с box-7 и сравните их с предыдущим заказом. Найдите запрос, после которого появилось каждое задание.",
-        "Какое поле сохраняется при повторе, но меняется, если чай купил другой человек? Как сервис определяет повторы по настройкам в delivery.conf?"
+        "Повторите прошлый запрос без изменений. Пришло ли на склад второе задание? Сравните с новой попыткой для того же заказа."
       ]
     }
   ],
@@ -862,12 +862,12 @@ window.LESSONS = {
       command: "cat retries.conf",
       en: [
         "Calculate the worst case",
-        "Each layer has its own budget of extra attempts. Draw one branch for every call including the first at each layer.",
+        "Group attempts.ndjson by client_attempt and gateway_attempt. How many calls did each layer make for the same request?",
         "Which cases should never spend a second attempt?"
       ],
       ru: [
         "Рассчитайте худший случай",
-        "На каждом уровне свой лимит дополнительных попыток. Нарисуйте ветвь на каждый вызов, включая первый на каждом уровне.",
+        "Сгруппируйте строки attempts.ndjson по client_attempt и gateway_attempt. Сколько вызовов сделал каждый уровень для одного запроса?",
         "В каких случаях вторую попытку тратить нельзя?"
       ]
     }
@@ -903,12 +903,12 @@ window.LESSONS = {
       command: "logs",
       en: [
         "Check the underlying signals",
-        "Compare live and ready on the dependency and hang lines. One says the worker responds, the other that it can serve traffic.",
+        "Compare heartbeat, live and ready on the dependency and hang lines. When do the indicators disagree?",
         "Which signal distinguishes the failures?"
       ],
       ru: [
         "Сравните сигналы",
-        "Сверьте live и ready в строках dependency и hang. Один сигнал говорит об отклике процесса, другой о возможности принять запросы.",
+        "Сопоставьте heartbeat, live и ready в строках dependency и hang. В какой ситуации показания расходятся?",
         "Какой сигнал отличает эти сбои?"
       ]
     },

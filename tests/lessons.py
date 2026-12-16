@@ -29,7 +29,7 @@ DIAGNOSTIC = re.compile(r"(?:http|logs|files|procs|sockets|df|du|ls|cat|head|tai
 # Allow just the fixed, read-only snapshot comparison in the ledger lesson.
 COMPARE_BACKUPS = "for f in backup-*.db; do echo \"$f\"; python -m sqlite3 \"$f\" 'SELECT * FROM entries'; done"
 REPAIR = re.compile(r"\b(?:chmod\s+\S+|sed\s+-i|reload\s+(?:proxy|stock|space|events|delivery|uploads|prices|rollout|papers|coupon|alerts|latency|probes|retries|deploy|ledger)"
-                    r"|(?:listen|upstream|host|header_budget|pool_size|dedupe_by|max_body|cache|sink|ack|clock|pool|liveness|readiness|threshold|minutes|guard|scope|database|retry|client_retries|gateway_retries|count|p95_ms)\s*=\s*\w+)"
+                    r"|(?:listen|upstream|host|header_budget|pool_size|dedupe_by|retention|live_source|max_body|cache|sink|ack|clock|pool|liveness|readiness|threshold|minutes|guard|scope|database|retry|client_retries|gateway_retries|count|p95_ms)\s*=\s*\w+)"
                     r"|--replace\b", re.I)
 
 # Match evidence visible in the terminal, independent of PIDs, dates and whitespace.
@@ -109,6 +109,12 @@ def run_trial(engine, case, steps, seed=None):
     signals = SIGNALS[case].copy()
     if seed == "trial-a" and case == "checkout":
         signals[2] = (0, "RemoteDisconnected")
+    if seed == "trial-a" and case == "probes":
+        signals = [(0, '"restart": true, "traffic": false'), (0, '"restart": false, "traffic": false'),
+                   (0, "dependency live=False ready=False heartbeat=True.*hang live=True ready=False heartbeat=False"),
+                   (0, "liveness=live.*readiness=ready.*live_source=database")]
+    if seed == "trial-a" and case == "retries":
+        signals[2:] = [(1, 'HTTP 504.*"attempts": 1'), (0, "gateway_retries=8.*client_retries=0")]
     cid = engine.start(case, session, seed=seed)
     try:
         baseline = engine.exec(cid, [*DESK, "baseline"])

@@ -99,10 +99,10 @@ CASES = {
         "tail dispatch.ndjson",
         [
             "How many requests should a retry produce? How many warehouse instructions?",
-            "Compare id, attempt and sku in dispatch.ndjson. Which field stays the same on a retry but changes for a second order of the same product?",
+            "Compare id, attempt and sku. Does the service also send another shipment when you repeat the exact same request?",
             "Try http POST 8080/delivery '{\"id\":\"a1\",\"attempt\":\"r1\",\"sku\":\"tea\"}'. Change attempt, then change both id and attempt. Compare dispatch.ndjson with the policy in delivery.conf.",
         ],
-        "The service treated each transport attempt as a new shipment. A successful response alone cannot tell you how many labels printed. Which two orders disprove grouping by SKU? What would have to survive a restart to protect earlier orders?",
+        "Did the duplicate key change, or did the service forget a previous order? Try the identical request twice, then change the attempt. What else must survive a restart to protect earlier orders?",
     ),
     "uploads": incident(
         "Valid uploads return 413",
@@ -210,7 +210,7 @@ CASES = {
             "Use http 8080/retries to see the failure modes. Compare transient with unsafe. Did a timeout prevent a write?",
             "Sketch the calls at each layer in retries.conf. How many times can an outer attempt trigger the entire inner sequence?",
         ],
-        "Two independent retry loops multiplied the load. Compare the attempt journal for a transient read and an uncertain write. Where would you put a deadline, backoff and jitter in production?",
+        "Which layer spent the retry budget? Find the boundaries between client attempts and gateway attempts in the journal. How would deadlines, backoff and jitter change the impact?",
     ),
     "probes": incident(
         "A dependency outage restarts the API",
@@ -219,10 +219,10 @@ CASES = {
         "http POST 8080/probes '{\"id\":\"api-7\",\"state\":\"dependency\"}'",
         [
             "Read restart and traffic separately. Which decision could make a database outage worse?",
-            "Compare live and ready in logs for a dependency failure and a hang.",
+            "Compare heartbeat, live and ready in logs for a dependency failure and a hang. Do the observed signals describe the worker itself?",
             "Map the signals in probes.conf to both actions. Would a worker warming up be safe to send traffic to?",
         ],
-        "A recoverable dependency failure triggered a restart, while a heartbeat alone admitted traffic. Explain why disabling restarts is dangerous. How would a slow startup change a Kubernetes probe design?",
+        "Did the supervisor use the wrong signal or did the signal measure the wrong service? Compare a dependency outage with a hang. What could go wrong if restarts were disabled?",
     ),
     "deploy": incident(
         "Yesterday’s release is back",

@@ -48,7 +48,10 @@ def directory(create):
 
 # Retain a bounded set of facts per incident once the detailed journal rolls over.
 # The first attempt key is internal and never sent in the skill summary.
-FACTS = {"recovered", "guided", "solo", "firstSolo", "replay"}
+# Previous builds allowed same-cause practice in these labs. A historical
+# replay alone is insufficient evidence of independent work on a new cause.
+NEW_VARIANTS = frozenset({"delivery", "retries", "probes"})
+FACTS = {"recovered", "guided", "solo", "firstSolo", "replay", "alternate"}
 
 
 def _summarize(skills, row, *, legacy=False):
@@ -62,6 +65,8 @@ def _summarize(skills, row, *, legacy=False):
             facts.add("solo")
             if row["repeat"]:
                 facts.add("replay")
+                if not legacy and row["case"] in NEW_VARIANTS:
+                    facts.add("alternate")
             elif row["id"] == skill["first"]:
                 facts.add("firstSolo")
         skill["facts"] = sorted(facts)

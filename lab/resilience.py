@@ -6,6 +6,7 @@ import re
 import secrets
 import stat
 
+from catalog import checkout_draw
 from evidence import _journal
 
 STATES = {
@@ -16,18 +17,23 @@ ATTEMPTS = Path("attempts.ndjson")
 
 
 def initialize(case):
+    alternate = "BF_DRAW" in os.environ and checkout_draw()
     if case == "probes":
-        settings = """# Restart decision: live (heartbeat), ready (serving) or off
-liveness=ready
-# Route traffic: live (heartbeat) or ready (serving)
-readiness=live"""
+        restart, traffic, source = ("live", "ready", "database") if alternate else ("ready", "live", "worker")
+        settings = f"""# Restart decision: live (health check), ready (serving) or off
+liveness={restart}
+# Route traffic: live (health check) or ready (serving)
+readiness={traffic}
+# Target of the live check: worker heartbeat or database availability
+live_source={source}"""
         trial = {"id": "api-7", "state": "dependency"}
     elif case == "retries":
-        settings = """# Extra attempts per layer: 0, 1 or 2
-gateway_retries=2
-client_retries=2
+        gateway, client, scope = (8, 0, "safe") if alternate else (2, 2, "all")
+        settings = f"""# Extra attempts per layer: 0..8, at most nine calls across both layers
+gateway_retries={gateway}
+client_retries={client}
 # Retry scope: all failures (all) or temporary failures on reads (safe)
-retry=all"""
+retry={scope}"""
         trial = {"id": "quote-7", "state": "overload"}
     else:
         raise ValueError("Unknown incident")
@@ -38,31 +44,39 @@ retry=all"""
 
 def validate(role, opts):
     if role == "probes" and (opts.get("liveness") not in ("live", "ready", "off")
-                             or opts.get("readiness") not in ("live", "ready")):
-        raise ValueError("use liveness live, ready or off and readiness live or ready")
-    if role == "retries" and (opts.get("retry") not in ("all", "safe")
-                              or any(opts.get(key) not in ("0", "1", "2")
-                                     for key in ("client_retries", "gateway_retries"))):
-        raise ValueError("use retry all or safe and 0..2 retries per layer")
+                             or opts.get("readiness") not in ("live", "ready")
+                             or opts.get("live_source", "worker") not in ("worker", "database")):
+        raise ValueError("use liveness live, ready or off, readiness live or ready and live_source worker or database")
+    if role == "retries":
+        if (opts.get("retry") not in ("all", "safe")
+                or any(not re.fullmatch("[0-8]", opts.get(key, ""))
+                       for key in ("client_retries", "gateway_retries"))
+                or (1 + int(opts["client_retries"])) * (1 + int(opts["gateway_retries"])) > 9):
+            raise ValueError("use retry all or safe, 0..8 retries per layer and at most nine calls")
 
 
 def _decide(opts, key, state, log):
     # One observation after any failure threshold. No process is actually killed.
-    signals = {"live": state != "hang", "ready": state == "healthy", "off": True}
+    heartbeat = state != "hang"
+    database = state != "dependency"
+    live = database if opts.get("live_source", "worker") == "database" else heartbeat
+    signals = {"live": live, "ready": state == "healthy", "off": True}
     restart = not signals[opts["liveness"]]
     traffic = signals[opts["readiness"]]
     log(f"id={key} state={state} live={signals['live']} ready={signals['ready']} "
-        f"restart={restart} traffic={traffic}")
+        f"heartbeat={heartbeat} database={database} restart={restart} traffic={traffic}")
     return 200, dict(id=key, state=state, restart=restart, traffic=traffic)
 
 
-def _upstream(stream, key, state, attempt, log):
+def _upstream(stream, key, state, attempt, client, gateway, log):
     # In the unsafe case the write commits but the reply times out.
     status = {"overload": 503, "transient": 503 if attempt == 1 else 200,
               "permanent": 422, "unsafe": 504, "healthy": 200}[state]
-    record = dict(id=key, attempt=attempt, status=status, committed=state == "unsafe")
+    record = dict(id=key, attempt=attempt, status=status, committed=state == "unsafe",
+                  client_attempt=client, gateway_attempt=gateway)
     stream.write(json.dumps(record) + "\n")
-    log(f"id={key} state={state} attempt={attempt} upstream={status} committed={record['committed']}")
+    log(f"id={key} state={state} attempt={attempt} upstream={status} committed={record['committed']} "
+        f"client_attempt={client} gateway_attempt={gateway}")
     return status
 
 
@@ -74,10 +88,10 @@ def _send(opts, key, state, log):
             if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
                 raise ValueError("invalid journal")
             attempts = 0
-            for _ in range(1 + int(opts["client_retries"])):
-                for _ in range(1 + int(opts["gateway_retries"])):
+            for client in range(1, 2 + int(opts["client_retries"])):
+                for gateway in range(1, 2 + int(opts["gateway_retries"])):
                     attempts += 1
-                    status = _upstream(stream, key, state, attempts, log)
+                    status = _upstream(stream, key, state, attempts, client, gateway, log)
                     safe = status in (503, 504) and state != "unsafe"
                     if status == 200 or (opts["retry"] == "safe" and not safe):
                         return status, dict(id=key, state=state, attempts=attempts)
@@ -122,7 +136,7 @@ def probes(fetch, folder):
     warmup = decisions["start"].get("restart")
     routed = [state for state, data in decisions.items() if data.get("traffic") is True]
     routing = all(data.get("traffic") is (state == "healthy") for state, data in decisions.items())
-    return [
+    checks = [
         ("Dependency outage", outage is False, {
             True: "Restart requested during a dependency outage",
             False: "No restart during a dependency outage",
@@ -132,6 +146,14 @@ def probes(fetch, folder):
         ("Warmup", warmup is False and decisions["healthy"].get("restart") is False,
          "Starting and healthy workers must stay up"),
     ]
+    if all(ok for _, ok, _ in checks):
+        # A previous recovery can leave stale routing or restart flags.
+        sequence = [_probe(fetch, state) for state in ("dependency", "healthy")]
+        recovered = all(data.get("restart") is False and data.get("traffic") is route
+                        for data, route in zip(sequence, (False, True), strict=True))
+        checks.append(("Recovery sequence", recovered,
+                       "A second outage after recovery must not restart the worker or admit traffic"))
+    return checks
 
 
 def _attempts(fetch, folder, state):
@@ -171,6 +193,10 @@ def retries(fetch, folder):
         statuses = _attempts(fetch, folder, state)
         trace = " → ".join(map(str, statuses))
         checks.append((name, statuses == expected, "HTTP " + trace if trace else "No verified upstream attempt"))
+    if all(ok for _, ok, _ in checks):
+        second = _attempts(fetch, folder, "transient")
+        checks.append(("Fresh retry budget", second == [503, 200],
+                       "Each new read must recover after its own temporary failure"))
     return checks
 
 
@@ -180,5 +206,5 @@ POLICIES = {"probes": probes, "retries": retries}
 def ready(case, fetch):
     if case == "probes":
         result = _probe(fetch, "dependency")
-        return result.get("restart") is True and result.get("traffic") is True
+        return result.get("restart") is True
     return case == "retries" and _attempts(fetch, Path("."), "overload") == [503] * 9

@@ -393,8 +393,11 @@
       $("#repeat-note").hidden = replay.hidden && !again(chosen);
       txt("#repeat-note", blocked.includes(id + ":repeat") ?
         pick("Replay unavailable. Check ./bgc status.", "Повтор недоступен. Проверьте ./bgc status.") :
-        pick("A replay opens in a separate lab. The original files stay available.",
-          "Повтор проходит отдельно. Файлы первой попытки сохранятся.") +
+        (library?.dynamic?.includes(id) ?
+          pick("Same ticket, different cause. Your original lab stays available.",
+            "Та же заявка с другой причиной. Первая лаборатория сохранится.") :
+          pick("A replay opens in a separate lab. The original files stay available.",
+            "Повтор проходит отдельно. Файлы первой попытки сохранятся.")) +
           (returning ? pick(" Save edits before leaving Bash.", " Перед выходом из Bash сохраните правки.") : ""));
       $("#launch-error").hidden = !error;
       begin.disabled = needsFirst || starting || !library || problem === "stale" || blocked.includes(chosen);

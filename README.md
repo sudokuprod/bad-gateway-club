@@ -4,9 +4,9 @@
 
 # Interactive DevOps training
 
-**Bad Gateway Club** helps you practice diagnosing and fixing Linux service failures. The 34 labs cover HTTP failures, SQLite recovery, release engineering and the reliability of AI services.
+**Bad Gateway Club** is a local DevOps trainer with **34 Linux labs and 53 incident variants**. Diagnose HTTP failures, recover SQLite data, investigate release regressions and evaluate the cost and quality of AI services.
 
-Each lab runs locally in an isolated Docker container. A browser-based Bash terminal lets you inspect logs, send requests and edit configuration files. Optional hints help you interpret the output. After you make changes, the lab automatically checks whether the service has recovered.
+Each lab runs in its own Docker container. Work in a browser-based Bash terminal alongside live metrics, an evolving service map and a timeline. Optional guidance helps you interpret each observation. Automated checks send new requests and verify the outcome for customers, including what happens after a retry or a restart.
 
 ## Quick start
 
@@ -69,11 +69,19 @@ Open **All labs** to choose a path. Guidance fades across three exercises. The m
 
 Open **Skill map** to find your next exercise across seven skill areas. After an investigation, select **Report** to review your observations and save a text file locally. Save your draft before leaving the page.
 
-### Reading live evidence
+### Compare the service before and after a change
 
-Send a request in Bash. In **Metrics**, watch the request rate, error count and p95 handling time over the last 30 seconds. **Map** shows observed services and routes. Select a node to open **Logs**. Pick two requests to compare, or select **Compare** in **Shift** to inspect two events. Traffic includes automatic checks.
+Run `check`, open **Metrics** and select **Pin sample**. After a change, repeat the same requests. Compare throughput, request count, errors, p95 handling time, CPU and memory. The two 30-second windows can overlap. Wait for the overlap notice to clear if you need separate samples.
+
+![The Bash terminal and a pinned sample compared with six current measurements](docs/comparison.png)
+
+Open **Map**, select a service and compare two requests in **Logs**. **Back to map** returns to the selected node. The timeline also lets you compare two events. Automatic checks generate traffic and appear in the measurements.
 
 [Live metrics](docs/metrics.png) · [Service map](docs/map.png) · [Field guide](docs/FIELD-GUIDE.md#work-in-the-browser)
+
+### Practice a different cause
+
+In **My progress → Skill map**, revisit an earlier ticket after recovering two other services. Keep the original lab running to get a separate, independent attempt with another cause. After `receipt`, the map can also suggest `billing` to test the same skill in a different context.
 
 ### Interview preparation
 
@@ -87,20 +95,20 @@ In the `./bgc --web` catalogue, **My progress** separates a successful service c
 
 After relevant edits or reloads, the lab sends fresh traffic when Bash returns to the prompt. For Checkout, five different orders must survive creation and readback. A fresh pair of processes must also handle an order using the saved settings. Run `check` to measure the service yourself. Once a check finishes, `check --details` shows that result without sending new traffic.
 
-In 16 labs a second cause can produce the same ticket. **Try independently** preserves your work in the original lab. To discard an existing attempt and switch its cause from the host, use `./bgc reset receipt --shuffle` and rejoin with `./bgc shell receipt --web`. A regular reset keeps the cause.
+In 19 labs a second cause can produce the same ticket. **Try independently** preserves your work in the original lab. To discard an existing attempt and switch its cause from the host, use `./bgc reset receipt --shuffle` and rejoin with `./bgc shell receipt --web`. A regular reset keeps the cause.
 
 ## AI engineering in DevOps
 
 Run `./bgc start inference --web` to investigate the cost and latency of AI summaries. Continue with `evals` and `copilot`. All three labs use reproducible local traces. They require no API keys and never execute model suggestions. Some other labs model distributed behaviour, including replica lag and client trust. The [field guide](docs/FIELD-GUIDE.md#choose-another-incident) describes each target.
 
-You can also check your own labelled measurements offline. The first example passes. The second blocks the release because one language misses its quality and latency targets.
+Check labelled measurements from two releases on the same examples. Both files below score **7/8 overall**, but the candidate loses accuracy on English requests. Its p95 latency and cost also rise for that group. The first command passes the absolute budgets. The second catches the regression and returns exit code 1.
 
 ```sh
-./bgc evaluate examples/accepted.jsonl --require en --require ru
-./bgc evaluate examples/blocked.jsonl --require en --require ru --json
+./bgc evaluate examples/regressed.jsonl --require en --require ru
+./bgc evaluate examples/regressed.jsonl --baseline examples/baseline.jsonl --require en --require ru --json
 ```
 
-[Evaluation input and exit codes](docs/FIELD-GUIDE.md#evaluate-a-candidate-release) · [Create an HTTP lab from JSON](docs/FIELD-GUIDE.md#create-an-http-admission-lab) · [Roadmap](ROADMAP.md)
+[Compare AI releases in CI](docs/EVALUATION.md) · [Create an HTTP lab from JSON](docs/FIELD-GUIDE.md#create-an-http-admission-lab) · [Roadmap](ROADMAP.md)
 
 ## Labs by difficulty
 

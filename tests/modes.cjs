@@ -21,7 +21,7 @@ async function scenario(browser) {
   const errors = [];
   page.on("pageerror", e => errors.push(e.stack));
   page.setDefaultTimeout(4500);
-  let current = null, passed = false, probe = false;
+  let current = null, passed = false, probe = false, history = {};
   await page.exposeFunction("selectLab", id => {current = id; passed = probe = false;});
   if (process.env.BREAKFIX_AXE === "1") await page.addInitScript({path:require.resolve("axe-core/axe.min.js")});
   await page.addInitScript(() => {
@@ -50,7 +50,7 @@ async function scenario(browser) {
     if (!file) return route.fulfill({contentType:"text/html",body:read("index.html").toString().replace(
       '<script defer src="desk.js">',(current ? terminal : guide) + catalogue + '<script defer src="desk.js">')});
     if (file === "library") return route.fulfill({json:{session:"main",active:current,repeat:false,older:{},blocked:[],
-      running:current ? [current] : [],identities:{},saved:true,attempts:[],skills:{checkout:["recovered","solo","firstSolo"]}}});
+      running:current ? [current] : [],identities:{},saved:true,attempts:[],skills:{checkout:["recovered","solo","firstSolo"]},...history}});
     if (file === "state") {
       const timeline = [{at,kind:"start",text:"Synthetic marker must be absent"},
         {at,kind:"note",text:"Private note must be absent"}];
@@ -178,7 +178,39 @@ async function scenario(browser) {
     probe=true;
     await page.locator("#step-clue").filter({hasText:/Последний запрос/}).waitFor();
     await check("adaptive");
-    console.log("PASS six formats, transfer, private report, shift handoff, skill map, guided adaptation (synthetic browser state)");
+    const older = {case:"delivery",id:"a".repeat(20),step:0,help:true,repeat:false,solo:false,opened:at,passed:at};
+    const later = (id, n) => ({...older,case:id,id:String(n).repeat(20),passed:"2026-10-0"+n+"T04:02:12Z"});
+    history={dynamic:["delivery"],running:["delivery"],identities:{delivery:older.id},
+      attempts:[later("rates",4),later("rates",3),older],skills:{delivery:["recovered","guided"],rates:["recovered"]}};
+    const openMap=async()=>{await reset();await click("#open-history");await click("#open-skills")};
+    const due=page.locator("#spaced-replay");
+    await openMap();
+    assert.equal(await due.count(),0,"Two attempts on the same case do not create an interval");
+    history.attempts.unshift(later("stock",5));
+    history.blocked=["delivery:repeat"];
+    await openMap();
+    assert.equal(await due.count(),0,"Do not recommend an unavailable repeat");
+    history.blocked=[];
+    await openMap();
+    await due.waitFor();
+    await check("spaced");
+    await page.setViewportSize({width:320,height:680});
+    await check("spaced-small");
+    assert(await due.evaluate(b => b.getBoundingClientRect().bottom < innerHeight));
+    await click("dialog details summary");
+    await check("skill-counts");
+    await page.setViewportSize({width:1280,height:720});
+    history.skills.delivery.push("alternate");
+    await openMap();
+    assert.equal(await due.count(),0,"A completed alternate should not be offered again");
+    history={skills:{receipt:["guided","recovered"]}};
+    await openMap();
+    const follow=page.locator("dialog .study-primary");
+    assert.equal(await follow.innerText(),await page.evaluate(()=>window.RU_CASES.billing.title));
+    await follow.click();
+    assert.equal(await page.locator("#preview-title").textContent(),await page.evaluate(()=>window.RU_CASES.billing.title));
+    assert(!await page.locator("#first-help").isVisible());
+    console.log("PASS six formats, transfer, private report, shift handoff, skill map, guided adaptation and spaced replay (synthetic browser state)");
   } finally {if(errors.length)console.error(errors);await page.close();}
 }
 (async () => {

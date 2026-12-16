@@ -45,7 +45,7 @@ class Choices(unittest.TestCase):
     def test_preview_scoped_to_session_without_start_or_exec(self):
         data = json.loads(self.view.listing)
         self.assertEqual(data, dict(running=["rates"], blocked=["stock"], session="night", active=None,
-                                    older={}, repeat=False, attempts=[], saved=True,
+                                    older={}, repeat=False, attempts=[], saved=True, dynamic=sorted(engine.DYNAMIC),
                                     identities={"rates": chooser.key("previous")}))
         self.assertEqual(self.lib.select(self.view, "stock"), {"error": "unavailable"})
         self.engine.start.assert_not_called()

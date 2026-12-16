@@ -19,8 +19,26 @@ window.bgcModes = (() => {
     ["Safe releases", "Безопасный релиз", "rollout deploy drain canary rollback"],
     ["AI operations", "Эксплуатация ИИ", "inference evals copilot"]
   ];
-  const draws = new Set("checkout receipt billing writers drain backlog canary clients cutover storage profile report rollback inference evals copilot".split(" "));
-  const changedCause = (id, facts) => draws.has(id) && facts.includes("replay");
+  const changedCause = (id, facts, library) => library?.dynamic?.includes(id) &&
+    facts.includes(["delivery", "retries", "probes"].includes(id) ? "alternate" : "replay");
+
+  // Wait for two other distinct recoveries. A fresh replay requires the
+  // original sandbox and must never take over an existing second attempt.
+  function due(library) {
+    if (!library?.saved) return null;
+    const passed = library.attempts.filter(a => a.passed && Number.isFinite(Date.parse(a.passed)));
+    const candidates = passed.filter(a => {
+      const id = a.case, repeat = id + ":repeat";
+      if (a.repeat || !library.dynamic?.includes(id) || !library.running.includes(id) ||
+          library.identities[id] !== a.id || library.blocked.includes(id) ||
+          library.blocked.includes(repeat) || library.running.includes(repeat) ||
+          changedCause(id, library.skills?.[id] || [], library)) return false;
+      const others = passed.filter(b => b.case !== id && Date.parse(b.passed) > Date.parse(a.passed));
+      return new Set(others.map(b => b.case)).size >= 2;
+    });
+    candidates.sort((a,b) => Number(b.help)-Number(a.help) || Date.parse(a.passed)-Date.parse(b.passed));
+    return candidates[0]?.case;
+  }
   const assignment = !location.hash && history.state?.desk ? history.state.round : null;
   let catalog, sample, reportButton, reportLabel;
   const action = (label, run, primary = false) => {
@@ -58,9 +76,12 @@ window.bgcModes = (() => {
     const facts = library?.skills || {};
     const panel = sheet(local("Skill map", "Карта навыков"));
     const body = panel.body;
-    body.append(text("p", "Each column counts distinct labs. The same lab can appear in more than one column.",
-      "В каждом столбце считаются разные задания. Одно задание может учитываться в нескольких столбцах."));
+    const guide = element("details");
+    guide.append(text("summary", "How the counts work", "Как считаются результаты"),
+      text("p", "Each column counts distinct labs. A lab can appear in more than one column.",
+        "В каждой колонке одно задание учитывается один раз. Оно может попасть сразу в несколько колонок."));
     const table = element("table");
+    table.setAttribute("aria-label",local("Recoveries by topic","Восстановление по навыкам"));
     table.className = "study-skills";
     const labels = element("tr");
     for (const pair of [["Topic", "Навык"], ["Passed", "Пройдено"], ["Guided", "С помощью"],
@@ -84,17 +105,34 @@ window.bgcModes = (() => {
       const done = count(f => f.includes("recovered"));
       row.append(element("td", done + "/" + set.length),
         ...["guided", "solo"].map(key => element("td", count(f => f.includes(key)))),
-        element("td", count((f,id) => f.includes("firstSolo") || changedCause(id,f))));
+        element("td", count((f,id) => f.includes("firstSolo") || changedCause(id,f,library))));
       for (let i=1;i<row.cells.length;i++) row.cells[i].dataset.caption = labels.cells[i].textContent;
       rows.append(row);
       const free = set.filter(id => !library?.blocked.includes(id) && !library?.running.includes(id) && !facts[id]);
       if (free.length) next.push({id:free[0], priority:done && !count(f => f.includes("solo")) ? 0 : done ? 1 : 2});
     }
-    body.append(table, text("p", "Solo means no built-in help before the first pass. New counts independent first attempts and independent replays with a different cause. Older attempts may lack this information.",
+    guide.append(text("p", "Solo means no built-in help before the first pass. New counts independent first attempts and independent replays with a different cause. Older attempts may lack this information.",
       "Без помощи — до первой успешной проверки не было встроенных подсказок. Новое — самостоятельное решение с первой попытки или повтор с другой причиной. Для старых попыток часть данных недоступна."));
-    const suggestion = next.sort((a,b) => a.priority - b.priority)[0];
-    if (suggestion) {
-      body.append(text("h3", "Next lab", "Следующее задание"),
+    const revisit = due(library);
+    const transfer = facts.receipt?.includes("recovered") && !facts.billing &&
+      !library.blocked.includes("billing") && !library.running.includes("billing");
+    const first = !Object.keys(facts).length && !library.running.length && !library.blocked.includes("checkout");
+    const suggestion = first ? {id:"checkout", priority:2} : transfer ? {id:"billing", priority:0} :
+      next.sort((a,b) => a.priority - b.priority)[0];
+    if (revisit) {
+      body.append(element("h3", local("Revisit · ", "Повтор · ") + ticket(revisit).title),
+        text("p", "You’ve recovered two other services since this lab. Investigate the same symptom with a new cause. The original files stay available.",
+          "После этой заявки вы восстановили ещё два сервиса. Теперь у знакомого сбоя другая причина. Файлы первой попытки сохранятся."));
+      if (library.active) body.append(switchNote());
+      const replay = action(local("Start independent replay", "Начать самостоятельный повтор"), () => {
+        panel.close();
+        catalog.launch(revisit + ":repeat");
+      }, true);
+      replay.id = "spaced-replay";
+      body.append(replay);
+    } else if (suggestion) {
+      body.append(transfer ? text("h3","Apply the skill to billing","Проверьте навык на биллинге") :
+        text("h3", "Next lab", "Следующее задание"),
         element("p", ticket(suggestion.id).impact),
         action(ticket(suggestion.id).title, () => {
           panel.close();
@@ -102,7 +140,8 @@ window.bgcModes = (() => {
           if (suggestion.priority < 2) window.walkthrough.setMode(false);
         }, true));
     }
-    body.append(text("small", "This local summary survives lab cleanup within the same host session. An empty column is not an assessment of your skill.",
+    body.append(table, guide);
+    guide.append(text("p", "This local summary survives lab cleanup within the same host session. An empty column is not an assessment of your skill.",
       "Сводка хранится локально в рамках одной сессии даже после остановки лабораторий. Пустая колонка означает, что пока нет данных."));
   }
 
@@ -215,8 +254,8 @@ window.bgcModes = (() => {
     if (mode === "challenge") {
       const unseen = cases.filter(id => !library.running.includes(id) && !library.blocked.includes(id) &&
         !Object.hasOwn(library.skills || {}, id));
-      const variants = cases.filter(id => draws.has(id) && fresh(id,library) === id + ":repeat" &&
-        !library.running.includes(id + ":repeat") && !(library.skills?.[id] || []).includes("replay"));
+      const variants = cases.filter(id => library.dynamic?.includes(id) && fresh(id,library) === id + ":repeat" &&
+        !library.running.includes(id + ":repeat") && !changedCause(id, library.skills?.[id] || [], library));
       const pool = unseen.length ? unseen : variants.map(id => id + ":repeat");
       slot = pool[Math.floor(Math.random() * pool.length)];
       body.append(text("p", "Draw a random lab you haven’t opened in this session or try a fresh cause on replay. The ticket appears when Bash opens. The desk hides guidance. Using a hint in Bash still counts as help.",

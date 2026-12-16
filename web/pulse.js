@@ -32,6 +32,7 @@ window.bgcPulse = (() => {
   let mode = "shift", dirty = true, search = "", selected = [], lastLogs;
   const comparable = e => ["probe", "check", "restored"].includes(e.kind);
   let compareEvents, pinned = [], lastEvents;
+  let baseline, mapOrigin;
   const logsKey = row => [row.at, row.role, row.method, row.path, row.us].join("|");
 
   function select(key, focus = false) {
@@ -127,12 +128,82 @@ window.bgcPulse = (() => {
     return chart;
   }
 
+  // Pin aggregates only. The request ring, terminal and notes stay independent.
+  function reading() {
+    const {at, total, errors, p95, workers, clipped} = sample;
+    return {at, total, errors: total ? errors : null, p95, clipped, cpu,
+      rss: workers ? workers[1] / 1024 : null};
+  }
+
+  function comparison(now) {
+    const table = el("div", "pulse-diff");
+    table.setAttribute("role", "table");
+    table.setAttribute("aria-label", local("Current minus pinned measurements", "Текущие значения минус закреплённые"));
+    const line = (values, header = false) => {
+      const row = el("div");
+      row.setAttribute("role", "row");
+      values.forEach((value, i) => {
+        const c = el("span", "", value);
+        c.setAttribute("role", header ? "columnheader" : i ? "cell" : "rowheader");
+        row.append(c);
+      });
+      table.append(row);
+    };
+    line([local("Metric","Метрика"), local("Pinned","Замер"), local("Live","Сейчас"), local("Change","Сдвиг")], true);
+    const add = (name, value, places, traffic = false) => {
+      const earlier = value(baseline), later = value(now);
+      const limited = traffic && (baseline.clipped || now.clipped);
+      const missing = earlier == null || later == null;
+      const show = n => n == null ? "—" : n.toFixed(places);
+      let delta = "—";
+      if (!limited && !missing) {
+        const n = later - earlier;
+        const amount = show(Math.abs(n));
+        delta = (Number(amount) ? (n < 0 ? "−" : "+") : "") + amount;
+      }
+      line([name, show(earlier), show(later), delta]);
+    };
+    add(local("Req/s","Запр/с"), r => r.total / 30, 2, true);
+    add(local("Requests","Запросы"), r => r.total, 0, true);
+    add(local("Errors","Ошибки"), r => r.errors, 0, true);
+    const millis = Math.max(now.p95 || 0, baseline.p95 || 0) >= 10000;
+    add("p95 " + (millis ? local("ms","мс") : local("μs","мкс")),
+      r => r.p95 == null ? null : millis ? r.p95 / 1000 : r.p95, millis ? 2 : 0, true);
+    add("CPU %", r => r.cpu, 1);
+    add(local("RSS MiB","RSS МиБ"), r => r.rss, 1);
+    return table;
+  }
+
+  function pinSample(clear) {
+    baseline = clear ? null : reading();
+    const pin = get("#pulse-pin");
+    pin.textContent = baseline ? local("Replace", "Обновить замер") : local("Pin sample", "Закрепить замер");
+    get("#pulse-unpin").hidden = !baseline;
+    const message = get("#pulse-reference");
+    message.textContent = baseline ? local("Pinned ", "Замер ") + stamp(baseline.at) + " UTC" :
+      local("Sample cleared", "Замер сброшен");
+    metrics(false);
+    if (clear) pin.focus({preventScroll:true});
+  }
+
   function metrics(reset) {
     if (reset) {
       begin("Traffic", "Трафик");
       const content = el("div");
       content.id = "pulse-meters";
-      pane.append(content);
+      const actions = el("div", "pulse-tools");
+      const pin = button("pulse-set", baseline ? local("Replace", "Обновить замер") :
+        local("Pin sample", "Закрепить замер"), () => pinSample(false));
+      pin.id = "pulse-pin";
+      const clear = button("pulse-clear", local("Clear", "Сбросить"), () => pinSample(true));
+      clear.id = "pulse-unpin";
+      clear.hidden = !baseline;
+      const reference = el("span", "pulse-clock", baseline ?
+        local("Pinned ", "Замер ") + stamp(baseline.at) + " UTC" : "");
+      reference.id = "pulse-reference";
+      reference.setAttribute("role", "status");
+      actions.append(reference, pin, clear);
+      pane.append(actions, content);
     }
     const {workers, total, errors, clipped, p95, primary} = sample;
     const values = el("dl", "pulse-values");
@@ -148,8 +219,21 @@ window.bgcPulse = (() => {
       " · Last 30 s including checks and health probes. Errors include HTTP 4xx, 5xx and dropped replies. Worker memory includes shared pages.",
       " · Последние 30 с, включая проверки. Ошибки учитывают ответы 4xx, 5xx и обрывы. RSS включает общие страницы процессов."));
     const content = get("#pulse-meters");
-    content.replaceChildren(histogram(), values);
-    if (clipped || !total) content.append(el("p", "pulse-caption", clipped ?
+    content.replaceChildren(histogram(), baseline ? comparison(reading()) : values);
+    if (baseline) {
+      const partial = clipped || baseline.clipped;
+      const unavailable = !total || !baseline.total || baseline.cpu == null || cpu == null || !workers || baseline.rss == null;
+      const notes = [local("CPU change in percentage points.", "Сдвиг CPU в процентных пунктах.")];
+      if (sample.at - baseline.at < 30000000) notes.push(local(
+        "The 30 s windows overlap.", "Окна по 30 с пересекаются."));
+      if (partial) notes.push(local(
+        "At least one window reached 1,024 requests. Traffic differences are unavailable.",
+        "В одном из окон достигнут лимит в 1024 запроса. Разница по трафику недоступна."));
+      if (unavailable) notes.push(local(
+        "A dash indicates missing data.", "Прочерк означает, что данных нет."));
+      content.append(el("p", "pulse-help pulse-caveat", notes.join(" ")));
+    }
+    if (!baseline && (clipped || !total)) content.append(el("p", "pulse-caption", clipped ?
       local("High traffic. Only the latest 1,024 requests are included.",
         "Высокая нагрузка. В расчёте только последние 1024 запроса.") :
       local("No requests in this window. Run a probe in Bash.", "Пока нет запросов за 30 с. Отправьте запрос в Bash.")));
@@ -157,9 +241,23 @@ window.bgcPulse = (() => {
   }
 
   function viewLogs(term) {
+    mapOrigin = {term, scroll: pane.scrollTop, search};
     search = term;
     select("logs", true);
     logFilter.focus({preventScroll: true});
+  }
+
+  function returnToMap() {
+    const {term, scroll, search: prior} = mapOrigin;
+    mapOrigin = null;
+    search = prior;
+    select("topology", true);
+    pane.scrollTop = scroll;
+    const node = Array.from(pane.querySelectorAll(".pulse-node")).find(b => b.dataset.filter === term);
+    if (node && !node.disabled) {
+      node.focus({preventScroll:true});
+      node.scrollIntoView({block:"nearest"});
+    } else pane.focus({preventScroll:true});
   }
 
   function topology(reset) {
@@ -291,6 +389,8 @@ window.bgcPulse = (() => {
   function logs(reset) {
     if (reset) {
       begin("Access log", "Журнал HTTP");
+      if (mapOrigin) get("#pulse-clock").before(button("pulse-back",
+        local("Back to map","К схеме"), returnToMap));
       logFilter = el("input", "pulse-search");
       logFilter.type = "search";
       logFilter.placeholder = local("Filter by role, path or status", "Фильтр по сервису, пути или коду");
@@ -398,6 +498,13 @@ window.bgcPulse = (() => {
 
   return {
     update(data) {
+      if (state && (state.case !== data.case || state.session !== data.session)) {
+        baseline = mapOrigin = previous = cpu = null;
+        pinned = [];
+        selected = [];
+        search = "";
+        dirty = true;
+      }
       state = data;
       offline = false;
       sample = data.pulse;
