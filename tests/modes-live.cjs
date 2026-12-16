@@ -82,7 +82,11 @@ async function test(browser) {
       await click("#open-skills");
       await shot("skills");
       await page.keyboard.press("Escape");
+      await el("dialog").waitFor({state:"detached"});
+      assert(await el("#catalog").isVisible());
+      assert(await el("#open-skills").evaluate(button => button === document.activeElement));
       await page.keyboard.press("Escape");
+      await el("#catalog").waitFor({state:"hidden"});
     } else await click("[data-stage="+(id==="rollout" ? "drain" : "backlog")+"]");
   }
   await cmd("exit");

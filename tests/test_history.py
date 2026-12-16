@@ -32,6 +32,18 @@ class History(unittest.TestCase):
         Path("other").hardlink_to(journal)
         self.assertNotEqual(before, history.fingerprint("retries"))
 
+    def test_fingerprints_do_not_read_links_special_files_or_oversized_inputs(self):
+        target = Path("target")
+        target.mkdir()
+        (target / "pending.json").write_text("pending")
+        Path("spool").symlink_to(target)
+        Path("rates.conf").symlink_to(target / "pending.json")
+        os.mkfifo("zone.ini")
+        Path("orders.conf").write_bytes(b"x" * (history.LIMIT + 1))
+        with patch.object(history.os, "read", side_effect=AssertionError("unexpected read")):
+            for case in ("rates", "queue", "checkout"):
+                history.fingerprint(case)
+
     def test_reads_have_no_side_effects_and_only_checks_affect_repeats(self):
         self.assertEqual(history.events(), [])
         self.assertIsNone(history.latest())

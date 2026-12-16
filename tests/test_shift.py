@@ -207,6 +207,35 @@ class Refresh(unittest.TestCase):
         view.refresh()
         self.assertEqual(self.audit.call_count, 2)
 
+    def test_equal_length_rewrite_in_one_filesystem_tick_invalidates_success(self):
+        config = Path("rates.conf")
+        config.write_text("listen=8080")
+        original, lstat = config.lstat(), os.lstat
+
+        def same_tick(path, *args, **kwargs):
+            if os.fspath(path) == config.name:
+                return original
+            return lstat(path, *args, **kwargs)
+
+        with patch.object(history.os, "lstat", side_effect=same_tick):
+            passed, _ = shift.desk.measure("rates")
+            view = shift.Shift("rates", "unit")
+            config.write_text("listen=8081")
+            self.assertEqual(history.state("rates")["status"], "open")
+            self.assertEqual(history.latest(), passed)
+            self.assertNotIn("listen=8080", history.STATE.read_text())
+            view.refresh()
+            view.refresh()
+            self.assertEqual(self.audit.call_count, 2)
+
+            def concurrent_change(case):
+                config.write_text("listen=8082")
+                return passed["checks"]
+
+            self.audit.side_effect = concurrent_change
+            self.assertRaisesRegex(ValueError, "changed", shift.desk.measure, "rates")
+            self.assertEqual(history.state("rates")["status"], "error")
+
     def test_reject_concurrent_edit_without_promoting_a_stale_check(self):
         def change_during_measurement(case):
             Path("rates.conf").write_text("listen=8081")

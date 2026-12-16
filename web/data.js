@@ -196,7 +196,7 @@ const INCIDENTS = {
   "probes": {
     "title": "A dependency outage restarts the API",
     "impact": "A local supervisor model shows the API bouncing whenever its database is unavailable. The worker still has a heartbeat.",
-    "goal": "Route traffic only to healthy workers. Request a restart only for a hang. Test startup, a dependency outage, a hang and recovery. No cluster is required.",
+    "goal": "Route traffic only to healthy workers. Request a restart only for a hang. Test startup, a dependency outage, a hang and recovery. Run http 8080/probes to list valid state values. No cluster is required.",
     "probe": "http POST 8080/probes '{\"id\":\"api-7\",\"state\":\"dependency\"}'",
     "hints": [
       "Read restart and traffic separately. Which decision could make a database outage worse?",

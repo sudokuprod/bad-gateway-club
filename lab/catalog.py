@@ -215,7 +215,7 @@ CASES = {
     "probes": incident(
         "A dependency outage restarts the API",
         "A local supervisor model shows the API bouncing whenever its database is unavailable. The worker still has a heartbeat.",
-        "Route traffic only to healthy workers. Request a restart only for a hang. Test startup, a dependency outage, a hang and recovery. No cluster is required.",
+        "Route traffic only to healthy workers. Request a restart only for a hang. Test startup, a dependency outage, a hang and recovery. Run http 8080/probes to list valid state values. No cluster is required.",
         "http POST 8080/probes '{\"id\":\"api-7\",\"state\":\"dependency\"}'",
         [
             "Read restart and traffic separately. Which decision could make a database outage worse?",

@@ -112,7 +112,8 @@ def exercise(url, session):
     print("PASS  lab chooser · no automatic start, selection, key rotation, one owner, isolated files, resume")
 
 
-def launch(port, *, chrome=False, practice=False, on_call=False):
+def launch(port, *, chrome=False, practice=False, on_call=False, spaced=False):
+    replay_case = "delivery" if spaced else "checkout" if practice else None
     session = "choose-" + secrets.token_hex(6)
     require(not containers(session), "Test session already exists")
     master, slave = pty.openpty()
@@ -135,9 +136,9 @@ def launch(port, *, chrome=False, practice=False, on_call=False):
         # Use the same key representation as the shared desk HTTP and WebSocket helpers.
         url = urlsplit(link.replace("#choose=", "#desk="))
         require(not port or url.port == port, "Chooser ignored its port")
-        if chrome or practice or on_call:
+        if chrome or practice or on_call or spaced:
             OUT.mkdir(exist_ok=True)
-            test = ("tests/modes-live.cjs" if on_call else
+            test = ("tests/spaced.cjs" if spaced else "tests/modes-live.cjs" if on_call else
                     "tests/practice.cjs" if practice else "tests/chooser.cjs")
             subprocess.run(["node", test], cwd=ROOT, input=link, text=True, timeout=150, check=True)
         else:
@@ -145,14 +146,16 @@ def launch(port, *, chrome=False, practice=False, on_call=False):
         require(child.wait(timeout=20) == 0, "Chooser did not exit with Bash")
         require(not re.search(rb"[a-f0-9]{32}", host_output(master)), "Possible key in launcher output")
         expected = {"checkout", "uploads"} if practice else {"stock", "prices"}
-        if on_call:
+        if spaced:
+            expected = {"delivery", "rates", "stock"}
+        elif on_call:
             expected = {"rollout", "drain", "backlog"}
         elif chrome and not practice:
             expected.update({"alerts", "ledger"})
         require(containers(session) == expected, "Unexpected set of retained attempts")
-        if practice:
-            identity = key(Engine().identity("checkout", session))
-            require(containers(retry_name(session, identity)) == {"checkout"}, "Missing separate replay")
+        if replay_case:
+            identity = key(Engine().identity(replay_case, session))
+            require(containers(retry_name(session, identity)) == {replay_case}, "Missing separate replay")
         try:
             request(url, path="/library")
         except OSError:
@@ -170,10 +173,10 @@ def launch(port, *, chrome=False, practice=False, on_call=False):
                 except subprocess.TimeoutExpired:
                     child.kill()
                     child.wait(timeout=5)
-            if practice and "checkout" in containers(session):
-                replay = retry_name(session, key(Engine().identity("checkout", session)))
-                if "checkout" in containers(replay):
-                    subprocess.run(["./bgc", "stop", "checkout", "--session", replay, "--yes"],
+            if replay_case and replay_case in containers(session):
+                replay = retry_name(session, key(Engine().identity(replay_case, session)))
+                if replay_case in containers(replay):
+                    subprocess.run(["./bgc", "stop", replay_case, "--session", replay, "--yes"],
                                    cwd=ROOT, stdout=subprocess.DEVNULL, check=True, timeout=30)
                     require(not containers(replay), "Replay was not cleaned up")
             for case in sorted(containers(session)):
@@ -190,8 +193,9 @@ if __name__ == "__main__":
     standalone = parser.add_mutually_exclusive_group()
     standalone.add_argument("--practice", action="store_true", help="Standalone Chrome transfer and layout checks")
     standalone.add_argument("--on-call", action="store_true", help="Chrome, three real recoveries and incident report")
+    standalone.add_argument("--spaced", action="store_true", help="Chrome, delayed practice with a different cause")
     args = parser.parse_args()
-    launch(args.port, practice=args.practice, on_call=args.on_call)
+    launch(args.port, practice=args.practice, on_call=args.on_call, spaced=args.spaced)
     if args.chrome:
         launch(args.port, chrome=True)
         launch(args.port, practice=True)

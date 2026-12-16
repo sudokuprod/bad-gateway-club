@@ -34,8 +34,37 @@ def watched(case):
     return (case + ".conf",)
 
 
+def _content_digest(name, info):
+    """Include bounded input bytes when an in-place edit can share a timestamp."""
+    if not stat.S_ISREG(info.st_mode) or info.st_size > LIMIT:
+        return None
+    directory = None
+    flags = os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW
+    try:
+        # The pending job is the only nested input. Never follow a replaced spool.
+        if name == "spool/pending.json":
+            directory = os.open("spool", flags | os.O_DIRECTORY)
+            name = "pending.json"
+        fd = os.open(name, flags, dir_fd=directory)
+        try:
+            current = os.fstat(fd)
+            if (not stat.S_ISREG(current.st_mode) or not os.path.samestat(info, current)
+                    or current.st_size != info.st_size):
+                return None
+            raw = os.read(fd, info.st_size + 1)
+            return hashlib.sha256(raw).digest() if len(raw) == info.st_size else None
+        finally:
+            os.close(fd)
+    except OSError:
+        # Permission failures are part of several exercises. Keep tracking mode.
+        return None
+    finally:
+        if directory is not None:
+            os.close(directory)
+
+
 def fingerprint(case):
-    """Detect permission changes and atomic replacement without reading files."""
+    """Watch small input files, permissions and atomic replacement."""
     result = []
     for name in watched(case):
         try:
@@ -47,7 +76,8 @@ def fingerprint(case):
             elif name in {"spool", "audit.log", "accepted.ndjson", "delivered.ndjson"}:
                 result.append((s.st_ino, s.st_mode))
             else:
-                result.append((s.st_ino, s.st_mode, s.st_size, s.st_ctime_ns, s.st_mtime_ns))
+                result.append((s.st_ino, s.st_mode, s.st_size, s.st_ctime_ns, s.st_mtime_ns,
+                               _content_digest(name, s)))
         except OSError:
             result.append(None)
     return result

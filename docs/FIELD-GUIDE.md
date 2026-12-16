@@ -98,7 +98,7 @@ Run `./bgc list` on the host. Use `./bgc start prices --web` to investigate stal
 | `alerts` | No page for a sustained outage | Trigger on the third consecutive minute at or above 5%, ignore short spikes and clear promptly. |
 | `latency` | An empty performance report | Recover the successful order count and the nearest-rank p95 from this shift’s original log. |
 | `retries` | Nine calls for one quote | Bound retries, recover temporary reads and avoid duplicating a write when the response is lost. |
-| `probes` | Database trouble restarts the API | Distinguish readiness from liveness during warmup, a dependency outage, a hang and recovery. |
+| `probes` | Database trouble restarts the API | Distinguish readiness from liveness during startup, a dependency outage, a hang and recovery. Run `http 8080/probes` to list valid `state` values. |
 | `deploy` | A release disappears | Honour the latest rollout intent per environment, including an explicit rollback. |
 | `ledger` | Payments cannot be read | Serve every confirmed entry from a separate SQLite copy while keeping the source evidence intact. |
 | `receipt` | Two shipments after a restart | Preserve the first receipt and ship once across a worker restart. Honour a second order for the same item. |

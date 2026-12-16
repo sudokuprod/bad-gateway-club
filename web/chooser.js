@@ -489,7 +489,9 @@
       rows.get(chosen).scrollIntoView({block:"center"});
     };
     window.addEventListener("keydown", event => {
-      if (event.key === "Escape" && desk && !catalog.hidden && !starting) show(false);
+      // Let the browser dismiss the topmost dialog before leaving the catalogue.
+      if (event.key === "Escape" && !event.defaultPrevented && !event.repeat &&
+          desk && !catalog.hidden && !starting && !document.querySelector("dialog[open]")) show(false);
     });
     window.addEventListener("languagechange", render);
     window.addEventListener("practicechange", () => {

@@ -24,7 +24,7 @@ def initialize(case):
 liveness={restart}
 # Route traffic: live (health check) or ready (serving)
 readiness={traffic}
-# Target of the live check: worker heartbeat or database availability
+# Live check target: worker (heartbeat) or database (availability)
 live_source={source}"""
         trial = {"id": "api-7", "state": "dependency"}
     elif case == "retries":
