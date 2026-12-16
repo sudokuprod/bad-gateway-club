@@ -1,0 +1,184 @@
+"""Local incident snapshots. Only --web attaches a separate PTY channel."""
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import secrets
+import sys
+import threading
+
+from engine import EngineError
+from lab import history
+from preview import ASSETS, WEB
+
+HOST = "127.0.0.1"
+LIBRARY_ASSETS = {"chooser.js": "text/javascript", "chooser.css": "text/css"}
+LIBRARY_HEAD = b"""<link rel="stylesheet" href="chooser.css">
+  <script defer src="chooser.js"></script>
+  """
+DESK_ASSETS = {
+    "lessons.js": "text/javascript", "walkthrough.js": "text/javascript", "walkthrough.css": "text/css",
+    "terminal.js": "text/javascript", "terminal.css": "text/css",
+    "vendor/xterm.js": "text/javascript", "vendor/addon-fit.js": "text/javascript",
+    "vendor/xterm.css": "text/css",
+}
+TERMINAL_HEAD = b"""<link rel="stylesheet" href="vendor/xterm.css">
+  <link rel="stylesheet" href="terminal.css">
+  <link rel="stylesheet" href="walkthrough.css">
+  <script defer src="lessons.js"></script>
+  <script defer src="walkthrough.js"></script>
+  <script defer src="vendor/xterm.js"></script>
+  <script defer src="vendor/addon-fit.js"></script>
+  <script defer src="terminal.js"></script>
+  """
+PUBLIC_EVENTS = {"start", "probe", "edit", "reload", "check", "restored", "hint", "note", "review"}
+CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; "
+       "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+
+
+def _event(item):
+    at, kind, text = item["at"], item["kind"], item["text"]
+    if not (history._utc(at) and kind in PUBLIC_EVENTS and isinstance(text, str) and len(text) <= 180):
+        raise ValueError
+    return dict(at=at, kind=kind, text="Note added" if kind == "note" else text)
+
+
+def _snapshot(engine, cid, case, session):
+    try:
+        result = engine.exec(cid, ["python", "-Bs", "/opt/bf/shift.py", "state"], timeout=3)
+        if result.returncode or len(result.stdout) > 1024 * 1024:
+            raise ValueError
+        data = json.loads(result.stdout)
+        timeline, latest, status = data["timeline"], data["latest"], data["status"]
+        if not (data["case"] == case and status in ("open", "checking", "restored", "error")
+                and isinstance(timeline, list) and len(timeline) <= 60):
+            raise ValueError
+        if latest is not None:
+            latest = history._report(latest)
+            if latest["case"] != case or status == "error":
+                raise ValueError
+        if status == "restored" and not (latest and latest["passed"]):
+            raise ValueError
+        return dict(case=case, session=session, status=status, latest=latest,
+                    timeline=[_event(item) for item in timeline])
+    except (EngineError, OSError, TypeError, KeyError, ValueError, RecursionError):
+        return _unavailable(case, session)
+
+
+def _unavailable(case, session):
+    return dict(case=case, session=session, status="error", latest=None, timeline=[])
+
+
+def _poll(server, engine, cid, case, session):
+    # Publish one immutable response at a time, independently of HTTP traffic.
+    while not server.stopped.is_set():
+        server.snapshot = json.dumps(_snapshot(engine, cid, case, session)).encode()
+        server.stopped.wait(.75)
+
+
+class _Reader(BaseHTTPRequestHandler):
+    timeout = 3
+    rbufsize = 0  # Do not read ahead into an upgraded connection.
+
+    def log_message(self, *_):
+        pass
+
+    def send_error(self, code, message=None, explain=None):
+        # Never echo request data in error pages.
+        self._reply(code, "text/plain", b"")
+
+    def _reply(self, code, content_type, body):
+        self.send_response(code)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        policy = CSP
+        library = getattr(self.server, "library", None)
+        if library is not None or getattr(self.server, "bridge", None) is not None:
+            socket_url = f"ws://{HOST}:{self.server.server_port}/terminal"
+            if library is not None:
+                socket_url += f" ws://{HOST}:{self.server.server_port}/choose"
+            policy = CSP.replace("connect-src 'self'", "connect-src 'self' " + socket_url)
+            # xterm generates a stylesheet and positions glyphs at runtime.
+            policy = policy.replace("style-src 'self'", "style-src 'self' 'unsafe-inline'")
+        self.send_header("Content-Security-Policy", policy)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.end_headers()
+        if self.command == "GET":
+            self.wfile.write(body)
+
+    def do_GET(self):
+        authority = f"{HOST}:{self.server.server_port}"
+        if self.headers.get_all("Host") != [authority]:
+            return self.send_error(400)
+        if self.headers.get_all("Origin") not in (None, ["http://" + authority]):
+            return self.send_error(403)
+        if self.server.stopped.is_set():
+            return self.send_error(503)
+        library = getattr(self.server, "library", None)
+        # Pin the credential, worker and snapshot to the same selection for this request.
+        view = library.view if library is not None else self.server
+        bridge = getattr(view, "bridge", None)
+        if self.path == "/choose" and library is not None:
+            if self.headers.get_all("Origin") != ["http://" + authority]:
+                return self.send_error(403)
+            return library.serve(self, view)
+        if self.path == "/terminal" and bridge is not None:
+            if self.headers.get_all("Origin") != ["http://" + authority]:
+                return self.send_error(403)
+            return bridge.serve(self, view.authorization)
+        listing = self.path == "/library" and library is not None
+        if (listing or self.path == "/state") and self.command == "GET":
+            auth = self.headers.get_all("Authorization", [])
+            if len(auth) != 1 or not secrets.compare_digest(auth[0].encode(), view.authorization):
+                return self.send_error(403)
+            if listing:
+                return self._reply(200, "application/json", view.listing)
+            if library is not None and bridge is None:
+                return self.send_error(404)
+            return self._reply(200, "application/json", view.snapshot)
+        name = "index.html" if self.path == "/" else self.path.removeprefix("/")
+        assets = ASSETS if bridge is None else ASSETS | DESK_ASSETS
+        if library is not None:
+            assets = ASSETS | DESK_ASSETS | LIBRARY_ASSETS
+        if not self.path.startswith("/") or name not in assets:
+            return self.send_error(404)
+        asset = WEB / name
+        if WEB.is_symlink() or asset.parent.is_symlink() or asset.is_symlink() or not asset.is_file():
+            return self.send_error(404)
+        content = asset.read_bytes()
+        if (library is not None or bridge is not None) and name == "index.html":
+            marker = b'<script defer src="desk.js">'
+            extra = LIBRARY_HEAD if library is not None else b""
+            content = content.replace(marker, TERMINAL_HEAD + extra + marker, 1)
+        self._reply(200, assets[name] + "; charset=utf-8", content)
+
+    do_HEAD = do_GET
+
+
+@contextmanager
+def observe(engine, cid, case, session, *, port=0, bridge=None):
+    """Keep the CLI's chosen mode and target fixed until the server closes."""
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        raise EngineError("The live desk requires an interactive terminal.")
+    token = secrets.token_hex(16)
+    with ThreadingHTTPServer((HOST, port), _Reader) as server:
+        server.library = None
+        server.bridge = bridge
+        server.authorization = ("Bearer " + token).encode()
+        server.snapshot = json.dumps(_unavailable(case, session)).encode()
+        server.stopped = threading.Event()
+        http = threading.Thread(target=server.serve_forever, args=(.1,), daemon=True)
+        poll = threading.Thread(target=_poll, args=(server, engine, cid, case, session), daemon=True)
+        http.start()
+        try:
+            poll.start()
+            mode = "desk" if bridge is not None else "live"
+            yield f"http://{HOST}:{server.server_port}/#{mode}={token}"
+        finally:
+            server.stopped.set()
+            server.shutdown()
+            http.join()
+            if poll.ident is not None:
+                poll.join()

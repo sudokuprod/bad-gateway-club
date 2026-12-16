@@ -1,0 +1,813 @@
+"use strict";
+
+const $ = selector => document.querySelector(selector);
+const narrow = matchMedia("(max-width: 51rem)");
+const picker = $("#file");
+const menu = $("#menu");
+const services = {
+  checkout: "Checkout", rates: "Shipping quotes", stock: "Stock reservations", space: "Export storage",
+  events: "Event collection", delivery: "Order delivery", uploads: "Uploads", queue: "Print queue",
+  prices: "Store prices", returns: "Returns"
+};
+const activityKinds = {
+  start: ["Shift started", "play"], probe: ["Probe", "shell"], hint: ["Hint", "bulb"],
+  note: ["Field note", "log"], edit: ["File saved", "edit"], reload: ["Reload", "again"],
+  check: ["Check", "events"], restored: ["Restored", "pass"], review: ["Debrief", "log"],
+  error: ["Check unavailable", "fail"]
+};
+const now = { id: "checkout", phase: 0, report: null, reading: false, demo: true };
+
+const translate = english => window.ui?.t(english) ?? english;
+const isRussian = () => window.ui?.lang === "ru";
+const label = window.ui?.bind ?? ((node, source, attr) => {
+  if (typeof node === "string") node = $(node);
+  const text = typeof source === "function" ? source() : source;
+  if (attr) node.setAttribute(attr, text);
+  else node.textContent = text;
+  return node;
+});
+const caption = (tag, text) => label(element(tag), text);
+const proofText = text => isRussian() ? window.ruEvidence?.(text) ?? text : text;
+const eventText = text => isRussian() ? window.ruEvent?.(text) ?? text : text;
+
+function element(tag, value) {
+  const node = document.createElement(tag);
+  if (value !== undefined) node.textContent = value;
+  return node;
+}
+
+function icon(name) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  const use = document.createElementNS(ns, "use");
+  svg.setAttribute("aria-hidden", "true");
+  use.setAttribute("href", "#" + name);
+  svg.append(use);
+  return svg;
+}
+
+function announce(text) {
+  $("#status").textContent = translate(text);
+}
+
+function message(text = "") {
+  const error = $("#error");
+  label(error, text);
+  error.hidden = !text;
+  if (text) error.scrollIntoView({block: "nearest"});
+}
+
+function utc(value) {
+  return new Date(value).toISOString().slice(0, 19).replace("T", " ");
+}
+
+function renderTicket(report, stale = false) {
+  const service = services[now.id];
+  const ticket = INCIDENTS[now.id];
+  const code = ticket.title.match(/ (\d{3})$/)?.[1];
+  const changed = report && (report.checks[0].ok || (code && !report.checks[0].detail.includes(code)));
+  if (stale) {
+    heading(service);
+  } else if (report?.passed) {
+    heading(service, "restored");
+  } else if (changed) {
+    heading(service, "open");
+  } else {
+    heading(ticket.title);
+  }
+  label("#impact", () => {
+    const text = translate(ticket.impact);
+    if (!stale && !changed) return text;
+    return isRussian() ? "Исходная заявка — «" + text + "»" : "Original ticket — “" + text + "”";
+  });
+}
+
+function renderChecks(report, reveal = false) {
+  $("table").hidden = !report;
+  const toggle = $("#evidence");
+  toggle.hidden = !report || report.passed || report.checks.length <= 1;
+  toggle.setAttribute("aria-expanded", String(!toggle.hidden && reveal));
+  if (!report) {
+    $("#checks").replaceChildren();
+    return;
+  }
+  label("#evidence span", reveal ? "Hide diagnostics" : "Reveal diagnostic checks");
+  const firstOnly = !toggle.hidden && !reveal;
+  const verdict = $("#verdict");
+  const failures = report.checks.filter(row => !row.ok).length;
+  label(verdict, report.passed ? "All passed" : firstOnly ? "Open" :
+    () => isRussian() ? "Не пройдено " + failures : failures + " failed");
+  verdict.className = report.passed ? "pass" : "fail";
+
+  const checks = firstOnly ? report.checks.slice(0, 1) : report.checks;
+  if (firstOnly && checks[0].ok) {
+    checks.push(...report.checks.filter(row => !row.ok).map(row =>
+      ({name: row.name, ok: false, detail: "Requirement unmet. Reveal diagnostics for details."})));
+  }
+  $("#checks").replaceChildren(...checks.map(check => {
+    const row = element("tr");
+    const result = caption("td", check.ok ? "Pass" : "Fail");
+    result.className = check.ok ? "pass" : "fail";
+    result.prepend(icon(result.className));
+    row.append(result, caption("td", () => proofText(check.name)), caption("td", () => proofText(check.detail)));
+    return row;
+  }));
+}
+
+function renderReport() {
+  const imported = now.report?.case === now.id;
+  const report = imported ? now.report : SAMPLES[now.id][now.phase];
+  renderTicket(report);
+  $("#samples").hidden = imported;
+  $("#reset").hidden = !imported;
+  for (const button of $("#samples").children) {
+    button.setAttribute("aria-pressed", String(Number(button.dataset.phase) === now.phase));
+  }
+  const origin = () => imported ? translate("Imported session") + " " + report.session : translate("Sample run");
+  label("#source", () => origin() + " · " + utc(report.checkedAt) + " UTC");
+  renderChecks(report);
+  $("#evidence").onclick = () => renderChecks(report, $("#evidence").getAttribute("aria-expanded") !== "true");
+  for (const tab of $("#record").children) tab.open = false;
+  $("#history").hidden = !report.timeline?.length;
+  $("#events-list").replaceChildren(...(report.timeline || []).slice().reverse().map(event => {
+    const item = element("li");
+    const at = utc(event.at).slice(11);
+    item.append(caption("strong", () => at + " UTC · " + translate(activityKinds[event.kind][0])),
+      event.kind === "note" ? element("p", event.text) : caption("p", () => eventText(event.text)));
+    if (event.kind === "restored") item.className = "pass";
+    if (event.kind === "error") item.className = "fail";
+    return item;
+  }));
+  for (const key of ["notes", "logs"]) {
+    const box = $("#" + key);
+    box.parentElement.hidden = !imported;
+    label(box, imported && report[key].trim() ? () => report[key] : "No " + key + " in this report.");
+    const expand = box.parentElement.querySelector("button");
+    box.classList.remove("expanded");
+    label(expand, "Expand all lines");
+    expand.setAttribute("aria-expanded", "false");
+    expand.onclick = () => {
+      const open = box.classList.toggle("expanded");
+      label(expand, open ? "Limit height" : "Expand all lines");
+      expand.setAttribute("aria-expanded", String(open));
+    };
+  }
+  $("#review").hidden = !imported && !now.phase;
+  label("#review p", $("#review").hidden ? "" : INCIDENTS[now.id].review);
+  $("#export").textContent = "./breakfix export " + now.id +
+    (imported && report.session !== "main" ? " --session " + report.session : "");
+  $("#follow").textContent = $("#export").textContent.replace(" export ", " timeline ") + " --follow";
+  announce($("#title").textContent + ". " + origin() + ". " + $("#verdict").textContent + ".");
+}
+
+function startCommand() {
+  $("#start").textContent = "./breakfix start " + now.id + ($("#with-web").checked ? " --web" : "");
+}
+
+function choose(id, focus = true) {
+  now.id = id;
+  now.phase = 0;
+  message();
+  const incident = INCIDENTS[id];
+  $("#setup").open = false;
+  for (const button of menu.querySelectorAll("button")) {
+    if (button.dataset.id === id) button.setAttribute("aria-current", "true");
+    else button.removeAttribute("aria-current");
+  }
+  label("#impact", incident.impact);
+  label("#goal", incident.goal);
+  $("#probe").textContent = incident.probe;
+  startCommand();
+  $("#hints").replaceChildren();
+  $("#more").hidden = false;
+  menu.open = !narrow.matches;
+  setMode(id === "checkout" && now.report?.case !== id);
+  if (focus) $("#title").focus();
+}
+
+let currentHeading;
+function heading(source, state = "") {
+  currentHeading = {source, state};
+  const restored = state === "restored";
+  const suffix = isRussian() ? "сбой устранён" : "restored";
+  let text = translate(source);
+  if (restored) text += (isRussian() ? " · " : " ") + suffix;
+  if (state === "open") text += isRussian() ? " · сбой сохраняется" : " still open";
+  document.title = text + " — Breakfix";
+  const title = $("#title");
+  document.body.classList.toggle("restored", restored);
+  const code = text.match(/ \d{3}$/);
+  if (restored) {
+    title.replaceChildren(text.slice(0, -suffix.length), element("em", suffix));
+  } else if (code) {
+    title.replaceChildren(text.slice(0, -4), " ", element("em", code[0].trim()));
+  } else {
+    title.textContent = text;
+  }
+}
+window.addEventListener("languagechange", () => {
+  if (currentHeading && !$(".sheet").hidden) {
+    heading(currentHeading.source, currentHeading.state);
+    announce($("#title").textContent);
+  }
+});
+
+function nextHint() {
+  const list = $("#hints");
+  const hints = INCIDENTS[now.id].hints;
+  const text = hints[list.children.length];
+  if (!text) return;
+  list.append(caption("li", text));
+  announce(text);
+  $("#more").hidden = list.children.length === hints.length;
+  if ($("#more").hidden) $("#hint").focus({preventScroll: true});
+  list.lastChild.scrollIntoView({block: "nearest"});
+}
+
+function timestamp(value) {
+  return typeof value === "string" &&
+    /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(value) &&
+    Number.isFinite(Date.parse(value)) &&
+    new Date(value.slice(0, 10)).toISOString().startsWith(value.slice(0, 10));
+}
+
+function validShift(data) {
+  return typeof data?.case === "string" && Object.hasOwn(INCIDENTS, data.case) &&
+    typeof data.session === "string" && /^[a-z0-9][a-z0-9-]{0,23}$/.test(data.session);
+}
+
+function validTimeline(events) {
+  return Array.isArray(events) && events.length <= 60 &&
+    events.every(e => timestamp(e?.at) && typeof e.kind === "string" && Object.hasOwn(activityKinds, e.kind)
+      && typeof e.text === "string" && [...e.text].length <= 180);
+}
+
+function validMeasurement(data) {
+  return timestamp(data?.checkedAt) && Array.isArray(data.checks) && data.checks.length > 0 &&
+    data.checks.length <= 100 && data.checks.every(c => typeof c?.name === "string" &&
+      c.name.trim() && typeof c.detail === "string" && typeof c.ok === "boolean") &&
+    data.passed === data.checks.every(c => c.ok);
+}
+
+function validate(data) {
+  const valid = data?.format === "breakfix/v1" && validShift(data) && validMeasurement(data) &&
+    typeof data.notes === "string" && typeof data.logs === "string" &&
+    (data.timeline === undefined || validTimeline(data.timeline));
+  if (!valid) throw new Error("Choose a complete Breakfix v1 JSON report created with ./breakfix export.");
+  return data;
+}
+
+async function readReport(files) {
+  if (now.reading) return;
+  if (files.length !== 1) return message("Choose one JSON report at a time.");
+  const file = files[0];
+  if (file.size > 2 * 1024 * 1024) return message("Choose a report smaller than 2 MiB.");
+  const button = $("#import");
+  now.reading = true;
+  button.disabled = true;
+  announce("Reading report.");
+  try {
+    const report = validate(JSON.parse(await file.text()));
+    now.report = report;
+    choose(report.case);
+  } catch (error) {
+    message(error instanceof SyntaxError ? "Invalid JSON. Choose a Breakfix export." :
+      error instanceof DOMException ? "Could not read the file. Choose it again." : error.message);
+  } finally {
+    button.disabled = false;
+    now.reading = false;
+  }
+}
+
+async function copy(button) {
+  const code = $("#" + button.dataset.copy);
+  const target = button.querySelector("use");
+  const copyText = button.querySelector("span");
+  try {
+    await navigator.clipboard.writeText(code.textContent);
+    announce(translate("Copied") + " " + code.textContent);
+    target.setAttribute("href", "#pass");
+    if (copyText) {
+      label(copyText, "Copied");
+      label(button, "Copied start command", "aria-label");
+    }
+    setTimeout(() => {
+      target.setAttribute("href", "#copy");
+      if (copyText) {
+        label(copyText, "Copy");
+        label(button, "Copy start command", "aria-label");
+      }
+    }, 1500);
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(code);
+    const selection = getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    message("Clipboard access is unavailable. Use Ctrl+C or Command+C to copy the selection.");
+  }
+}
+
+function setMode(demo) {
+  now.demo = demo;
+  $("#practice").hidden = !demo;
+  $(".modes").hidden = now.id !== "checkout";
+  $("#demo-mode").setAttribute("aria-pressed", String(demo));
+  $("#lab-mode").setAttribute("aria-pressed", String(!demo));
+  for (const node of document.querySelectorAll("#lab-intro, aside, .report, footer")) node.hidden = demo;
+  $(".guidance").hidden = true;
+  $("#hint").setAttribute("aria-expanded", "false");
+  label("#hint", $("#hints").children.length ? "Show hints" : "Show a hint");
+  if (demo) {
+    if (!shift) beginReplay();
+    showImpact();
+    announce(shift.done ? "Demo completed. Order verified." : "Interactive demo. Choose a recorded probe to investigate the order failure.");
+  } else renderReport();
+}
+
+const probeNames = {
+  request: "Customer request", health: "Proxy health", log: "Proxy log",
+  listeners: "Listeners", direct: "Orders API", config: "Service settings"
+};
+const plans = [
+  "Match the upstream port to the orders listener",
+  "Match the forwarded host to the orders service",
+  "Reload the proxy with its current settings"
+];
+let shift;
+
+function showImpact() {
+  heading(shift.done ? services.checkout : INCIDENTS.checkout.title, shift.done ? "restored" : "");
+  label("#impact", shift.done
+    ? "Five new orders verified. A fresh service also accepted a new order."
+    : INCIDENTS.checkout.impact);
+}
+
+function logAction(title, body, tone = "") {
+  const list = $("#actions");
+  const item = element("li");
+  item.className = tone;
+  const seconds = Math.floor((performance.now() - shift.start) / 1000);
+  const elapsed = element("time", "+" + Math.floor(seconds/60) + ":" + String(seconds%60).padStart(2, "0"));
+  elapsed.dateTime = "PT" + seconds + "S";
+  item.append(elapsed, caption("strong", title), caption("p", body));
+  list.prepend(item);
+  if (list.children.length > 30) list.lastChild.remove();
+  list.scrollTop = 0;
+}
+
+function feedback(text) {
+  label("#advice", text);
+  announce(text);
+}
+
+function trace(key) {
+  const row = REPLAYS[shift.index][key];
+  $("#typed").textContent = row.command;
+  $("#output").textContent = row.output;
+  $("#output").dataset.status = row.output.startsWith("HTTP 2") ? "success"
+    : row.output.startsWith("HTTP 5") ? "error" : "neutral";
+  $(".console").scrollTop = 0;
+  const map = $(".map");
+  map.classList.remove("reading");
+  requestAnimationFrame(() => requestAnimationFrame(() => map.classList.add("reading")));
+  for (const button of $("#probes").children) {
+    button.setAttribute("aria-pressed", String(button.dataset.key === key));
+  }
+  return row;
+}
+
+function probe(key) {
+  const row = trace(key);
+  shift.seen.add(key);
+  if (key === "health") label("#proxy-state", "Health 200");
+  if (key === "direct") label("#orders-state", "Direct 200");
+  const summary = {
+    request: "The customer still gets HTTP 502.", health: "The proxy answers its own health check.",
+    listeners: "Two TCP ports are listening.", log: shift.index ? "The peer closed the connection." : "The connection was refused.",
+    config: "Read both saved configurations.", direct: "Orders responds over a direct connection."
+  }[key];
+  logAction(probeNames[key], summary);
+  feedback(shift.seen.size < 2 ? "What else would you expect to see if your theory were true?"
+    : "Choose the smallest change your observations support.");
+  announce(row.command + ". " + row.output);
+  if (narrow.matches) $(".console").scrollIntoView({block: "nearest"});
+}
+
+function deciding(enabled) {
+  $("#investigate").hidden = enabled;
+  $("#decision").hidden = !enabled;
+  $("#fix").hidden = enabled;
+  if (enabled) $("#decision h2").focus();
+  else $("#probes button").focus({preventScroll: true});
+}
+
+function repair(plan) {
+  deciding(false);
+  if (plan !== shift.index) {
+    trace("request");
+    logAction("Still failing", () => translate(plans[plan]) + " · HTTP 502", "fail");
+    feedback("That leaves the request unchanged. Which observation could rule out this fix?");
+    $(".console").focus();
+    return;
+  }
+  shift.done = true;
+  trace("restored");
+  $("#practice").classList.add("resolved");
+  label("#signal", "Restored");
+  label("#client-state", "Order placed");
+  label("#proxy-state", "HTTP 201");
+  label("#orders-state", "Read back");
+  $("#investigate").hidden = $("#clue").hidden = $("#fix").hidden = true;
+  $("#retry").hidden = $("#debrief").hidden = false;
+  logAction("Applied and reloaded", () => translate(plans[plan]) + ".");
+  logAction("Recovery verified", () => eventText(REPLAYS[plan].proof), "pass");
+  const finding = shift.index
+    ? "The application accepted the connection but rejected the host. A different port would have sent the request away from the healthy listener."
+    : "The configured destination had no listener. Changing the host header would have had no effect before a connection opened.";
+  label("#debrief p", () => translate(finding) + " " + translate("Which observation ruled out the other explanation?"));
+  showImpact();
+  feedback("Try the same incident with a different cause, or open the Linux lab to make the change yourself.");
+  $("#debrief h2").focus({preventScroll: true});
+  $("#practice").scrollIntoView({block: "nearest"});
+}
+
+function beginReplay() {
+  shift = {index: shift ? 1 - shift.index : Math.floor(Math.random() * 2),
+    seen: new Set(), clue: 0, done: false, start: performance.now()};
+  $("#practice").classList.remove("resolved");
+  $("#actions").replaceChildren();
+  label("#signal", "HTTP 502");
+  label("#client-state", "Order failed");
+  label("#proxy-state", "Bad gateway");
+  label("#orders-state", "Unknown");
+  label("#clue", "Get a hint");
+  $("#investigate").hidden = $("#fix").hidden = $("#clue").hidden = false;
+  $("#retry").hidden = $("#decision").hidden = $("#debrief").hidden = true;
+  trace("request");
+  showImpact();
+  logAction("Checkout alert", "The proxy returned 502 for a new order.", "fail");
+  feedback("Inspect a recorded request, then decide what to change.");
+}
+
+function initReader() {
+  const symbols = {request: "checkout", health: "events", log: "log",
+    listeners: "ports", direct: "stock", config: "settings"};
+  for (const [key, name] of Object.entries(probeNames)) {
+    const button = caption("button", name);
+    button.prepend(icon(symbols[key]));
+    button.dataset.key = key;
+    button.onclick = () => probe(key);
+    $("#probes").append(button);
+  }
+  for (const [index, plan] of plans.entries()) {
+    const button = caption("button", plan);
+    button.append(icon("arrow"));
+    button.onclick = () => repair(index);
+    $("#repairs").append(button);
+  }
+  $("#fix").onclick = () => deciding(true);
+  $("#back-probes").onclick = () => deciding(false);
+  $("#clue").onclick = () => {
+    const number = ++shift.clue;
+    const hint = INCIDENTS.checkout.hints[number - 1];
+    logAction(() => translate("Hint") + " " + number, hint);
+    feedback("Use the next observation to test your explanation.");
+    announce(hint);
+    label("#clue", "Next hint");
+    if (number === 3) {
+      $("#clue").hidden = true;
+      ($("#fix").hidden ? $("#repairs button") : $("#fix")).focus();
+    }
+  };
+  $("#retry").onclick = () => {
+    beginReplay();
+    $("#title").focus();
+  };
+  $("#demo-mode").onclick = () => setMode(true);
+  $("#lab-mode").onclick = () => setMode(false);
+  $("#try-lab").onclick = () => {
+    setMode(false);
+    $("#title").focus();
+    $("#title").scrollIntoView();
+  };
+  $("#with-web").onchange = startCommand;
+  for (const id of Object.keys(INCIDENTS)) {
+    const button = caption("button", services[id]);
+    button.dataset.id = id;
+    button.prepend(icon(id));
+    label(button, INCIDENTS[id].title, "title");
+    button.onclick = () => choose(id);
+    $(id === "returns" ? "#transfer" : "#incidents").append(button);
+  }
+  narrow.onchange = () => { menu.open = !narrow.matches; };
+  menu.onkeydown = event => {
+    if (event.key === "Escape" && narrow.matches) {
+      menu.open = false;
+      $("#menu summary").focus();
+      return;
+    }
+    const buttons = [...menu.querySelectorAll("button")];
+    const current = buttons.indexOf(event.target);
+    if (current < 0) return;
+    const targets = {ArrowDown: current + 1, ArrowUp: current - 1, Home: 0, End: buttons.length - 1};
+    if (Object.hasOwn(targets, event.key)) {
+      event.preventDefault();
+      buttons[(targets[event.key] + buttons.length) % buttons.length].focus();
+    }
+  };
+  for (const button of $("#samples").children) {
+    button.onclick = () => {
+      now.phase = Number(button.dataset.phase);
+      renderReport();
+    };
+  }
+  $("#reset").onclick = () => {
+    message();
+    now.report = null;
+    renderReport();
+    $("#samples button").focus({preventScroll: true});
+  };
+  $("#import").onclick = () => picker.click();
+  picker.onchange = () => {
+    if (picker.files.length) readReport(picker.files);
+    picker.value = "";
+  };
+  document.ondragover = event => {
+    if (!event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    $("#drop").hidden = false;
+  };
+  document.ondragleave = event => {
+    if (!event.relatedTarget) $("#drop").hidden = true;
+  };
+  document.ondrop = event => {
+    event.preventDefault();
+    $("#drop").hidden = true;
+    readReport(event.dataTransfer.files);
+  };
+  choose("checkout", false);
+  $(".sheet").hidden = false;
+}
+
+// A live desk has no incident picker, recording, file input or sample fallback.
+function validState(data) {
+  return validShift(data) && validTimeline(data.timeline) &&
+    ["open", "checking", "restored", "error"].includes(data.status) &&
+    (data.latest === null || (data.latest?.case === data.case && validMeasurement(data.latest))) &&
+    (data.status !== "restored" || data.latest?.passed);
+}
+
+function activityItem(event) {
+  const [name, symbol] = activityKinds[event.kind];
+  const item = element("li");
+  item.dataset.kind = event.kind;
+  const at = element("time", utc(event.at).slice(11));
+  at.dateTime = event.at;
+  at.title = utc(event.at) + " UTC";
+  item.append(icon(symbol), at, caption("strong", name), caption("p", () => eventText(event.text)));
+  return item;
+}
+
+function updateActivity(events, previous) {
+  const list = $("#activity");
+  $("#empty").hidden = !!events.length;
+  list.hidden = !events.length;
+  // The host keeps the last 60 events. Preserve the reader's place when old rows expire.
+  let retained = Math.min(previous.length, events.length);
+  while (retained && JSON.stringify(previous.slice(-retained)) !== JSON.stringify(events.slice(0, retained))) {
+    retained--;
+  }
+  const top = list.scrollTop;
+  const anchor = retained && list.firstChild;
+  const before = anchor && anchor.offsetTop;
+  while (list.childElementCount > retained) list.lastChild.remove();
+  list.prepend(...events.slice(retained).reverse().map(activityItem));
+  list.scrollTop = anchor && top > 1 ? top + anchor.offsetTop - before : 0;
+  $("#latest").hidden = list.scrollTop <= 1;
+}
+
+function liveChecks(data, disconnected = false, reveal = $("#evidence").getAttribute("aria-expanded") === "true") {
+  const {status, latest} = data;
+  const pending = !latest && data.timeline.some(e => ["edit", "reload", "check", "restored"].includes(e.kind));
+  const stale = disconnected || status === "checking" || status === "error" ||
+    (status === "open" && (pending || latest?.passed));
+  renderTicket(latest, stale);
+  $(".report").classList.toggle("stale", !!stale);
+  renderChecks(latest, reveal);
+  if (stale || !latest) {
+    const verdict = $("#verdict");
+    verdict.className = status === "error" && !disconnected ? "fail" : "";
+    label(verdict, disconnected ? "Disconnected" : status === "checking" ? "Checking…" :
+      status === "error" ? "Check unavailable" : "Awaiting check");
+  }
+  label("#source", latest
+    ? () => translate(stale ? "Previous result only" : "Lab check") + " · " + utc(latest.checkedAt) + " UTC"
+    : status === "checking" ? "Verifying the service in the lab." : "No current measurement.");
+  $("#check-help").hidden = disconnected || status === "checking" || status === "restored" ||
+    (status === "error" && !data.timeline.length) || (document.body.classList.contains("workspace") && !!latest);
+  const restored = !stale && latest?.passed;
+  $("#review").hidden = !restored;
+  label("#review p", restored ? INCIDENTS[now.id].review : "");
+  label("#probe-title", restored ? "Review in Bash" : "First probe in Bash");
+  $("#probe").textContent = restored ? "review" : INCIDENTS[now.id].probe;
+  $("#insert-probe code").textContent = $("#probe").textContent;
+  label("[data-copy=probe]", restored ? "Copy review command" : "Copy first probe", "aria-label");
+  $("#hint").hidden = restored && $(".guidance").hidden;
+}
+
+function initLive(savedKey) {
+  const address = (location.href + (savedKey ? "#desk=" + savedKey : ""))
+    .match(/^http:\/\/127\.0\.0\.1:\d+\/#(?:live|desk)=([a-f0-9]{32})$/);
+  const interactive = !!savedKey || location.hash.startsWith("#desk");
+  const connection = $("#connection");
+  const reconnect = $("#reconnect");
+  document.body.classList.add("live");
+  label(".edition", "Linux lab");
+  for (const node of document.querySelectorAll("nav, #import, .modes, #lab-intro, footer, #samples, #record details")) {
+    node.hidden = true;
+  }
+  connection.hidden = false;
+  if (!address || (interactive && !window.createTerminal)) {
+    label(connection, "Invalid link");
+    message("Open the full local desk link from your lab terminal.");
+    return;
+  }
+
+  let last, timer, request, terminal, steps, connected = false;
+  if (interactive) {
+    // Reload can rejoin this history entry without leaving a capability in
+    // copied links or placing it in localStorage or cookies.
+    history.replaceState({desk: address[1]}, "", "/");
+    terminal = window.createTerminal(address[1], detach);
+    steps = window.walkthrough?.mount(terminal);
+    label(".edition", "Incident desk");
+    label("#check-help", "Type check in Bash to test the customer path. Changes to settings and permissions are checked automatically.");
+    label("#feed .feed-help", "Latest first. Type timeline for the full shift.");
+  }
+  function show(data) {
+    if (!last) {
+      now.id = data.case;
+      label("#goal", INCIDENTS[data.case].goal);
+      $("#session").textContent = data.case + " / " + data.session;
+      $("#resume").textContent = "./breakfix shell " + data.case + (interactive ? " --web" : " --watch") +
+        (data.session === "main" ? "" : " --session " + data.session);
+      for (const node of document.querySelectorAll("#session, #feed, .sheet, .jumps")) node.hidden = false;
+    }
+    const changed = !connected || last.status !== data.status ||
+      JSON.stringify(data.latest) !== JSON.stringify(last.latest);
+    const activity = !last || JSON.stringify(data.timeline) !== JSON.stringify(last.timeline);
+    if (changed || (activity && !data.latest)) {
+      const unavailable = data.status === "error" && !data.timeline.length;
+      $("#offline").hidden = true;
+      label(connection, unavailable ? "Lab unavailable" : "Live");
+      connection.className = unavailable ? "fail" : "pass";
+      label("#empty", unavailable ? "No current timeline. Check the lab terminal."
+        : "Run a probe in Bash to see the result here.");
+      liveChecks(data);
+      if (interactive) window.showFirstStep?.(data);
+    }
+    if (activity) updateActivity(data.timeline, last?.timeline || []);
+    if (activity || changed) steps?.update(data);
+    if (changed || activity) {
+      const event = data.timeline.at(-1);
+      announce($("#verdict").textContent + (activity && event ? ". " + eventText(event.text) : ""));
+    }
+    last = data;
+    connected = true;
+    terminal?.connect();
+  }
+
+  function stop() {
+    connected = false;
+    clearTimeout(timer);
+    request?.abort();
+    request = null;
+    terminal?.stop();
+  }
+
+  function detach(reason) {
+    stop();
+    label(connection, "Disconnected");
+    connection.className = "fail";
+    label("#empty", "No activity received.");
+    if (last) liveChecks(last, true);
+    label("#issue", last ? "Updates stopped. The timeline and checks may be out of date."
+      : "Could not reach this lab.");
+    label("#recovery", last ? "Reconnect if Bash is still open. To resume a detached shift, run this on the host."
+      : "Check that Bash is open and use the latest link from your terminal.");
+    $("#resume-action").hidden = !last;
+    reconnect.disabled = false;
+    if (interactive) {
+      const ended = reason === "exit";
+      if (ended) history.replaceState(null, "", "/");
+      const busy = reason === "busy";
+      label("#issue", ended ? "Bash closed. Your lab is still running." :
+        busy ? "Another tab is using this terminal." : "The terminal disconnected.");
+      label("#recovery", busy ? "Return to the first tab or close it and reconnect here." :
+        ended ? "To rejoin, run this command on the host." :
+          "Reconnect within 45 seconds to keep this shell, or reopen the lab from the host.");
+      reconnect.hidden = ended;
+      $("#resume-action").hidden = busy || !last;
+    }
+    $("#offline").hidden = false;
+  }
+
+  async function poll() {
+    const controller = new AbortController();
+    request = controller;
+    const timeout = setTimeout(() => controller.abort(), 4000);
+    try {
+      const response = await fetch("/state", {
+        headers: {Authorization: "Bearer " + address[1]},
+        cache: "no-store", referrerPolicy: "no-referrer", redirect: "error", credentials: "omit",
+        signal: controller.signal
+      });
+      if (request !== controller) return;
+      if (response.status !== 200) return detach();
+      const data = await response.json();
+      if (request !== controller) return;
+      if (!validState(data) || (last && (last.case !== data.case || last.session !== data.session))) {
+        return detach();
+      }
+      show(data);
+      timer = setTimeout(poll, 800);
+    } catch {
+      if (request === controller) detach();
+    } finally {
+      clearTimeout(timeout);
+      if (request === controller) request = null;
+    }
+  }
+
+  function connect() {
+    if (request) return;
+    if (interactive ? location.hash || history.state?.desk !== address[1] : location.href !== address[0]) return detach();
+    reconnect.disabled = true;
+    label(connection, "Connecting…");
+    connection.className = "";
+    poll();
+  }
+  reconnect.onclick = connect;
+  $("#evidence").onclick = () => liveChecks(last, !connected, $("#evidence").getAttribute("aria-expanded") !== "true");
+  $("#activity").onscroll = event => { $("#latest").hidden = event.currentTarget.scrollTop <= 1; };
+  $("#latest").onclick = () => {
+    $("#activity").scrollTop = 0;
+    $("#activity").focus({preventScroll: true});
+  };
+  for (const button of document.querySelectorAll("[data-jump]")) {
+    button.onclick = () => {
+      const target = $("#" + button.dataset.jump);
+      target.focus({preventScroll: true});
+      target.scrollIntoView();
+    };
+  }
+  $(".skip").onclick = event => {
+    event.preventDefault();
+    $("#title").focus();
+  };
+  window.addEventListener("pagehide", stop);
+  window.addEventListener("leavedesk", stop);
+  window.addEventListener("returndesk", connect);
+  window.addEventListener("pageshow", event => { if (event.persisted) connect(); });
+  window.addEventListener("offline", detach);
+  window.addEventListener("hashchange", () => { detach(); reconnect.hidden = true; });
+  connect();
+}
+
+function init() {
+  const theme = matchMedia("(prefers-color-scheme: dark)");
+  function applyTheme(dark) {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    $("#theme").setAttribute("aria-pressed", String(dark));
+    $("#theme use").setAttribute("href", dark ? "#sun" : "#moon");
+  }
+  applyTheme(theme.matches);
+  theme.onchange = event => applyTheme(event.matches);
+  $("#theme").onclick = () => applyTheme(document.documentElement.dataset.theme !== "dark");
+  $("#hint").onclick = () => {
+    const block = $(".guidance");
+    block.hidden = !block.hidden;
+    $("#hint").setAttribute("aria-expanded", String(!block.hidden));
+    label("#hint", block.hidden ? "Show hints" : "Hide hints");
+    if (!block.hidden && !$("#hints").children.length) nextHint();
+  };
+  $("#more").onclick = nextHint;
+  for (const button of document.querySelectorAll("[data-copy]")) {
+    button.onclick = () => copy(button);
+  }
+  window.addEventListener("hashchange", () => {
+    if (/^#(desk|live)/.test(location.hash)) location.reload();
+  });
+  if (window.startChooser?.()) return;
+  const savedKey = !location.hash && window.createTerminal && history.state?.desk;
+  if (savedKey || /^#(desk|live)/.test(location.hash)) initLive(savedKey);
+  else initReader();
+}
+
+try {
+  init();
+} catch {
+  message("Could not load incident data. Check that data.js is present or run ./breakfix list in your terminal.");
+  $("#import").disabled = true;
+}

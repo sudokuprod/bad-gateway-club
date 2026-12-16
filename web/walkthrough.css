@@ -1,0 +1,102 @@
+/* Guided practice belongs to the interactive desk. The verdict stays in its own column. */
+.browsing #guide-toggle { display: none }
+.browsing .catalog-head {
+  display: grid; align-items: center; gap: .6rem 2rem;
+  grid-template-columns: minmax(0, 1fr) minmax(19rem, 27rem);
+}
+.catalog-head #catalog-intro { margin: 0 }
+#practice-type { grid-column: 2; grid-row: 1 / 3; text-align: right }
+#practice-options {
+  display: inline-flex; gap: .2rem; border: 1px solid var(--line); padding: .2rem; border-radius: .4rem;
+}
+#practice-options button { padding: .4rem .8rem; border-radius: .27rem; font-weight: 600 }
+#practice-options button:hover { background: var(--quiet) }
+#practice-options button[aria-pressed=true] { color: var(--paper); background: var(--ink) }
+#mode-help { margin-top: .55rem; font-size: .92rem; color: var(--soft); text-wrap: pretty }
+#guide-toggle { font-weight: 600; gap: .5rem; font-size: .925rem; white-space: nowrap }
+#guide-toggle i {
+  display: flex; padding: 3px; width: 2rem; border-radius: 1rem; background: var(--soft);
+  transition: background-color var(--ease);
+}
+#guide-toggle i::after {
+  content: ""; display: block; width: .84rem; height: .84rem; border-radius: 50%;
+  background: var(--paper); transition: transform var(--ease);
+}
+#guide-toggle[aria-checked=true] { color: var(--good) }
+#guide-toggle[aria-checked=true] i { background: var(--good) }
+#guide-toggle[aria-checked=true] i::after { transform: translateX(calc(1.16rem - 6px)) }
+#bench { grid-area: console; align-self: stretch; min-width: 0; display: flex; flex-direction: column; min-height: 0 }
+#bench #console:not(.wide) { flex: 1; min-height: 0; height: auto }
+body.guided { --workspace-height: clamp(36rem, 100dvh - 16rem, 69rem) }
+.guided #check-help, .guided #console:not(.wide) #insert-probe { display: none }
+.guided:has(#offline:not([hidden])) #walkthrough { display: none }
+#walkthrough {
+  flex: none; padding: .95rem 1.18rem 1.1rem; background: var(--study);
+  border-radius: .6rem .6rem 0 0; color: var(--ink); --study: #e6f0eb;
+}
+:root[data-theme=dark] #walkthrough { --study: #233531 }
+.guided #console:not(.wide) { border-radius: 0 0 .6rem .6rem }
+.step-nav, .step-controls, .step-action { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap }
+.step-nav { flex-wrap: nowrap; gap: 1rem }
+#step-position { font-size: .9rem; font-weight: 650; color: var(--good); flex: none }
+#step-title { font-weight: 650; font-size: 1.16rem; line-height: 1.23; text-wrap: pretty }
+.step-controls { margin-left: auto; gap: .4rem; flex: none }
+#walkthrough button { min-height: 2.15rem; font-size: .9125rem; font-weight: 600; gap: .45rem }
+#walkthrough button:not(:disabled):hover { background-color: var(--paper) }
+#step-back,#step-next {
+  padding: .28rem .6rem; border: 1px solid var(--line); border-radius: .35rem;
+}
+#step-back svg { transform: rotate(180deg) }
+#step-back:disabled { visibility: hidden }
+#step-watch,#step-clue { margin-top: .4rem; font-size: 1rem; max-width: 81ch; line-height: 1.45; text-wrap: pretty }
+.step-action { margin-top: .9rem; gap: .35rem .8rem }
+#walkthrough #step-command {
+  border-radius: .33rem; padding: .42rem .75rem; color: var(--milk); background: var(--screen);
+  text-align: left; min-width: 0; max-width: 100%; gap: .65rem;
+}
+#walkthrough #step-command:not(:disabled):hover { background: #25443d }
+#step-command:disabled { opacity: .7 }
+#step-command code { font-size: .92rem; font-weight: 500; user-select: none }
+#step-command span,#step-command svg { color: var(--success) }
+#step-command span { border-left: 1px solid var(--trace-edge); padding-left: .65rem; font-size: .83rem }
+#step-response { font-size: .875rem; color: var(--soft) }
+#walkthrough #step-explain { margin-left: auto; border-radius: .25rem; padding-inline: .35rem; color: var(--good) }
+#step-explain[aria-expanded=true] svg { transform: rotate(180deg) }
+#walkthrough #step-clue { padding-top: .75rem; border-top: 1px solid var(--line); font-size: .95rem }
+@media (max-width: 76rem) {
+  .workspace header { gap: .6rem .9rem }
+  #guide-toggle svg { display: none }
+  #step-response { font-size: .82rem }
+  .step-nav { gap: .5rem }
+}
+@media (max-width: 62rem) {
+  .browsing .catalog-head { display: block }
+  .catalog-head #catalog-intro { margin-top: .65rem }
+  #practice-type { margin-top: 1.2rem; text-align: left }
+  #session { order: 2 }
+}
+@media (max-width: 58rem) {
+  #bench #console:not(.wide) { flex: none; height: clamp(21rem, 57dvh, 37rem) }
+  #walkthrough { padding: .85rem 1rem }
+  #guide-toggle { order: 1 }
+  #step-watch { font-size: .96rem }
+}
+@media (max-width: 38rem) {
+  #guide-toggle { margin-left: 0 }
+  #practice-options { width: 100%; flex-wrap: wrap }
+  #practice-options button { flex: 1 1 auto; padding: .4rem; min-height: 2.5rem; font-size: .88rem }
+  .step-nav { flex-wrap: wrap; row-gap: .3rem }
+  #step-title { order: 2; flex-basis: 100%; font-size: 1.075rem }
+  .step-action { margin-top: .65rem }
+  #walkthrough #step-command { justify-content: start; width: 100%; padding: .5rem .65rem }
+  #step-command span { margin-left: auto }
+  #step-command code { font-size: .82rem }
+  #walkthrough #step-explain { margin-left: 0; padding: 0 }
+  #step-response { font-size: .85rem }
+  #walkthrough button { min-height: 2.4rem }
+}
+@media (max-width: 23rem) {
+  #practice-options svg, #step-command svg { display: none }
+  #walkthrough { padding: .75rem }
+  #step-back,#step-next { padding-inline: .38rem }
+}

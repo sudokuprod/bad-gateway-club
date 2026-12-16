@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <title>Breakfix — Incident desk</title>
+  <link rel="stylesheet" href="desk.css">
+  <script defer src="data.js"></script>
+  <script defer src="ru.js"></script>
+  <script defer src="locale.js"></script>
+  <script defer src="desk.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24">
+      <rect x="8" y="8" width="12" height="13" rx="2"/>
+      <path d="M5 16H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h10a1 1 0 0 1 1 1v1"/>
+    </symbol>
+    <symbol id="load" viewBox="0 0 24 24">
+      <path d="M12 15V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>
+    </symbol>
+    <symbol id="pass" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="fail" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z"/></symbol>
+    <symbol id="shell" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="again" viewBox="0 0 24 24"><path d="M4 9a8 8 0 1 1 0 6M4 3v6h6"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></symbol>
+    <symbol id="log" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM9 10h6m-6 4h6m-6 4h3"/></symbol>
+    <symbol id="ports" viewBox="0 0 24 24"><path d="M5 3h14v11H5zM8 3v5m4-5v5m4-5v5M12 14v4m-9 0h18m-18 2v-4m18 4v-4"/></symbol>
+    <symbol id="settings" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></symbol>
+    <symbol id="checkout" viewBox="0 0 24 24">
+      <path d="M3 4h3l3 11h10l2-8H7M10 19h.5m7.5 0h.5"/>
+      <circle cx="10" cy="19" r="1"/><circle cx="18" cy="19" r="1"/>
+    </symbol>
+    <symbol id="rates" viewBox="0 0 24 24">
+      <path d="M3 4h10l8 8-9 9-9-9Z"/><circle cx="8" cy="9" r="1.5"/>
+    </symbol>
+    <symbol id="stock" viewBox="0 0 24 24">
+      <path d="M3 7l9-5 9 5v10l-9 5-9-5Zm0 0 9 5 9-5m-9 5v10M8 4.5l9 5"/>
+    </symbol>
+    <symbol id="space" viewBox="0 0 24 24">
+      <ellipse cx="12" cy="6" rx="8" ry="3.5"/>
+      <path d="M4 6v12a8 3.5 0 0 0 16 0V6M4 12a8 3.5 0 0 0 16 0"/>
+    </symbol>
+    <symbol id="events" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
+    <symbol id="returns" viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M3 10h11a6 6 0 0 1 0 12h-2"/></symbol>
+    <symbol id="delivery" viewBox="0 0 24 24">
+      <path d="M4 17H2V5h12v12H9m5-9h4l4 5v4h-1m-5 0h-2"/>
+      <circle cx="6.5" cy="17" r="2.5"/><circle cx="18.5" cy="17" r="2.5"/>
+    </symbol>
+    <symbol id="uploads" viewBox="0 0 24 24">
+      <path d="M5 17C0 16 1 9 5 9c2-9 14-7 14 1 5 0 4 7 0 7M12 21V10m-4 4 4-4 4 4"/>
+    </symbol>
+    <symbol id="queue" viewBox="0 0 24 24">
+      <path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zm11-3h1"/>
+    </symbol>
+    <symbol id="prices" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9.5"/><path d="M15.5 8H11a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4H8.5M12 6v2m0 8v2"/>
+    </symbol>
+    <symbol id="edit" viewBox="0 0 24 24"><path d="m4 15 13-13 5 5L9 20l-6 1zM14 5l5 5"/></symbol>
+    <symbol id="bulb" viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM10 21h4"/></symbol>
+  </svg>
+
+  <a class="skip" href="#title">Skip to incident</a>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 42 36" aria-hidden="true" width="43" height="37" fill="currentColor">
+        <path d="M0 2h18c9 0 12 9 5 15H0Zm8 6v4h9a2 2 0 0 0 0-4Z" fill-rule="evenodd"/>
+        <path d="M0 20h23c7 6 4 15-5 15H0Zm8 5v4h9a2 2 0 0 0 0-4Z" fill-rule="evenodd"/>
+        <path d="M26 2h16v6H29ZM29 11h10v6H26ZM31 20h8L29 35h-8Z"/>
+      </svg>
+      Breakfix
+    </div>
+    <span class="edition">Incident desk</span>
+    <code id="session" hidden></code>
+    <span id="connection" hidden></span>
+    <div id="language" role="group" aria-label="Interface language">
+      <button type="button" lang="en" data-lang="en" aria-label="EN · English" aria-pressed="true">EN</button>
+      <button type="button" lang="ru" data-lang="ru" aria-label="RU · Русский" aria-pressed="false">RU</button>
+    </div>
+    <button id="theme" aria-label="Toggle dark theme"><svg aria-hidden="true"><use href="#moon"/></svg></button>
+    <input id="file" type="file" accept=".json,application/json" hidden>
+    <button id="import" class="outline">
+      <svg aria-hidden="true"><use href="#load"/></svg>Import report
+    </button>
+  </header>
+
+  <template id="lab-picker">
+    <div id="catalog" role="main" aria-labelledby="catalog-title" hidden>
+      <div class="catalog-head">
+        <h1 id="catalog-title" tabindex="-1"></h1>
+        <p id="catalog-intro"></p>
+        <div id="practice-type">
+          <div role="group" id="practice-options">
+            <button type="button" id="with-steps"><svg aria-hidden="true"><use href="#book"/></svg><span></span></button>
+            <button type="button" id="on-my-own"><svg aria-hidden="true"><use href="#shell"/></svg><span></span></button>
+          </div>
+          <p id="mode-help"></p>
+        </div>
+      </div>
+      <div class="catalog-columns">
+        <section id="choices" aria-labelledby="choices-title">
+          <div class="list-head"><h2 id="choices-title"></h2><span id="level-title"></span></div>
+          <div id="lab-rows"></div>
+        </section>
+        <section id="selected-lab" aria-labelledby="preview-title" tabindex="-1">
+          <button id="jump-list"><svg aria-hidden="true"><use href="#down"/></svg><span></span></button>
+          <div class="preview-main" aria-live="polite">
+            <h2 id="preview-title"></h2>
+            <p id="preview-impact"></p>
+            <h3 id="target-title"></h3>
+            <p id="preview-target"></p>
+            <h3 id="first-title"></h3>
+            <div class="first-command"><svg aria-hidden="true"><use href="#shell"/></svg><code id="preview-command"></code></div>
+            <p id="preview-action"></p>
+          </div>
+          <div class="preview-footer">
+            <p id="switch-warning" hidden></p>
+            <button type="button" id="begin-lab" disabled>
+              <span></span><svg aria-hidden="true"><use href="#arrow"/></svg>
+            </button>
+            <p id="launch-error" role="alert" hidden></p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </template>
+
+  <noscript>Enable JavaScript to read the incidents, or run ./breakfix list in your terminal.</noscript>
+  <p id="error" role="alert" hidden></p>
+  <div id="drop" hidden>Drop one Breakfix report here</div>
+  <p role="status" id="status" class="sr"></p>
+
+  <div id="offline" role="alert" hidden>
+    <div>
+      <strong id="issue"></strong>
+      <p id="recovery"></p>
+      <div class="probe" id="resume-action" hidden>
+        <code id="resume"></code>
+        <button type="button" class="copy" data-copy="resume" aria-label="Copy resume command">
+          <svg aria-hidden="true"><use href="#copy"/></svg>
+        </button>
+      </div>
+    </div>
+    <button class="outline" id="reconnect"><svg aria-hidden="true"><use href="#again"/></svg>Reconnect</button>
+  </div>
+
+  <div class="sheet" hidden>
+    <nav aria-label="Incident selection">
+      <details id="menu" open>
+        <summary>Choose incident <svg aria-hidden="true"><use href="#down"/></svg></summary>
+        <h2>Incidents</h2>
+        <div id="incidents"></div>
+        <h2>After checkout</h2>
+        <div id="transfer"></div>
+        <p>What could cause the same symptom in a different service?</p>
+      </details>
+    </nav>
+    <main>
+      <section class="brief" aria-labelledby="title">
+        <div class="headline">
+          <h1 id="title" tabindex="-1"></h1>
+          <div class="modes" role="group" aria-label="Practice mode">
+            <button id="demo-mode"><svg aria-hidden="true"><use href="#play"/></svg>Interactive demo</button>
+            <button id="lab-mode"><svg aria-hidden="true"><use href="#shell"/></svg>Linux lab</button>
+          </div>
+        </div>
+        <p id="impact"></p>
+        <div class="jumps" hidden>
+          <button data-jump="feed-title">Shift timeline<svg aria-hidden="true"><use href="#down"/></svg></button>
+          <button data-jump="result">Recovery checks<svg aria-hidden="true"><use href="#down"/></svg></button>
+        </div>
+        <div id="lab-intro">
+          <h2>Run in the Breakfix folder</h2>
+          <div class="command">
+            <code id="start"></code>
+            <button type="button" class="copy" data-copy="start" aria-label="Copy start command">
+              <svg aria-hidden="true"><use href="#copy"/></svg><span>Copy</span>
+            </button>
+          </div>
+          <label class="web-option"><input id="with-web" type="checkbox">Open Bash, timeline and checks in one browser tab</label>
+          <p class="instruction">Breakfix checks your setup, builds the lab if needed and opens Bash. It asks before downloading the pinned Python image.</p>
+          <details id="setup">
+            <summary>Requirements and first download<svg aria-hidden="true"><use href="#down"/></svg></summary>
+            <p>Use Python 3.11+ and a local Docker Engine on macOS or Linux. Run <code>./breakfix doctor</code> to inspect your setup. To fetch the image yourself, run this once.</p>
+            <pre id="install" tabindex="0" aria-label="Optional Docker download">docker pull python:3.13-slim-bookworm@sha256:73aa5faee130c60da030e105ec971ccf57473fbd22ce73bd6fc9ba99a40b838d</pre>
+            <button type="button" class="copy outline" data-copy="install"><svg aria-hidden="true"><use href="#copy"/></svg>Copy download command</button>
+          </details>
+        </div>
+        <aside>
+          <h2>Recovery target</h2>
+          <p id="goal"></p>
+          <div class="probe-group">
+            <h2 id="probe-title">First probe in Bash</h2>
+            <div class="probe">
+              <code id="probe"></code>
+              <button type="button" class="copy" data-copy="probe" aria-label="Copy first probe">
+                <svg aria-hidden="true"><use href="#copy"/></svg>
+              </button>
+            </div>
+            <button id="hint" aria-controls="hints" aria-expanded="false">Show a hint</button>
+          </div>
+        </aside>
+        <div class="guidance" hidden>
+          <ol id="hints"></ol>
+          <button id="more" class="outline">Next hint</button>
+        </div>
+      </section>
+
+      <section id="practice" aria-label="Recorded checkout investigation" hidden>
+        <div class="workbench">
+          <div class="trace">
+            <div class="trace-heading">
+              <span id="signal">HTTP 502</span>
+              <span>Recorded Linux session</span>
+            </div>
+            <div class="map" aria-label="Request path" role="group">
+              <figure>
+                <svg viewBox="0 0 80 66" aria-hidden="true">
+                  <path d="M9 10h62v39H9zM8 49l-6 7v3h76v-3l-6-7M31 55h18M16 17v25h48V17Z"/>
+                  <path d="M32 22h3l3 11h10l2-8H36M39 37h.5m7 0h.5"/>
+                </svg>
+                <figcaption>Customer<small id="client-state">Order failed</small></figcaption>
+              </figure>
+              <i aria-hidden="true"></i>
+              <figure class="gateway">
+                <svg viewBox="0 0 80 66" aria-hidden="true">
+                  <path d="m40 3 32 16-32 16L8 19Zm32 16v12L40 47 8 31V19m64 12v12L40 59 8 43V31m32 4v24"/>
+                  <path d="m27 19 14-7-1 4 7 1m6 2-14 7 1-4-7-1M15 27l1 .5m4 2 1 .5m-6 9 1 .5m4 2 1 .5"/>
+                </svg>
+                <figcaption>Proxy<small id="proxy-state">Bad gateway</small></figcaption>
+              </figure>
+              <i aria-hidden="true"></i>
+              <figure class="orders">
+                <svg viewBox="0 0 80 66" aria-hidden="true">
+                  <path d="m40 3 27 13-27 14-27-14Zm27 13v13L40 43 13 29V16m54 13v13L40 56 13 42V29m27 1v26m-21-30 6 3m-6 10 6 3m27-10 8-4m-8 17 8-4M27 10l27 13"/>
+                </svg>
+                <figcaption>Orders<small id="orders-state">Unknown</small></figcaption>
+              </figure>
+            </div>
+            <div class="console" tabindex="0" role="region" aria-label="Recorded command and output">
+              <code id="typed"></code>
+              <pre id="output"></pre>
+            </div>
+          </div>
+          <div id="investigate">
+            <h2>What would you inspect?</h2>
+            <div id="probes" role="group" aria-label="Choose a recorded probe"></div>
+          </div>
+          <div id="decision" hidden>
+            <h2 tabindex="-1">Which change would you apply?</h2>
+            <div id="repairs"></div>
+            <button id="back-probes">Keep investigating</button>
+          </div>
+          <div id="debrief" hidden>
+            <h2 tabindex="-1">Order verified</h2>
+            <p></p>
+            <button id="try-lab" class="outline"><svg aria-hidden="true"><use href="#shell"/></svg>Try it in the Linux lab</button>
+          </div>
+        </div>
+        <div class="chronicle">
+          <h2>Shift timeline</h2>
+          <ol id="actions" class="entries" tabindex="0" aria-label="Demo activity"></ol>
+          <p id="advice"></p>
+          <div class="next">
+            <button id="fix" class="primary">Propose a fix<svg aria-hidden="true"><use href="#arrow"/></svg></button>
+            <button id="clue">Get a hint</button>
+            <button id="retry" hidden><svg aria-hidden="true"><use href="#again"/></svg>Try another 502</button>
+          </div>
+          <div class="target">
+            <h2>Recovery target</h2>
+            <p>Verify five orders through the proxy. The saved settings must also work on a fresh start.</p>
+          </div>
+        </div>
+      </section>
+
+      <template id="steps-template">
+        <section id="walkthrough" aria-labelledby="step-title" hidden>
+          <div class="step-nav">
+            <span id="step-position"></span>
+            <h2 id="step-title" aria-live="polite"></h2>
+            <div class="step-controls">
+              <button id="step-back"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+              <button id="step-next"><span></span><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+            </div>
+          </div>
+          <p id="step-watch"></p>
+          <div class="step-action">
+            <button id="step-command" type="button" disabled>
+              <svg aria-hidden="true"><use href="#shell"/></svg><code></code><span></span>
+            </button>
+            <span id="step-response" role="status"></span>
+            <button id="step-explain" aria-expanded="false" aria-controls="step-clue">
+              <span></span><svg aria-hidden="true"><use href="#down"/></svg>
+            </button>
+          </div>
+          <p id="step-clue" hidden></p>
+        </section>
+      </template>
+      <section id="console" aria-labelledby="shell-title" hidden>
+        <div class="shell-bar">
+          <h2 id="shell-title"><svg aria-hidden="true"><use href="#shell"/></svg>Bash</h2>
+          <span id="shell-status" role="status">Connecting…</span>
+          <button id="interrupt" title="Interrupt the current command" aria-label="Interrupt command with Ctrl C">Ctrl C</button>
+          <button id="clear" title="Clear terminal scrollback" aria-label="Clear terminal scrollback">Clear</button>
+          <button id="expand" aria-label="Expand terminal" title="Expand terminal" aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
+          </button>
+        </div>
+        <div id="terminal" aria-label="Interactive Linux terminal" role="group"></div>
+        <div class="shell-actions">
+          <span id="insert-label">Insert</span>
+          <button id="insert-probe" aria-describedby="insert-label" title="Insert at the cursor. Press Enter to run."><code></code></button>
+          <button data-insert="guide" title="Insert guide"><code>guide</code></button>
+          <button data-insert="check" title="Insert check"><code>check</code></button>
+          <span class="shell-hints"></span>
+        </div>
+        <div class="shell-keys">
+          <button data-keycode="tab">Tab</button>
+          <button data-keycode="up">Previous</button>
+          <button data-keycode="down">Next</button>
+          <button data-keycode="enter">Enter</button>
+        </div>
+      </section>
+
+      <section id="feed" aria-labelledby="feed-title" hidden>
+        <div class="feed-heading">
+          <h2 id="feed-title" tabindex="-1">Shift timeline</h2>
+          <span>UTC</span>
+          <button id="latest" hidden>Show latest<svg aria-hidden="true"><use href="#down"/></svg></button>
+        </div>
+        <p id="empty"></p>
+        <ol id="activity" tabindex="0" aria-label="Lab activity, newest first"></ol>
+        <p class="feed-help">Read-only. Run commands in your lab terminal.</p>
+        <button class="return" data-jump="title">Back to ticket<svg aria-hidden="true"><use href="#down"/></svg></button>
+      </section>
+
+      <section class="report" aria-labelledby="result">
+        <div class="heading">
+          <h2 id="result" tabindex="-1">Recovery checks</h2>
+          <span id="verdict"></span>
+          <div id="samples" role="group" aria-label="Sample run">
+            <button data-phase="0">Initial</button>
+            <button data-phase="1">Restored</button>
+          </div>
+          <button id="reset" class="outline" hidden>Back to sample</button>
+        </div>
+        <p id="source"></p>
+        <p id="check-help" hidden>Run <code>check</code> in Bash at any time. Breakfix also checks after a reload or a change to settings or permissions.</p>
+        <table>
+          <caption class="sr">Recovery checks and observations</caption>
+          <thead><tr><th>Result</th><th>Check</th><th>Evidence</th></tr></thead>
+          <tbody id="checks"></tbody>
+        </table>
+        <button id="evidence" hidden aria-expanded="false" aria-controls="checks">
+          <span></span><svg aria-hidden="true"><use href="#down"/></svg>
+        </button>
+        <div id="record">
+          <details id="history">
+            <summary>Shift timeline <svg aria-hidden="true"><use href="#down"/></svg></summary>
+            <ol id="events-list" class="entries" tabindex="0" aria-label="Report activity"></ol>
+          </details>
+          <details>
+            <summary>Field notes <svg aria-hidden="true"><use href="#down"/></svg></summary>
+            <button type="button" class="expand" aria-controls="notes" aria-expanded="false">Expand all lines</button>
+            <pre id="notes" tabindex="0" aria-label="Notes"></pre>
+          </details>
+          <details>
+            <summary>Service logs <svg aria-hidden="true"><use href="#down"/></svg></summary>
+            <button type="button" class="expand" aria-controls="logs" aria-expanded="false">Expand all lines</button>
+            <pre id="logs" tabindex="0" aria-label="Service logs"></pre>
+          </details>
+          <details id="review">
+            <summary>Debrief <svg aria-hidden="true"><use href="#down"/></svg></summary>
+            <p></p>
+          </details>
+        </div>
+        <button class="return" data-jump="title">Back to ticket<svg aria-hidden="true"><use href="#down"/></svg></button>
+      </section>
+
+      <footer>
+        <h2>Review your own run</h2>
+        <div class="probe">
+          <code id="export"></code>
+          <button type="button" class="copy" data-copy="export" aria-label="Copy export command">
+            <svg aria-hidden="true"><use href="#copy"/></svg>
+          </button>
+        </div>
+        <p>Run on the host. Import the JSON from <code>reports/</code> or drop it here. Files stay in this tab.</p>
+        <p>Follow this shift in another terminal with <code id="follow"></code></p>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

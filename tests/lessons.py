@@ -1,0 +1,131 @@
+"""Exercise the browser's guided diagnostics in fresh labs. Optional test, requires Node."""
+import argparse
+import json
+import re
+import secrets
+import subprocess
+import sys
+
+from terminal import ROOT, require
+
+sys.path.insert(0, str(ROOT))
+from engine import Engine
+from lab.catalog import CASES
+
+READ_LESSONS = r"""
+const fs = require("node:fs"), vm = require("node:vm");
+const source = ["web/data.js", "web/lessons.js"].map(path => fs.readFileSync(path, "utf8"));
+const lessons = vm.runInNewContext(source.join("\n") + "\nJSON.stringify(window.LESSONS)",
+                                   {window: {}}, {timeout: 2000});
+process.stdout.write(lessons);
+"""
+DESK = ["python", "-Bs", "/opt/bf/desk.py"]
+# Load the learner's aliases, suppress the opening brief and omit the interactive prompt.
+BASH = ["bash", "--noprofile", "--norc", "-O", "expand_aliases", "-c"]
+INIT = "BF_PANEL_FD=3 TERM=dumb\nsource /opt/bf/bashrc || exit 2\n"
+DIAGNOSTIC = re.compile(r"(?:http|logs|files|procs|sockets|df|du|ls|cat|head|tail|wc)(?: [\w ./:'\",{}-]+)?")
+REPAIR = re.compile(r"\b(?:chmod\s+\S+|sed\s+-i|reload\s+(?:proxy|stock|space|events|delivery|uploads|prices)"
+                    r"|(?:listen|upstream|host|header_budget|pool_size|dedupe_by|max_body|cache)\s*=\s*\w+)"
+                    r"|--replace\b", re.I)
+
+# Match evidence visible in the terminal, independent of PIDs, dates and whitespace.
+# A failing HTTP probe is a successful observation only with its expected exit status.
+SIGNALS = {
+    "checkout": [(1, "HTTP 502"), (0, "HTTP 200.*proxy"), (0, "ConnectionRefusedError"),
+                 (0, r"proxy\.conf.*upstream=.*orders\.conf.*listen=")],
+    "rates": [(1, "HTTP 503"), (0, "HTTP 200.*rates"), (0, r"Permission denied.*zone\.ini"),
+              (0, r"----------.*10001.*zone\.ini")],
+    "stock": [(1, "Connection refused"), (0, "stock listening on .*:8081"),
+              (0, r"127\.0\.0\.1:8081"), (0, "listen=8081")],
+    "space": [(0, "Avail.*/work"), (0, r"\d\S*\s+/work"), (0, r"audit\.log \(deleted\)"),
+              (0, r"service\.py space space")],
+    "events": [(1, "HTTP 503.*open_fds"), (0, r"journal\.ndjson.*journal\.ndjson"),
+               (0, r'"id":\s*"(queue|tick)-'), (0, "pool_size=.*write_events=")],
+    "returns": [(1, "HTTP 502"), (1, "HTTP 502"), (0, "POST /orders upstream_status=201.*headers"),
+                (0, "header_budget=")],
+    "delivery": [(0, "attempt"), (0, "HTTP 201.*attempt"), (0, "HTTP 201.*attempt"), (0, "attempt")],
+    "uploads": [(1, "HTTP 413"), (0, r"1024\s+sample\.json"), (0, "HTTP 201"),
+                (0, "rejected body of 1024 bytes.*limit=")],
+    "queue": [(1, "HTTP 503"), (0, "spool/.*Permission denied"), (0, "Avail.*/work"),
+              (0, r"dr-x------.*spool/pending\.json")],
+    "prices": [(0, 'HTTP 200.*"cents": *400'), (0, 'HTTP 201.*"cents": *520'),
+               (0, 'HTTP 200.*"cents": *400'), (0, "catalog write.*520.*source=cache")],
+}
+
+
+def read_lessons():
+    result = subprocess.run(["node", "-e", READ_LESSONS], cwd=ROOT, capture_output=True,
+                            text=True, timeout=10, check=True)
+    lessons = json.loads(result.stdout)
+    require(lessons.keys() == CASES.keys() == SIGNALS.keys(), "Incomplete incident coverage")
+    for case, steps in lessons.items():
+        require(len(steps) == len(SIGNALS[case]) == 4, f"{case}: expected four steps")
+        require(steps[0]["command"] == CASES[case]["probe"], f"{case}: wrong first probe")
+        for index, step in enumerate(steps, 1):
+            label = f"{case} step {index}"
+            if index > 1:
+                require(DIAGNOSTIC.fullmatch(step["command"]), f"{label}: expected a single diagnostic")
+            for lang, letters in (("en", "[a-zA-Z]"), ("ru", "[а-яА-ЯёЁ]")):
+                fields = step[lang]
+                require(isinstance(fields, list) and len(fields) == 3 and
+                        all(isinstance(s, str) and s.strip() for s in fields), f"{label}: incomplete {lang}")
+                text = " ".join(fields)
+                require(re.search(letters, text), f"{label}: missing {lang} translation")
+                require(not REPAIR.search(text), f"{label}: repair leaked in {lang}")
+    return lessons
+
+
+def run_trial(engine, case, steps, seed=None):
+    session = "guided-" + secrets.token_hex(7)
+    label = case if not seed else f"{case}/{seed}"
+    signals = SIGNALS[case].copy()
+    if seed == "trial-a":
+        signals[2] = (0, "RemoteDisconnected")
+    cid = engine.start(case, session, seed=seed)
+    try:
+        baseline = engine.exec(cid, [*DESK, "baseline"])
+        require(baseline.returncode == 0, f"{label}: could not establish the incident")
+        for index, (step, (code, pattern)) in enumerate(zip(steps, signals, strict=True), 1):
+            where = f"{label} step {index}"
+            result = engine.exec(cid, [*BASH, INIT + step["command"]])
+            require(result.returncode == code, f"{where}: exit {result.returncode}, expected {code}")
+            refusal = case == "stock" and index == 1
+            require(refusal or not result.stderr.strip(), f"{where}: unexpected diagnostic error")
+            output = result.stderr if refusal else result.stdout
+            require(re.search(pattern, output, re.S), f"{where}: expected evidence missing")
+            if case == "delivery" and index in (1, 4):
+                first, second = map(json.loads, output.splitlines()[-2:])
+                require(first["id"] == second["id"] and first["attempt"] != second["attempt"],
+                        f"{where}: no duplicate shipment")
+        check = engine.exec(cid, [*DESK, "json"])
+        require(check.returncode == 1, f"{label}: expected an unresolved incident")
+        report = json.loads(check.stdout)
+        require(report["case"] == case and not report["passed"] and not report["checks"][0]["ok"],
+                f"{label}: diagnostics hid the original failure")
+        probes = sum(s["command"].startswith("http ") for s in steps)
+        require([e["kind"] for e in report["timeline"]] == ["start"] + ["probe"] * probes + ["check"],
+                f"{label}: missing probe or unexpected action in the timeline")
+    finally:
+        engine.remove(case, session, expected=cid)
+    print(f"PASS  {label} · {len(steps)} steps", flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--content-only", action="store_true", help="check the bilingual lessons without Docker")
+    args = parser.parse_args()
+    lessons = read_lessons()
+    print(f"PASS  {len(lessons)} EN/RU lessons", flush=True)
+    if args.content_only:
+        return
+    engine = Engine()
+    total = 0
+    for case, steps in lessons.items():
+        for seed in (("trial-c", "trial-a") if case == "checkout" else (None,)):
+            run_trial(engine, case, steps, seed)
+            total += len(steps)
+    print(f"PASS  {total} diagnostic steps including both checkout variants")
+
+
+if __name__ == "__main__":
+    main()

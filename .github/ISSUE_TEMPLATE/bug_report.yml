@@ -1,0 +1,27 @@
+name: Bug report
+description: Report a problem with setup, a lab or the browser interface.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Use synthetic data. Omit secrets, session URLs, exported reports and personal details.
+        Describe the symptom without giving away the diagnosis or solution.
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce this?
+      description: Include the launch command and lab name if applicable.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What did you expect, and what happened instead?
+      description: Include only the relevant error message with private details removed.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Include your OS, Python, Docker and browser versions, plus the Breakfix revision if known.

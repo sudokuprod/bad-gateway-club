@@ -1,0 +1,30 @@
+cd /work || exit 2
+HISTFILE=/dev/null
+PS1='bf $PWD $ '
+if [[ -z ${NO_COLOR+x} && $TERM != dumb ]]; then
+    PS1='\[\e[1;36m\]bf\[\e[0m\] $PWD $ '
+fi
+for tool in procs sockets files http edit; do
+    alias "$tool=python -I /opt/bf/tools.py $tool"
+done
+for action in brief guide hint review check reload logs note timeline; do
+    alias "$action=python -B -s /opt/bf/desk.py $action"
+done
+if [[ -n ${BF_PANEL_FD:-} ]]; then
+    __bf_prompt() {
+        local status=$? ack
+        # If Ctrl-C interrupted a previous wait, ignore its late acknowledgement.
+        (( ++__bf_turn ))
+        printf '%s%d\n' "${1:-p}" "$__bf_turn" >&"$BF_PANEL_FD" || return "$status"
+        while IFS= read -t 25 -r -u "$BF_PANEL_FD" ack; do
+            [[ $ack == "$__bf_turn" ]] && break
+        done
+        return "$status"
+    }
+    PROMPT_COMMAND=__bf_prompt
+    if [[ $TERM != dumb && -z ${NO_COLOR+x} && -z ${BF_BROWSER:-} ]]; then
+        bind -x '"\C-l":__bf_prompt c'
+    fi
+else
+    brief
+fi

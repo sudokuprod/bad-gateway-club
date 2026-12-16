@@ -1,0 +1,206 @@
+// Launch two real labs through the catalogue, using a fresh browser profile.
+"use strict";
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const {chromium} = require("playwright");
+const link = fs.readFileSync(0, "utf8");
+assert(/^http:\/\/127\.0\.0\.1:\d+\/#choose=[a-f0-9]{32}$/.test(link));
+const address = new URL(link);
+const desktop = {width: 1440, height: 940};
+const cyrillic = /[а-яё]/i;
+let step = "opening the catalogue";
+
+async function exercise(browser) {
+  // A Russian browser must still see English until the learner selects RU.
+  const page = await browser.newPage({viewport: desktop, locale: "ru-RU", colorScheme: "light",
+    reducedMotion: "reduce", serviceWorkers: "block"});
+  page.setDefaultTimeout(20000);
+  const errors = [];
+  let sockets = 0;
+  page.on("pageerror", () => errors.push("Page error"));
+  page.on("websocket", socket => {
+    sockets++;
+    const url = new URL(socket.url());
+    if (url.protocol !== "ws:" || url.host !== address.host || url.search ||
+        !["/choose", "/terminal"].includes(url.pathname)) errors.push("Unexpected socket");
+  });
+  await page.route("**/*", async route => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const headers = await req.allHeaders();
+    if (url.origin === address.origin && !url.search && req.method() === "GET" && !headers.referer &&
+        (!headers.authorization || ["/state", "/library"].includes(url.pathname))) return route.continue();
+    errors.push("Unexpected request");
+    return route.abort();
+  });
+  if (process.env.BREAKFIX_AXE === "1") {
+    await page.addInitScript({path: require.resolve("axe-core/axe.min.js")});
+  }
+
+  async function shot(name) {
+    step = "capturing " + name;
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    assert(await page.evaluate(() =>
+      document.documentElement.scrollWidth <= innerWidth && document.body.scrollWidth <= innerWidth));
+    assert(!/[a-f0-9]{32}/i.test(await page.locator("body").innerText()));
+    await page.screenshot({path: "out/choose-" + name + ".png", fullPage: name !== "mobile"});
+    if (process.env.BREAKFIX_AXE === "1") {
+      const issues = await page.evaluate(async () => (await axe.run()).violations.map(v =>
+        [v.id, v.nodes.map(n => n.target)]));
+      console.log("axe " + name, JSON.stringify(issues));
+      assert.deepEqual(issues, []);
+    }
+  }
+
+  const item = id => page.locator("#catalog [data-case=" + id + "]");
+  const language = lang => page.locator("#language [data-lang=" + lang + "]");
+  const input = page.locator("#terminal .xterm textarea");
+  const insert = page.locator("#step-command");
+  const catalog = page.locator("#catalog");
+  async function setLanguage(lang) {
+    step = "choosing " + lang;
+    await language(lang).click();
+    await page.waitForFunction(lang => document.documentElement.lang === lang, lang);
+    assert.equal(await language(lang).getAttribute("aria-pressed"), "true");
+  }
+
+  async function screen(text = "", ending = "bf /work $") {
+    step = "checking the rendered terminal";
+    await page.waitForFunction(([text, ending]) => {
+      const rows = document.querySelector("#terminal .xterm-rows");
+      if (!rows) return false;
+      const view = Array.from(rows.children, row => row.textContent.replace(/\s+/g, " ").trim())
+        .join("\n").trim();
+      return view.includes(text) && view.endsWith(ending);
+    }, [text, ending]);
+  }
+
+  async function enter(command = "") {
+    step = "typing in Bash";
+    await input.focus();
+    if (command) await page.keyboard.type(command);
+    await page.keyboard.press("Enter");
+  }
+
+  async function begin(id) {
+    step = "launching " + id;
+    await page.locator("#begin-lab").click();
+    await page.locator("#session").filter({hasText: id}).waitFor();
+    await catalog.waitFor({state: "hidden"});
+    await screen();
+    assert.equal(new URL(page.url()).hash, "");
+    assert.equal(await page.locator("html").getAttribute("lang"), "ru");
+    assert.match(await page.locator("#title").innerText(), cyrillic);
+  }
+
+  await page.goto(link);
+  await catalog.waitFor();
+  await item("stock").waitFor();
+  const ids = await catalog.locator("[data-case]").evaluateAll(nodes => nodes.map(n => n.dataset.case));
+  assert.equal(new Set(ids).size, 10);
+  assert.equal(await page.locator("html").getAttribute("lang"), "en");
+  assert.equal(await language("en").getAttribute("aria-pressed"), "true");
+  assert.doesNotMatch(await item("stock").innerText(), cyrillic);
+  assert.equal(await page.locator("#with-steps").getAttribute("aria-pressed"), "true");
+  await shot("en");
+  await page.locator("#on-my-own").click();
+  await setLanguage("ru");
+  await page.reload();
+  await item("stock").waitFor();
+  assert.equal(await page.locator("#on-my-own").getAttribute("aria-pressed"), "true");
+  await page.locator("#with-steps").click();
+  assert.match(await item("stock").innerText(), cyrillic);
+  await shot("ru");
+  await page.locator("#theme").click();
+  await shot("dark");
+  for (const width of [820, 390, 320]) {
+    step = "resizing to " + width;
+    await page.setViewportSize({width, height: 844});
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (width === 390) {
+      await shot("mobile");
+      await item("uploads").click();
+      await page.locator("#selected-lab").screenshot({path:"out/choose-mobile-preview.png"});
+      await page.locator("#jump-list").click();
+      assert(await item("uploads").evaluate(el => el === document.activeElement));
+    }
+  }
+  await page.setViewportSize(desktop);
+  await page.evaluate(() => {document.documentElement.style.fontSize = "125%";});
+  await shot("large");
+  await page.evaluate(() => {document.documentElement.style.fontSize = "";});
+  await page.locator("#theme").click();
+  await item("stock").focus();
+  await page.keyboard.press("Enter");
+  assert(await catalog.isVisible());
+  assert.equal(sockets, 0);
+  assert(!await input.isVisible());
+  await begin("stock");
+  const probe = "http 8080/stock";
+  assert.equal(await insert.locator("code").innerText(), probe);
+  await enter("marker=retained");
+  await screen("marker=retained");
+  await insert.click();
+  await screen("", "bf /work $ " + probe);
+  const before = sockets;
+  await setLanguage("en");
+  assert.doesNotMatch(await page.locator("#title").innerText(), cyrillic);
+  assert.equal(await insert.locator("code").innerText(), probe);
+  await screen("", "bf /work $ " + probe);
+  await enter();
+  const event = page.locator("#activity [data-kind=probe] strong").first();
+  await event.waitFor();
+  assert.doesNotMatch(await event.innerText(), cyrillic);
+  await enter("check");
+  await screen("Recovery is incomplete");
+  await page.locator("#activity [data-kind=check]").first().waitFor();
+  await setLanguage("ru");
+  assert.equal(sockets, before);
+  assert.match(await event.innerText(), cyrillic);
+  assert.match(await page.locator("#feed-title").innerText(), cyrillic);
+  assert.match(await page.locator("#verdict").innerText(), cyrillic);
+  await screen("Recovery is incomplete");
+  await enter("echo active-$marker");
+  await screen("\nactive-retained\n");
+  await shot("stock");
+  await page.locator("#step-next").click();
+  await page.reload();
+  await page.locator("#connection.pass").waitFor();
+  await screen("active-retained");
+  assert.match(await page.locator("#step-position").innerText(), /2 из 5/);
+  await page.locator("#all-labs").click();
+  await catalog.waitFor();
+  await page.keyboard.press("Escape");
+  await catalog.waitFor({state: "hidden"});
+  assert.match(await page.locator("#step-position").innerText(), /2 из 5/);
+  await page.locator("#step-back").click();
+  await enter("echo returned-$marker");
+  await screen("\nreturned-retained\n");
+  await page.locator("#all-labs").click();
+  await item("prices").click();
+  assert(await page.locator("#switch-warning").isVisible());
+  await begin("prices");
+  assert.equal(await page.locator("#connection").getAttribute("class"), "pass");
+  assert.match(await page.locator("#step-response").innerText(), /Enter/);
+  assert.match(await page.locator("#step-position").innerText(), /1 из 5/);
+  assert.equal(await insert.locator("code").innerText(), "http 8080/prices/tea");
+  await shot("prices");
+  await enter("exit 0");
+  await page.locator("#offline").waitFor();
+  assert.deepEqual(errors, []);
+  console.log("PASS ", browser.version(), "ten labs, default EN, persistent RU, keyboard, 320–1440, " +
+    "unchanged Bash and input, translated timeline, switch to another lab");
+}
+
+(async () => {
+  const browser = await chromium.launch({channel: "chrome", args: [
+    "--disable-background-networking", "--disable-component-update", "--disable-sync"]});
+  try {
+    await exercise(browser);
+  } finally { await browser.close(); }
+})().catch(err => {
+  const reason = String(err.message).replaceAll(link, "[local chooser]").replace(/[a-f0-9]{32}/gi, "[redacted]");
+  console.error(step + " failed: " + reason);
+  process.exitCode = 1;
+});

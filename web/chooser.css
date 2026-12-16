@@ -1,0 +1,120 @@
+/* The catalogue uses the same masthead and rules as the connected desk. */
+body.browsing { max-width: 84rem; padding-bottom: 2rem }
+.browsing .sheet, .browsing #connection, .browsing #session,
+.browsing #offline, .browsing .edition, .workspace .edition { display: none }
+.browsing #language { margin-left: auto }
+.browsing header { padding-block: .95rem }
+#all-labs svg { transform: rotate(180deg) }
+#all-labs { border-color: var(--line); font-weight: 600 }
+body:not(.browsing):has(#offline:not([hidden])) #all-labs { display: none }
+.catalog-head { padding: clamp(1.6rem, 4.2vh, 3.4rem) 0 clamp(1.5rem, 3.5vh, 2.8rem) }
+.catalog-head h1 { font-size: clamp(2.3rem, 4.2vw, 3.65rem) }
+#catalog-intro { margin-top: .75rem; color: var(--soft); font-size: 1.075rem; max-width: 70ch; text-wrap: pretty }
+.catalog-columns { display: grid; grid-template-columns: minmax(0, 1.19fr) minmax(0, 1fr); align-items: start; gap: clamp(2rem,4vw,4rem) }
+#choices { border-top: 2px solid var(--ink); scroll-margin-top: 1rem }
+.list-head { display: flex; justify-content: space-between; align-items: baseline; padding: 1rem .7rem .95rem 0 }
+#choices-title { font: bold 1.4rem/1.2 var(--serif); letter-spacing: -.025em }
+#level-title { font-size: .9rem; color: var(--soft) }
+#lab-rows { border-bottom: 1px solid var(--line) }
+#lab-rows button {
+  justify-content: start; width: 100%; gap: .75rem;
+  padding: .8rem .7rem; text-align: left; min-height: 3.38rem;
+  border-top: 1px solid var(--line); font-size: 1rem;
+}
+#lab-rows button:hover { background-color: var(--quiet) }
+#lab-rows button:focus-visible { position: relative; z-index: 1; outline-offset: -2px }
+#lab-rows button[aria-pressed=true] { color: var(--signal); background-color: var(--wash) }
+#lab-rows svg { width: 1.3rem; height: 1.3rem; stroke-width: 1.65 }
+#lab-rows strong { font-weight: 570; letter-spacing: -.01em; text-wrap: pretty }
+#lab-rows small { font-size: .8rem; color: var(--good); font-weight: 600; white-space: nowrap }
+#lab-rows [aria-pressed=true] small { color: inherit }
+.level { margin-left: auto; font-size: .875rem; color: var(--soft); display: flex; flex: none; align-items: center; gap: .5rem }
+[aria-pressed=true] .level { color: inherit }
+.difficulty { display: inline-flex; gap: 2px; align-items: end }
+.difficulty i { width: 4px; background: currentColor; height: 6px; border-radius: 1px }
+.difficulty i:nth-child(2) { height: 10px }
+.difficulty i:last-child { height: 14px }
+.difficulty[data-level="1"] i:nth-child(n+2), .difficulty[data-level="2"] i:last-child { opacity: .25 }
+#jump-list { display: none; color: var(--success) }
+#jump-list svg { transform: rotate(180deg) }
+#selected-lab {
+  position: sticky; top: 1rem; scroll-margin-top: 1rem;
+  color: var(--milk); background: var(--screen); border-radius: .6rem;
+  padding: clamp(1.4rem, 2.6vw, 2.5rem); min-width: 0;
+}
+#preview-title { font: bold clamp(1.95rem, 2.6vw, 2.6rem)/1.12 var(--serif); letter-spacing: -.029em }
+#preview-title em { color: var(--fault); font-style: normal }
+#selected-lab p { text-wrap: pretty; margin-top: .5rem; line-height: 1.46 }
+#preview-impact { font-size: 1.05rem }
+#selected-lab h3 { font-weight: 620; font-size: 1rem; margin: 1.45rem 0 0 }
+#selected-lab #target-title { border-top: 1px solid var(--trace-edge); padding-top: 1.4rem }
+#preview-target, #preview-action, #switch-warning { color: var(--trace-muted) }
+.first-command {
+  display: flex; align-items: baseline; gap: .65rem;
+  background: var(--trace-surface); border: 1px solid var(--trace-edge);
+  border-radius: .35rem; padding: .75rem 1rem; margin: .55rem 0 .7rem;
+}
+.first-command svg { height: 1.1rem; width: 1.1rem; fill: none; stroke: var(--success); stroke-width: 2; flex: none; align-self: center }
+.first-command code { font-size: .95rem }
+#preview-action, #switch-warning { font-size: .9375rem }
+.preview-footer { margin-top: 1.6rem }
+#selected-lab #switch-warning { margin-bottom: 1rem; color: var(--fault) }
+#begin-lab {
+  width: 100%; min-height: 3.15rem; border-radius: .35rem;
+  background: var(--success); color: var(--screen); font-weight: 650;
+  padding: .65rem 1.15rem; font-size: 1.04rem; justify-content: space-between;
+}
+#begin-lab:hover:not(:disabled) { background: var(--milk) }
+#begin-lab:disabled { background: var(--trace-muted) }
+#begin-lab[aria-busy=true] svg { display: none }
+#begin-lab[aria-busy=true]::after {
+  content: ""; height: 1rem; width: 1rem; border: 2px solid currentColor; border-radius: 50%; border-right-color: transparent;
+}
+@media (prefers-reduced-motion:no-preference) {
+  #begin-lab[aria-busy=true]::after { animation: waiting .75s linear infinite }
+  @keyframes waiting { to { transform: rotate(1turn) } }
+}
+#launch-error { color: var(--fault) }
+@media (min-width: 62.01rem) and (max-height: 51rem) {
+  .catalog-head { padding-block: 1.15rem }
+  .catalog-head h1 { font-size: 2.7rem }
+  #catalog-intro { margin-top: .35rem }
+  #selected-lab { padding: 1.45rem }
+  #selected-lab #target-title { padding-top: 1rem }
+  #selected-lab h3, .preview-footer { margin-top: 1rem }
+  #lab-rows button { padding-block: .64rem; min-height: 2.85rem }
+  .list-head { padding-block: .6rem }
+}
+@media (max-width: 73rem) {
+  #lab-rows button { flex-wrap: wrap; gap: .25rem .6rem }
+  #lab-rows strong { flex: 1; min-width: 10rem }
+  #lab-rows small { order: 2; width: 100%; padding-left: 1.9rem }
+}
+@media (max-width: 62rem) {
+  .catalog-columns { grid-template-columns: minmax(0, 1fr); gap: 1.6rem }
+  .catalog-head { padding-block: 1.6rem 1.25rem }
+  .catalog-head h1 { font-size: 2.25rem }
+  #catalog-intro { font-size: 1rem }
+  #jump-list { display: inline-flex; margin-bottom: .65rem }
+  #selected-lab { position: static }
+  #lab-rows button { min-height: 3.6rem }
+  #all-labs { margin-right: auto }
+}
+@media (max-width: 42rem) {
+  #catalog-title { font-size: 2rem }
+  #lab-rows button { display: grid; grid-template-columns: auto 1fr auto; padding: .75rem .45rem }
+  #lab-rows strong { min-width: 0 }
+  #lab-rows small { grid-area: 2 / 3; padding-left: 0; width: auto; text-align: left }
+  #lab-rows .level { grid-area: 2 / 2; margin-left: 0; font-size: .84rem }
+  #level-title { display: none }
+  #selected-lab { padding: 1.2rem }
+  #preview-title { font-size: 1.8rem }
+  #selected-lab #target-title { padding-top: 1rem }
+  #selected-lab h3, .preview-footer { margin-top: 1rem }
+  .first-command { padding: .65rem }
+  .first-command code { font-size: .86rem }
+  #all-labs { order: 1; min-height: 2.25rem }
+  #session { display: none }
+  .live header #connection { order: 2; margin-left: auto }
+  .live header #language { margin-left: auto }
+}

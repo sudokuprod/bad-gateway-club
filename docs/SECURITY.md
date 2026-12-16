@@ -1,0 +1,61 @@
+# Local trust boundary
+
+Run trusted source with a local Linux Docker daemon. Treat the daemon, Docker CLI and the account that administers them as trusted. A privileged daemon operator can replace images and labels. Use a trusted desktop browser and extensions for live sessions. Do not run hostile workloads or enter real credentials. This is a single-user practice environment.
+
+## Isolation
+
+The client pins a local Unix socket for each invocation and passes arguments directly to Docker. An interactive start asks before pulling a missing Python base from Docker Hub and shows the exact digest. Detached starts require a built lab image. Verification requires a local copy of the base.
+
+The build context contains 11 regular files from `lab/`. The Dockerfile copies ten runtime files onto the pinned base and installs no packages. The CLI starts the inspected image by ID with pulls disabled.
+
+The learner and services use UID and GID 10001. The root filesystem is read-only. Work and temporary storage are separate tmpfs mounts of 128 and 16 MiB, with nosuid, nodev and noexec. Limits are one CPU, 256 MiB of memory with the same swap ceiling, and 128 processes. All capabilities are dropped. New privileges are disabled. Networking is isolated with no published ports. No host paths, Docker socket, host namespaces or attached devices are requested.
+
+The CLI checks labels, names, immutable IDs, build identity and sandbox settings before entering a session. Removal requires the selected session's ownership and ID even if the build has changed. A stopped service can invalidate the exercise. Reset creates a new container. An interrupted launch can leave a session for inspection. Use `./breakfix status` and remove only the named attempt.
+
+## Checks and privacy
+
+Bash sends a numbered prompt signal over a local socket pair. The dashboard checks file metadata and recorded changes at the prompt. Edits and reloads can trigger automatic checks. Both automatic and manual checks send traffic, including writes, to the practice services. Use `--plain` for manual checks only.
+
+Checks observe real services and resources. They run under the same UID as the learner. They are intended for an honest training session. They cannot certify the operator, resist a malicious participant or prove that a saved configuration will survive every future deployment.
+
+Cold checks copy validated configuration files of at most 4 KiB each into a temporary directory on the container's own tmpfs. They start fresh service processes on a random loopback address in that container. The workers use a separate record store and have a hard lifetime limit. The check covers a fresh application start. It cannot establish persistence across host reboots.
+
+Each `note` accepts up to 1,024 characters. The last 60 timeline events can include note excerpts of up to 180 characters, even after you edit `notes.md`. Manual HTTP observations retain only method, port, a known route family and status. Query strings, request bodies and identifiers are omitted from these summaries. Service log tails may contain paths. The seed can be inspected and is for reproducibility only.
+
+Export runs a new check and reads the timeline, `notes.md` up to 64 KiB and the last 2 KiB of each named service log. The host creates a new mode-0600 file in reports/ and refuses a symlink directory. Do not publish reports or paste sensitive material into the shell.
+
+## Browser access
+
+| Mode | Access |
+| --- | --- |
+| Local `web/index.html` or `preview.py` | Offline demo and report viewer. The preview serves six fixed files on IPv4 loopback and has no access to Docker or the live lab. Imported reports render as text in the tab and carry no proof of authenticity. |
+| `--watch` | Read-only checks and timeline. Type in the original terminal. The server has no terminal endpoint. |
+| `--web` | An interactive Bash shell in the selected container, checks and timeline. Anyone with the live link and access to the listener can control this shell when it is available. |
+
+Both live modes require an interactive launch. Each invocation binds a host listener to `127.0.0.1` and creates a fresh 128-bit key. Keep the link private. The key travels to the browser in the URL fragment. The interactive page hides that fragment and keeps the key in the current history entry for reloads. The original link may remain in browser or system history. Use the launcher locally and never forward the port or put a reverse proxy in front of it.
+
+The listener verifies the exact Host and any Origin header, disables HTTP caching and grants no cross-origin access. `GET /state` requires the key as a bearer token. A background thread reads the verified container independently of HTTP requests. The snapshot contains the ticket ID, session name, status, timeline and latest valid check. Note text becomes “Note added”. Shell input, note files and log tails stay out of this snapshot. Reading it sends no service probes.
+
+## Choosing an incident
+
+The `--web` shortcut opens the catalogue for up to 30 minutes before the first selection. The CLI prepares the pinned image and selects the Docker endpoint and session name. A bearer-protected `GET /library` returns the last list of running and unavailable case IDs for that session. Reading the list and previewing an incident launch no containers.
+
+The local `/choose` WebSocket accepts one authenticated message with exactly two fields, the launch key and a known case ID. The CLI serializes these selections. It checks for an existing session again, validates its ownership, identity and isolation, or starts the predefined sandbox and confirms the initial failure. An attached terminal must release its connection before the launcher can switch. Each switch issues a fresh key and closes the old worker. The original container, files and timeline stay available. Stop individual containers from the host when finished. Direct `start CASE --web`, `shell CASE --web` and `--watch` have no selection channel.
+
+## Browser preferences and guided steps
+
+The browser saves your language in `breakfix_lang` (`en` or `ru`) and practice mode in `breakfix_practice` (`guided` or `solo`). Both use local storage and, on `127.0.0.1`, SameSite Strict cookies with a one-year lifetime. The cookies carry preferences across ports. Other services on that address can read them. Access keys stay out of cookies and web storage.
+
+The guide stores the current step number per incident in the tab's `sessionStorage`. It survives a reload on the same origin. The guide uses the ticket, redacted timeline and latest check. It never reads terminal input or output. **Insert** sends text to the active terminal at the cursor. Use it at an empty Bash prompt and review the line before pressing Enter. Some probes write synthetic data.
+
+## Interactive terminal
+
+The host launcher starts a fixed worker with `docker exec -i` against the verified container ID. The worker opens a Linux pseudoterminal after receiving valid dimensions. The browser sends bytes to that terminal over a local WebSocket. The browser cannot select a Docker target, change the worker command or invoke a host shell. There is no HTTP command endpoint.
+
+The `/terminal` upgrade requires an exact local Origin. The first message must authenticate with the launch key and specify the terminal size. One connection at a time can own the terminal. The bridge accepts masked, unfragmented frames up to 64 KiB and bounds queued input to 256 KiB. It accepts dimensions from 2 to 500 columns and 2 to 200 rows. The browser acknowledges rendered output so the bridge can pause reading when the display falls behind.
+
+The desk serves local copies of `@xterm/xterm` 6.0.0 and `@xterm/addon-fit` 0.11.0 from `web/vendor/`. See [sources and licenses](PROVENANCE.md). Its content security policy permits inline styles for terminal layout. Scripts must come from the same origin.
+
+The terminal keeps up to 3,000 lines of scrollback in the tab. **Typed commands, note text and service responses can appear there**, even when omitted from the timeline. The bridge retains up to 128 KiB of terminal output in memory for reconnects. Clearing the display does not erase that buffer. Exports do not include terminal scrollback.
+
+The launcher waits up to 90 seconds for the first connection. After a disconnect, it keeps the shell available for 45 seconds. Reconnecting can restore the same shell and replay recent output. Closing a tab leaves commands running during that interval. To end access promptly, type `exit` in Bash or press Ctrl-C in the host launcher. Ctrl-C inside the browser interrupts the foreground job. On shutdown the launcher closes the listener and releases its buffers. The Linux worker closes its PTY and reaps its own jobs. The lab container, services and temporary files remain available until stopped or reset.

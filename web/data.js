@@ -1,0 +1,1299 @@
+// Recorded synthetic checks. Regenerate with tests/samples.py.
+const INCIDENTS = {
+  "checkout": {
+    "title": "Checkout returns 502",
+    "impact": "Customers cannot place orders. The proxy returns 502 Bad Gateway.",
+    "goal": "Create and read back five orders through :8080. Keep both services running and the saved settings ready for a cold start.",
+    "probe": "http 8080/orders",
+    "hints": [
+      "Which hop answered the customer? Find an independent way to tell whether orders is healthy.",
+      "Compare the two logs for one request. Did the downstream application receive a connection?",
+      "Compare sockets and both .conf files. Check the destination port and the requested host. Apply one change with reload proxy."
+    ],
+    "review": "Compare a refused connection with a connection closed by the application. Which did you see? Explain why the other explanation fails and why a healthy proxy can still lose an order."
+  },
+  "rates": {
+    "title": "Shipping quotes return 503",
+    "impact": "Customers in the north region cannot see shipping prices. The rates process still responds to health probes.",
+    "goal": "Serve the north region on :8080 and accept new quotes. Keep the original process and settings. Only the owner may read the region file.",
+    "probe": "http 8080/rates",
+    "hints": [
+      "Does the health probe need the same data as a quote?",
+      "Read the failure in rates.log. Distinguish an absent file from an unreadable or malformed one.",
+      "Compare id, procs and ls -l zone.ini. Grant only what the service needs. Each request reads the file again."
+    ],
+    "review": "The health route skips the region lookup. Which log entry distinguished access failure from bad data? What risk remains if you restore reads for every local account?"
+  },
+  "stock": {
+    "title": "Stock requests cannot connect",
+    "impact": "Warehouse staff cannot reserve stock. The client sees a connection failure before any HTTP response.",
+    "goal": "Restore reservations on :8080 without changing the client. Keep one stock process and a single listening socket. Persist the working configuration.",
+    "probe": "http 8080/stock",
+    "hints": [
+      "Was the request rejected by HTTP, or did it fail before a handler could run?",
+      "Compare the client address with the actual listener and the service log. A running process is only one part of the path.",
+      "Read stock.conf. Use reload stock to apply changes. Inspect sockets again, including any previous listener."
+    ],
+    "review": "A process can be healthy at an address the client never uses. What kernel evidence shows the old address no longer accepts traffic? Why is an HTTP timeout inconclusive?"
+  },
+  "space": {
+    "title": "Storage stays full after cleanup",
+    "impact": "An export batch is on hold. Operations removed the old audit log but /work still lacks the required headroom.",
+    "goal": "Recover at least 110 MiB free on /work. Keep the space process running and each new export visible in audit.log.",
+    "probe": "df -h /work",
+    "hints": [
+      "Which two measurements would you expect to agree after a cleanup? Compare the same filesystem.",
+      "Compare du -sh /work with df -h /work. Look at files for resources that a directory listing misses.",
+      "Match the audit destination to a live descriptor. The space service reopens its log on SIGHUP. Check the next write as well as free bytes."
+    ],
+    "review": "Removing a name leaves allocated blocks while a process holds the file. Which observation linked them to this worker? Explain how free space can recover while future audit records still disappear."
+  },
+  "events": {
+    "title": "Open file count keeps climbing",
+    "impact": "The event collector reports pressure. New scans still arrive, but the readiness probe turns red as file counts rise.",
+    "goal": "Keep the original collector below 20 open descriptors between batches. Every new event must still reach journal.ndjson.",
+    "probe": "http 8080/events",
+    "hints": [
+      "What would distinguish more real work from resources retained after work has finished?",
+      "Compare files for the events process across requests. Does one destination appear many times? Inspect the journal separately.",
+      "Read events.conf. Choose a small handle pool, keep writes enabled and reload events. Send a batch before counting again."
+    ],
+    "review": "A lower descriptor count is ambiguous if the collector stopped writing. Which observation proves both bounded growth and continued delivery? How long would you monitor a production fix?"
+  },
+  "returns": {
+    "title": "Return requests get a 502",
+    "impact": "Support sees Bad Gateway when registering returns. Agents need to know whether they can retry safely.",
+    "goal": "Create and read back five return orders through :8080. Preserve the orders service contract and verify a fresh start.",
+    "probe": "http 8080/orders",
+    "hints": [
+      "Could the application have completed a request that looked unsuccessful to the caller?",
+      "Compare orders.log and proxy.log for a single POST. Which status did each service return? Check for the order before retrying.",
+      "Compare the response header size in proxy.log with header_budget in proxy.conf. Allow enough space within 1\u20134096 bytes and use reload proxy."
+    ],
+    "review": "Orders accepted the return. The response included a long list of return rules, and the proxy rejected the response headers. What evidence ruled out a connection failure? How would you prevent a duplicate return after an ambiguous error?"
+  },
+  "delivery": {
+    "title": "One order ships twice",
+    "impact": "A courier retried a parcel request after losing the reply. The warehouse printed two labels for the same order.",
+    "goal": "Ship once per order ID, even across retries with new attempt IDs. Two orders for the same SKU must both ship. Keep the saved settings ready for a cold start.",
+    "probe": "tail dispatch.ndjson",
+    "hints": [
+      "How many requests should a retry produce? How many warehouse instructions?",
+      "Compare id, attempt and sku in dispatch.ndjson. Which field stays the same on a retry but changes for a second order of the same product?",
+      "Try http POST 8080/delivery '{\"id\":\"a1\",\"attempt\":\"r1\",\"sku\":\"tea\"}'. Change attempt, then change both id and attempt. Compare dispatch.ndjson before and after a change to delivery.conf and reload delivery."
+    ],
+    "review": "The service treated each transport attempt as a new shipment. A successful response alone cannot tell you how many labels printed. Which two orders disprove grouping by SKU? What would have to survive a restart to protect earlier orders?"
+  },
+  "uploads": {
+    "title": "Valid uploads return 413",
+    "impact": "Small customs forms still arrive. The carrier rejects the attached sample even though it fits the published limit.",
+    "goal": "Accept and read back JSON bodies up to and including 1024 bytes. Reject larger bodies with 413 and store nothing for them. Preserve this boundary after a cold start.",
+    "probe": "http POST 8080/uploads \"$(cat sample.json)\"",
+    "hints": [
+      "What differs between the smallest accepted form and a rejected one?",
+      "Try http POST 8080/uploads '{\"id\":\"small\"}'. Compare wc -c sample.json with uploads.log. Count all bytes sent, including the JSON field names.",
+      "Compare max_body in uploads.conf with the carrier contract. Apply a change with reload uploads. Probe both sides of the limit."
+    ],
+    "review": "The service enforced a smaller request limit than the carrier promised. Why would raising the limit until the sample passed leave one risk untested? Compare the rejected request with the oversized response in returns."
+  },
+  "queue": {
+    "title": "New print jobs return 503",
+    "impact": "The label printer still has an earlier job. Staff cannot submit new jobs even though the queue answers health checks.",
+    "goal": "Queue new jobs on :8080 and preserve spool/pending.json. Only the owner may list, access or change the spool. Keep the original process running.",
+    "probe": "http POST 8080/queue '{\"id\":\"label-7\"}'",
+    "hints": [
+      "Which operation does a new job require that reading an existing label does not?",
+      "Compare queue.log with df -h /work. Can the process create a new entry in the same directory as the earlier job?",
+      "Compare id, ls -ld spool and ls -l spool. Check directory access for the owner and for everyone else. Retry with a fresh ID without restarting."
+    ],
+    "review": "Reading the pending job worked, but its directory denied creation of new files. Which permission belongs to the directory? Explain why changing only the job file or granting access to everyone would leave a problem."
+  },
+  "prices": {
+    "title": "Shoppers see an old price",
+    "impact": "The catalog accepted a change for tea from 400 to 450 cents. The storefront still shows 400 with HTTP 200.",
+    "goal": "Show each new price on the very next read. Keep repeated reads of unchanged prices in cache. Verify both after a cold start.",
+    "probe": "http 8080/prices/tea",
+    "hints": [
+      "Can you find a successful write and a successful read that disagree about the same product?",
+      "Read http 8080/prices/tea, send http POST 8080/prices '{\"id\":\"tea\",\"cents\":520}' and read tea again. Compare prices.log with the last reply. Where did the value come from?",
+      "Compare the cache options in prices.conf. After reload prices, read tea once before testing a new update. Watch cache_hits in http 8080/prices during two more reads."
+    ],
+    "review": "A write updated the catalog while a cached copy kept its earlier value. Why can a reload appear to fix one product? Describe the sequence of requests that exposes a stale read and the observation that rules out disabling the cache."
+  }
+};
+const SAMPLES = {
+  "checkout": [
+    {
+      "case": "checkout",
+      "checkedAt": "2026-12-16T10:53:50+00:00",
+      "checks": [
+        {
+          "name": "Customer request",
+          "ok": false,
+          "detail": "GET /orders via :8080 \u00b7 502"
+        },
+        {
+          "name": "Service path",
+          "ok": true,
+          "detail": "Direct read \u00b7 200 \u00b7 both original listeners required"
+        },
+        {
+          "name": "Saved route",
+          "ok": false,
+          "detail": "Saved settings cannot restore the required route on a fresh start"
+        },
+        {
+          "name": "Order integrity",
+          "ok": false,
+          "detail": "0/5 complete \u00b7 POST /orders returned 502"
+        }
+      ],
+      "passed": false,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-16T10:53:47+00:00",
+          "kind": "start",
+          "text": "Checkout returns 502"
+        },
+        {
+          "at": "2026-12-16T10:53:49+00:00",
+          "kind": "check",
+          "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
+        },
+        {
+          "at": "2026-12-16T10:53:50+00:00",
+          "kind": "check",
+          "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
+        },
+        {
+          "at": "2026-12-16T10:53:50+00:00",
+          "kind": "check",
+          "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
+        }
+      ]
+    },
+    {
+      "case": "checkout",
+      "checkedAt": "2026-12-16T10:53:55+00:00",
+      "checks": [
+        {
+          "name": "Customer request",
+          "ok": true,
+          "detail": "GET /orders via :8080 \u00b7 200"
+        },
+        {
+          "name": "Service path",
+          "ok": true,
+          "detail": "Direct read \u00b7 200 \u00b7 both original listeners required"
+        },
+        {
+          "name": "Saved route",
+          "ok": true,
+          "detail": "Route matches the service"
+        },
+        {
+          "name": "Order integrity",
+          "ok": true,
+          "detail": "5/5 created and read back with distinct payloads"
+        },
+        {
+          "name": "Cold start",
+          "ok": true,
+          "detail": "New order read through a fresh proxy and directly from a fresh application"
+        }
+      ],
+      "passed": true,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-16T10:53:47+00:00",
+          "kind": "start",
+          "text": "Checkout returns 502"
+        },
+        {
+          "at": "2026-12-16T10:53:49+00:00",
+          "kind": "check",
+          "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
+        },
+        {
+          "at": "2026-12-16T10:53:50+00:00",
+          "kind": "check",
+          "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
+        },
+        {
+          "at": "2026-12-16T10:53:50+00:00",
+          "kind": "check",
+          "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
+        },
+        {
+          "at": "2026-12-16T10:53:52+00:00",
+          "kind": "check",
+          "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
+        },
+        {
+          "at": "2026-12-16T10:53:53+00:00",
+          "kind": "reload",
+          "text": "proxy \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-16T10:53:53+00:00",
+          "kind": "check",
+          "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
+        },
+        {
+          "at": "2026-12-16T10:53:54+00:00",
+          "kind": "check",
+          "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
+        },
+        {
+          "at": "2026-12-16T10:53:54+00:00",
+          "kind": "reload",
+          "text": "proxy \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-16T10:53:55+00:00",
+          "kind": "restored",
+          "text": "GET /orders via :8080 \u00b7 200 \u00b7 5/5 orders verified \u00b7 Cold start passed"
+        }
+      ]
+    }
+  ],
+  "rates": [
+    {
+      "case": "rates",
+      "checkedAt": "2026-12-16T10:54:16+00:00",
+      "checks": [
+        {
+          "name": "Customer request",
+          "ok": false,
+          "detail": "GET /rates via :8080 \u00b7 503"
+        },
+        {
+          "name": "Region policy",
+          "ok": false,
+          "detail": "Original north settings, owner-only read or read/write required"
+        },
+        {
+          "name": "Service continuity",
+          "ok": true,
+          "detail": "Original process must serve requests"
+        },
+        {
+          "name": "Write and read",
+          "ok": false,
+          "detail": "0/5 complete \u00b7 POST /rates returned 503"
+        }
+      ],
+      "passed": false,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-16T10:54:16+00:00",
+          "kind": "start",
+          "text": "Shipping quotes return 503"
+        },
+        {
+          "at": "2026-12-16T10:54:16+00:00",
+          "kind": "check",
+          "text": "GET /rates via :8080 \u00b7 503 \u00b7 0/5 transactions verified"
+        }
+      ]
+    },
+    {
+      "case": "rates",
+      "checkedAt": "2026-12-16T10:54:17+00:00",
+      "checks": [
+        {
+          "name": "Customer request",
+          "ok": true,
+          "detail": "GET /rates via :8080 \u00b7 200"
+        },
+        {
+          "name": "Region policy",
+          "ok": true,
+          "detail": "Original north settings, owner-only read or read/write required"
+        },
+        {
+          "name": "Service continuity",
+          "ok": true,
+          "detail": "Original process must serve requests"
+        },
+        {
+          "name": "Write and read",
+          "ok": true,
+          "detail": "5/5 created and read back with distinct payloads"
+        }
+      ],
+      "passed": true,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-16T10:54:16+00:00",
+          "kind": "start",
+          "text": "Shipping quotes return 503"
+        },
+        {
+          "at": "2026-12-16T10:54:16+00:00",
+          "kind": "check",
+          "text": "GET /rates via :8080 \u00b7 503 \u00b7 0/5 transactions verified"
+        },
+        {
+          "at": "2026-12-16T10:54:17+00:00",
+          "kind": "check",
+          "text": "GET /rates via :8080 \u00b7 200 \u00b7 5/5 transactions verified"
+        },
+        {
+          "at": "2026-12-16T10:54:17+00:00",
+          "kind": "restored",
+          "text": "GET /rates via :8080 \u00b7 200 \u00b7 5/5 transactions verified"
+        }
+      ]
+    }
+  ],
+  "stock": [
+    {
+      "case": "stock",
+      "checkedAt": "2026-12-16T10:54:21+00:00",
+      "checks": [
+        {
+          "name": "Customer request",
+          "ok": false,
+          "detail": "GET /stock via :8080 \u00b7 ConnectionRefusedError"
+        },
+        {
+          "name": "Single listener",
+          "ok": false,
+          "detail": "1 TCP listener(s) \u00b7 client endpoint absent"
+        },
+        {
+          "name": "Saved endpoint",
+          "ok": false,
+          "detail": "Saved settings cannot restore :8080 on a fresh start"
+        },
+        {
+          "name": "Service continuity",
+          "ok": false,
+          "detail": "Original process must serve requests"
+        },
+        {
+          "name": "Write and read",
+          "ok": false,
+          "detail": "0/5 complete \u00b7 POST /stock returned ConnectionRefusedError"
+        }
+      ],
+      "passed": false,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-16T10:54:20+00:00",
+          "kind": "start",
+          "text": "Stock requests cannot connect"
+        },
+        {
+          "at": "2026-12-16T10:54:21+00:00",
+          "kind": "check",
+          "text": "GET /stock via :8080 \u00b7 ConnectionRefusedError \u00b7 0/5 transactions verified"
+        }
+      ]
+    },
+    {
+      "case": "stock",
+      "checkedAt": "2026-12-16T10:54:22+00:00",
+      "checks": [
+        {
+          "name": "Customer request",
+          "ok": true,
+          "detail": "GET /stock via :8080 \u00b7 200"
+        },
+        {
+          "name": "Single listener",
+          "ok": true,
+          "detail": "Kernel TCP listeners: [8080]"
+        },
+        {
+          "name": "Saved endpoint",
+          "ok": true,
+          "detail": "Client contract \u00b7 :8080"
+        },
+        {
+          "name": "Service continuity",
+          "ok": true,
+          "detail": "Original process must serve requests"
+        },
+        {
+          "name": "Write and read",
+          "ok": true,
+          "detail": "5/5 created and read back with distinct payloads"
+        },
+        {
+          "name": "Cold start",
+          "ok": true,
+          "detail": "A fresh stock process created and read back a new reservation"
+        }
+      ],
+      "passed": true,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-16T10:54:20+00:00",
+          "kind": "start",
+          "text": "Stock requests cannot connect"
+        },
+        {
+          "at": "2026-12-16T10:54:21+00:00",
+          "kind": "check",
+          "text": "GET /stock via :8080 \u00b7 ConnectionRefusedError \u00b7 0/5 transactions verified"
+        },
+        {
+          "at": "2026-12-16T10:54:21+00:00",
+          "kind": "check",
+          "text": "GET /stock via :8080 \u00b7 ConnectionRefusedError \u00b7 0/5 transactions verified"
+        },
+        {
+          "at": "2026-12-16T10:54:22+00:00",
+          "kind": "reload",
+          "text": "stock \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-16T10:54:22+00:00",
+          "kind": "restored",
+          "text": "GET /stock via :8080 \u00b7 200 \u00b7 5/5 transactions verified \u00b7 Cold start passed"
+        }
+      ]
+    }
+  ],
+  "space": [
+    {
+      "case": "space",
+      "checkedAt": "2026-12-16T10:54:27+00:00",
+      "checks": [
+        {
+          "name": "Export headroom",
+          "ok": false,
+          "detail": "79 MiB available \u00b7 need 110 MiB"
+        },
+        {
+          "name": "Live audit trail",
+          "ok": false,
+          "detail": "New exports need a continuous visible audit trail"
+        },
+        {
+          "name": "Service continuity",
+          "ok": true,
+          "detail": "Original export process must serve requests"
+        },
+        {
+          "name": "Write and read",
+          "ok": true,
+          "detail": "4/4 created and read back with distinct payloads"
+        }
+      ],
+      "passed": false,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-16T10:54:27+00:00",
+          "kind": "start",
+          "text": "Storage stays full after cleanup"
+        },
+        {
+          "at": "2026-12-16T10:54:27+00:00",
+          "kind": "check",
+          "text": "79 MiB available \u00b7 need 110 MiB \u00b7 4/4 transactions verified"
+        }
+      ]
+    },
+    {
+      "case": "space",
+      "checkedAt": "2026-12-16T10:54:29+00:00",
+      "checks": [
+        {
+          "name": "Export headroom",
+          "ok": true,
+          "detail": "127 MiB available \u00b7 need 110 MiB"
+        },
+        {
+          "name": "Live audit trail",
+          "ok": true,
+          "detail": "6/6 new ids in audit.log \u00b7 0 MiB unlinked"
+        },
+        {
+          "name": "Service continuity",
+          "ok": true,
+          "detail": "Original export process must serve requests"
+        },
+        {
+          "name": "Write and read",
+          "ok": true,
+          "detail": "4/4 created and read back with distinct payloads"
+        }
+      ],
+      "passed": true,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-16T10:54:27+00:00",
+          "kind": "start",
+          "text": "Storage stays full after cleanup"
+        },
+        {
+          "at": "2026-12-16T10:54:27+00:00",
+          "kind": "check",
+          "text": "79 MiB available \u00b7 need 110 MiB \u00b7 4/4 transactions verified"
+        },
+        {
+          "at": "2026-12-16T10:54:28+00:00",
+          "kind": "check",
+          "text": "79 MiB available \u00b7 need 110 MiB \u00b7 4/4 transactions verified"
+        },
+        {
+          "at": "2026-12-16T10:54:28+00:00",
+          "kind": "reload",
+          "text": "space \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-16T10:54:29+00:00",
+          "kind": "restored",
+          "text": "127 MiB available \u00b7 need 110 MiB \u00b7 4/4 transactions verified"
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "case": "events",
+      "checkedAt": "2026-12-16T10:54:32+00:00",
+      "checks": [
+        {
+          "name": "Collector pressure",
+          "ok": false,
+          "detail": "34 open descriptors \u00b7 GET /events \u00b7 503"
+        },
+        {
+          "name": "Event delivery",
+          "ok": true,
+          "detail": "30/30 new ids in journal.ndjson"
+        },
+        {
+          "name": "Descriptor trend",
+          "ok": false,
+          "detail": "After batches of ten \u00b7 [44, 54, 64]"
+        },
+        {
+          "name": "Collector continuity",
+          "ok": false,
+          "detail": "Original collector ready with bounded retention and writes enabled"
+        }
+      ],
+      "passed": false,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-16T10:54:31+00:00",
+          "kind": "start",
+          "text": "Open file count keeps climbing"
+        },
+        {
+          "at": "2026-12-16T10:54:32+00:00",
+          "kind": "check",
+          "text": "34 open descriptors \u00b7 GET /events \u00b7 503 \u00b7 30/30 events delivered"
+        }
+      ]
+    },
+    {
+      "case": "events",
+      "checkedAt": "2026-12-16T10:54:34+00:00",
+      "checks": [
+        {
+          "name": "Collector pressure",
+          "ok": true,
+          "detail": "6 open descriptors \u00b7 GET /events \u00b7 200"
+        },
+        {
+          "name": "Event delivery",
+          "ok": true,
+          "detail": "30/30 new ids in journal.ndjson"
+        },
+        {
+          "name": "Descriptor trend",
+          "ok": true,
+          "detail": "After batches of ten \u00b7 [6, 6, 6]"
+        },
+        {
+          "name": "Collector continuity",
+          "ok": true,
+          "detail": "Original collector ready with bounded retention and writes enabled"
+        }
+      ],
+      "passed": true,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-16T10:54:31+00:00",
+          "kind": "start",
+          "text": "Open file count keeps climbing"
+        },
+        {
+          "at": "2026-12-16T10:54:32+00:00",
+          "kind": "check",
+          "text": "34 open descriptors \u00b7 GET /events \u00b7 503 \u00b7 30/30 events delivered"
+        },
+        {
+          "at": "2026-12-16T10:54:33+00:00",
+          "kind": "reload",
+          "text": "events \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-16T10:54:33+00:00",
+          "kind": "check",
+          "text": "6 open descriptors \u00b7 GET /events \u00b7 200 \u00b7 Event delivery incomplete"
+        },
+        {
+          "at": "2026-12-16T10:54:34+00:00",
+          "kind": "reload",
+          "text": "events \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-16T10:54:34+00:00",
+          "kind": "restored",
+          "text": "6 open descriptors \u00b7 GET /events \u00b7 200 \u00b7 30/30 events delivered"
+        }
+      ]
+    }
+  ],
+  "returns": [
+    {
+      "case": "returns",
+      "checkedAt": "2026-12-16T10:54:39+00:00",
+      "checks": [
+        {
+          "name": "Customer request",
+          "ok": false,
+          "detail": "GET /orders via :8080 \u00b7 502"
+        },
+        {
+          "name": "Service path",
+          "ok": true,
+          "detail": "Direct read \u00b7 200 \u00b7 both original listeners required"
+        },
+        {
+          "name": "Saved route",
+          "ok": true,
+          "detail": "Route matches the service"
+        },
+        {
+          "name": "Order integrity",
+          "ok": false,
+          "detail": "0/5 complete \u00b7 POST /orders returned 502"
+        }
+      ],
+      "passed": false,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-16T10:54:38+00:00",
+          "kind": "start",
+          "text": "Return requests get a 502"
+        },
+        {
+          "at": "2026-12-16T10:54:39+00:00",
+          "kind": "check",
+          "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
+        }
+      ]
+    },
+    {
+      "case": "returns",
+      "checkedAt": "2026-12-16T10:54:41+00:00",
+      "checks": [
+        {
+          "name": "Customer request",
+          "ok": true,
+          "detail": "GET /orders via :8080 \u00b7 200"
+        },
+        {
+          "name": "Service path",
+          "ok": true,
+          "detail": "Direct read \u00b7 200 \u00b7 both original listeners required"
+        },
+        {
+          "name": "Saved route",
+          "ok": true,
+          "detail": "Route matches the service"
+        },
+        {
+          "name": "Order integrity",
+          "ok": true,
+          "detail": "5/5 created and read back with distinct payloads"
+        },
+        {
+          "name": "Cold start",
+          "ok": true,
+          "detail": "New order read through a fresh proxy and directly from a fresh application"
+        }
+      ],
+      "passed": true,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-16T10:54:38+00:00",
+          "kind": "start",
+          "text": "Return requests get a 502"
+        },
+        {
+          "at": "2026-12-16T10:54:39+00:00",
+          "kind": "check",
+          "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
+        },
+        {
+          "at": "2026-12-16T10:54:39+00:00",
+          "kind": "reload",
+          "text": "proxy \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-16T10:54:39+00:00",
+          "kind": "check",
+          "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
+        },
+        {
+          "at": "2026-12-16T10:54:40+00:00",
+          "kind": "reload",
+          "text": "proxy \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-16T10:54:40+00:00",
+          "kind": "check",
+          "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
+        },
+        {
+          "at": "2026-12-16T10:54:41+00:00",
+          "kind": "reload",
+          "text": "proxy \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-16T10:54:41+00:00",
+          "kind": "restored",
+          "text": "GET /orders via :8080 \u00b7 200 \u00b7 5/5 orders verified \u00b7 Cold start passed"
+        }
+      ]
+    }
+  ],
+  "delivery": [
+    {
+      "case": "delivery",
+      "checkedAt": "2026-12-16T10:54:48+00:00",
+      "checks": [
+        {
+          "name": "Customer delivery",
+          "ok": false,
+          "detail": "2 shipments for one order \u00b7 retry HTTP 201"
+        },
+        {
+          "name": "Independent orders",
+          "ok": false,
+          "detail": "Second order for the same SKU \u00b7 HTTP 201 \u00b7 retry 201"
+        },
+        {
+          "name": "Original receipts",
+          "ok": false,
+          "detail": "Both receipts must match their first submission"
+        },
+        {
+          "name": "Service continuity",
+          "ok": true,
+          "detail": "Original process must serve requests on :8080"
+        },
+        {
+          "name": "Saved settings",
+          "ok": true,
+          "detail": "Valid settings for :8080 required"
+        }
+      ],
+      "passed": false,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-16T10:54:47+00:00",
+          "kind": "start",
+          "text": "One order ships twice"
+        },
+        {
+          "at": "2026-12-16T10:54:48+00:00",
+          "kind": "check",
+          "text": "2 shipments for one order \u00b7 retry HTTP 201"
+        }
+      ]
+    },
+    {
+      "case": "delivery",
+      "checkedAt": "2026-12-16T10:54:50+00:00",
+      "checks": [
+        {
+          "name": "Customer delivery",
+          "ok": true,
+          "detail": "1 shipment for one order \u00b7 retry HTTP 200"
+        },
+        {
+          "name": "Independent orders",
+          "ok": true,
+          "detail": "Second order for the same SKU \u00b7 HTTP 201 \u00b7 retry 200"
+        },
+        {
+          "name": "Original receipts",
+          "ok": true,
+          "detail": "Both receipts must match their first submission"
+        },
+        {
+          "name": "Service continuity",
+          "ok": true,
+          "detail": "Original process must serve requests on :8080"
+        },
+        {
+          "name": "Saved settings",
+          "ok": true,
+          "detail": "Valid settings for :8080 required"
+        },
+        {
+          "name": "Cold start",
+          "ok": true,
+          "detail": "Fresh delivery process passed the same checks with new requests"
+        }
+      ],
+      "passed": true,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-16T10:54:47+00:00",
+          "kind": "start",
+          "text": "One order ships twice"
+        },
+        {
+          "at": "2026-12-16T10:54:48+00:00",
+          "kind": "check",
+          "text": "2 shipments for one order \u00b7 retry HTTP 201"
+        },
+        {
+          "at": "2026-12-16T10:54:48+00:00",
+          "kind": "reload",
+          "text": "delivery \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-16T10:54:49+00:00",
+          "kind": "check",
+          "text": "1 shipment for one order \u00b7 retry HTTP 200"
+        },
+        {
+          "at": "2026-12-16T10:54:49+00:00",
+          "kind": "reload",
+          "text": "delivery \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-16T10:54:50+00:00",
+          "kind": "restored",
+          "text": "1 shipment for one order \u00b7 retry HTTP 200 \u00b7 Cold start passed"
+        }
+      ]
+    }
+  ],
+  "uploads": [
+    {
+      "case": "uploads",
+      "checkedAt": "2026-12-16T10:54:55+00:00",
+      "checks": [
+        {
+          "name": "Customer upload",
+          "ok": false,
+          "detail": "1024 bytes \u00b7 HTTP 413 \u00b7 POST /uploads"
+        },
+        {
+          "name": "Smaller forms",
+          "ok": false,
+          "detail": "Read back 128 and 1023 byte forms"
+        },
+        {
+          "name": "Oversized forms",
+          "ok": true,
+          "detail": "1025 and 2048 bytes \u00b7 HTTP 413 and 413 \u00b7 neither may be stored"
+        },
+        {
+          "name": "Service continuity",
+          "ok": true,
+          "detail": "Original process must serve requests on :8080"
+        },
+        {
+          "name": "Saved settings",
+          "ok": true,
+          "detail": "Valid settings for :8080 required"
+        }
+      ],
+      "passed": false,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-16T10:54:54+00:00",
+          "kind": "start",
+          "text": "Valid uploads return 413"
+        },
+        {
+          "at": "2026-12-16T10:54:55+00:00",
+          "kind": "check",
+          "text": "1024 bytes \u00b7 HTTP 413 \u00b7 POST /uploads"
+        }
+      ]
+    },
+    {
+      "case": "uploads",
+      "checkedAt": "2026-12-16T10:54:57+00:00",
+      "checks": [
+        {
+          "name": "Customer upload",
+          "ok": true,
+          "detail": "1024 bytes \u00b7 HTTP 201 \u00b7 POST /uploads"
+        },
+        {
+          "name": "Smaller forms",
+          "ok": true,
+          "detail": "Read back 128 and 1023 byte forms"
+        },
+        {
+          "name": "Oversized forms",
+          "ok": true,
+          "detail": "1025 and 2048 bytes \u00b7 HTTP 413 and 413 \u00b7 neither may be stored"
+        },
+        {
+          "name": "Service continuity",
+          "ok": true,
+          "detail": "Original process must serve requests on :8080"
+        },
+        {
+          "name": "Saved settings",
+          "ok": true,
+          "detail": "Valid settings for :8080 required"
+        },
+        {
+          "name": "Cold start",
+          "ok": true,
+          "detail": "Fresh uploads process passed the same checks with new requests"
+        }
+      ],
+      "passed": true,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-16T10:54:54+00:00",
+          "kind": "start",
+          "text": "Valid uploads return 413"
+        },
+        {
+          "at": "2026-12-16T10:54:55+00:00",
+          "kind": "check",
+          "text": "1024 bytes \u00b7 HTTP 413 \u00b7 POST /uploads"
+        },
+        {
+          "at": "2026-12-16T10:54:55+00:00",
+          "kind": "reload",
+          "text": "uploads \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-16T10:54:56+00:00",
+          "kind": "check",
+          "text": "1024 bytes \u00b7 HTTP 201 \u00b7 POST /uploads"
+        },
+        {
+          "at": "2026-12-16T10:54:56+00:00",
+          "kind": "reload",
+          "text": "uploads \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-16T10:54:57+00:00",
+          "kind": "restored",
+          "text": "1024 bytes \u00b7 HTTP 201 \u00b7 POST /uploads \u00b7 Cold start passed"
+        }
+      ]
+    }
+  ],
+  "queue": [
+    {
+      "case": "queue",
+      "checkedAt": "2026-12-16T10:55:01+00:00",
+      "checks": [
+        {
+          "name": "Print jobs",
+          "ok": false,
+          "detail": "0/4 jobs queued \u00b7 HTTP 503 \u00b7 POST /queue"
+        },
+        {
+          "name": "Spool access",
+          "ok": false,
+          "detail": "Only the owner may list, traverse and write to the spool"
+        },
+        {
+          "name": "Earlier job",
+          "ok": true,
+          "detail": "Original private print job required"
+        },
+        {
+          "name": "Service continuity",
+          "ok": true,
+          "detail": "Original process must serve requests on :8080"
+        },
+        {
+          "name": "Saved settings",
+          "ok": true,
+          "detail": "Valid settings for :8080 required"
+        }
+      ],
+      "passed": false,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-16T10:55:00+00:00",
+          "kind": "start",
+          "text": "New print jobs return 503"
+        },
+        {
+          "at": "2026-12-16T10:55:01+00:00",
+          "kind": "check",
+          "text": "0/4 jobs queued \u00b7 HTTP 503 \u00b7 POST /queue"
+        }
+      ]
+    },
+    {
+      "case": "queue",
+      "checkedAt": "2026-12-16T10:55:02+00:00",
+      "checks": [
+        {
+          "name": "Print jobs",
+          "ok": true,
+          "detail": "4/4 jobs queued \u00b7 HTTP 201 \u00b7 POST /queue"
+        },
+        {
+          "name": "Spool access",
+          "ok": true,
+          "detail": "Only the owner may list, traverse and write to the spool"
+        },
+        {
+          "name": "Earlier job",
+          "ok": true,
+          "detail": "Original private print job required"
+        },
+        {
+          "name": "Service continuity",
+          "ok": true,
+          "detail": "Original process must serve requests on :8080"
+        },
+        {
+          "name": "Saved settings",
+          "ok": true,
+          "detail": "Valid settings for :8080 required"
+        }
+      ],
+      "passed": true,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-16T10:55:00+00:00",
+          "kind": "start",
+          "text": "New print jobs return 503"
+        },
+        {
+          "at": "2026-12-16T10:55:01+00:00",
+          "kind": "check",
+          "text": "0/4 jobs queued \u00b7 HTTP 503 \u00b7 POST /queue"
+        },
+        {
+          "at": "2026-12-16T10:55:01+00:00",
+          "kind": "check",
+          "text": "4/4 jobs queued \u00b7 HTTP 201 \u00b7 POST /queue"
+        },
+        {
+          "at": "2026-12-16T10:55:02+00:00",
+          "kind": "restored",
+          "text": "4/4 jobs queued \u00b7 HTTP 201 \u00b7 POST /queue"
+        }
+      ]
+    }
+  ],
+  "prices": [
+    {
+      "case": "prices",
+      "checkedAt": "2026-12-16T10:55:05+00:00",
+      "checks": [
+        {
+          "name": "Storefront price",
+          "ok": false,
+          "detail": "HTTP 200 \u00b7 400 cents \u00b7 expected 450 \u00b7 first read after update"
+        },
+        {
+          "name": "Repeat read",
+          "ok": true,
+          "detail": "Cache hit on the unchanged price"
+        },
+        {
+          "name": "Another product",
+          "ok": false,
+          "detail": "Fresh product must reflect its own price change"
+        },
+        {
+          "name": "Service continuity",
+          "ok": true,
+          "detail": "Original process must serve requests on :8080"
+        },
+        {
+          "name": "Saved settings",
+          "ok": true,
+          "detail": "Valid settings for :8080 required"
+        }
+      ],
+      "passed": false,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-16T10:55:04+00:00",
+          "kind": "start",
+          "text": "Shoppers see an old price"
+        },
+        {
+          "at": "2026-12-16T10:55:05+00:00",
+          "kind": "check",
+          "text": "HTTP 200 \u00b7 400 cents \u00b7 expected 450 \u00b7 first read after update"
+        }
+      ]
+    },
+    {
+      "case": "prices",
+      "checkedAt": "2026-12-16T10:55:07+00:00",
+      "checks": [
+        {
+          "name": "Storefront price",
+          "ok": true,
+          "detail": "HTTP 200 \u00b7 current price \u00b7 first read after update"
+        },
+        {
+          "name": "Repeat read",
+          "ok": true,
+          "detail": "Cache hit on the unchanged price"
+        },
+        {
+          "name": "Another product",
+          "ok": true,
+          "detail": "Fresh product must reflect its own price change"
+        },
+        {
+          "name": "Service continuity",
+          "ok": true,
+          "detail": "Original process must serve requests on :8080"
+        },
+        {
+          "name": "Saved settings",
+          "ok": true,
+          "detail": "Valid settings for :8080 required"
+        },
+        {
+          "name": "Cold start",
+          "ok": true,
+          "detail": "Fresh prices process passed the same checks with new requests"
+        }
+      ],
+      "passed": true,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-16T10:55:04+00:00",
+          "kind": "start",
+          "text": "Shoppers see an old price"
+        },
+        {
+          "at": "2026-12-16T10:55:05+00:00",
+          "kind": "check",
+          "text": "HTTP 200 \u00b7 400 cents \u00b7 expected 450 \u00b7 first read after update"
+        },
+        {
+          "at": "2026-12-16T10:55:05+00:00",
+          "kind": "reload",
+          "text": "prices \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-16T10:55:06+00:00",
+          "kind": "check",
+          "text": "HTTP 200 \u00b7 current price \u00b7 first read after update"
+        },
+        {
+          "at": "2026-12-16T10:55:06+00:00",
+          "kind": "reload",
+          "text": "prices \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-16T10:55:07+00:00",
+          "kind": "restored",
+          "text": "HTTP 200 \u00b7 current price \u00b7 first read after update \u00b7 Cold start passed"
+        }
+      ]
+    }
+  ]
+};
+const REPLAYS = [
+  {
+    "request": {
+      "command": "http 8080/orders",
+      "output": "HTTP 502 Bad Gateway\n{\"error\": \"Bad Gateway\"}"
+    },
+    "health": {
+      "command": "http 8080/health",
+      "output": "HTTP 200 OK\n{\"service\": \"proxy\"}"
+    },
+    "listeners": {
+      "command": "sockets",
+      "output": "  PID  LISTEN\n   12  127.0.0.1:9120\n   13  127.0.0.1:8080"
+    },
+    "log": {
+      "command": "tail -n 2 proxy.log",
+      "output": "10:53:48 GET /orders upstream=127.0.0.1:9210 ConnectionRefusedError [Errno 111] Connection refused\n10:53:48 \"GET /orders HTTP/1.1\" 502 -"
+    },
+    "direct": {
+      "command": "http 9120/orders",
+      "output": "HTTP 200 OK\n{\"service\": \"orders\", \"count\": 0}"
+    },
+    "config": {
+      "command": "head -n 3 proxy.conf orders.conf",
+      "output": "==> proxy.conf <==\nlisten=8080\nupstream=9210\nhost=orders.local\n\n==> orders.conf <==\nlisten=9120\nhost=orders.local"
+    },
+    "restored": {
+      "command": "http POST 8080/orders '{\"id\": \"demo-1\", \"units\": 2}'\nhttp 8080/orders/demo-1",
+      "output": "HTTP 201 Created\n{\"id\": \"demo-1\", \"units\": 2}\nHTTP 200 OK\n{\"id\": \"demo-1\", \"units\": 2}"
+    },
+    "proof": "GET /orders via :8080 \u00b7 200 \u00b7 5/5 orders verified \u00b7 Cold start passed"
+  },
+  {
+    "request": {
+      "command": "http 8080/orders",
+      "output": "HTTP 502 Bad Gateway\n{\"error\": \"Bad Gateway\"}"
+    },
+    "health": {
+      "command": "http 8080/health",
+      "output": "HTTP 200 OK\n{\"service\": \"proxy\"}"
+    },
+    "listeners": {
+      "command": "sockets",
+      "output": "  PID  LISTEN\n   14  127.0.0.1:8080\n   13  127.0.0.1:9120"
+    },
+    "log": {
+      "command": "tail -n 2 proxy.log",
+      "output": "10:54:02 GET /orders upstream=127.0.0.1:9120 RemoteDisconnected Remote end closed connection without response\n10:54:02 \"GET /orders HTTP/1.1\" 502 -"
+    },
+    "direct": {
+      "command": "http 9120/orders",
+      "output": "HTTP 200 OK\n{\"service\": \"orders\", \"count\": 0}"
+    },
+    "config": {
+      "command": "head -n 3 proxy.conf orders.conf",
+      "output": "==> proxy.conf <==\nlisten=8080\nupstream=9120\nhost=archive.local\n\n==> orders.conf <==\nlisten=9120\nhost=orders.local"
+    },
+    "restored": {
+      "command": "http POST 8080/orders '{\"id\": \"demo-1\", \"units\": 2}'\nhttp 8080/orders/demo-1",
+      "output": "HTTP 201 Created\n{\"id\": \"demo-1\", \"units\": 2}\nHTTP 200 OK\n{\"id\": \"demo-1\", \"units\": 2}"
+    },
+    "proof": "GET /orders via :8080 \u00b7 200 \u00b7 5/5 orders verified \u00b7 Cold start passed"
+  }
+];

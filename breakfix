@@ -1,0 +1,269 @@
+#!/usr/bin/env python3
+"""Breakfix host entry point."""
+import sys
+sys.dont_write_bytecode = True
+
+import argparse
+import contextlib
+import json
+import os
+import platform
+import re
+import secrets
+from pathlib import Path
+
+from engine import Engine, EngineError, BASE, validate_start
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "lab"))
+from catalog import CASES, checkout_draw
+from desk import brief, line, render
+
+DESK = ["python", "-Bs", "/opt/bf/desk.py"]
+
+
+def parse():
+    cli = argparse.ArgumentParser(prog="./breakfix", description="Investigate a live Linux incident.",
+                                  epilog="Run ./breakfix --web to choose a guided or independent lab in your browser. "
+                                         "Run ./breakfix to open checkout in this terminal.")
+    argv = sys.argv[1:]
+    shortcut = not argv or argv[0] in ("--web", "--watch")
+    if shortcut:
+        argv = ["start", "checkout", *argv]
+    sub = cli.add_subparsers(dest="action", required=True)
+    for name, description in {
+        "list": "Show incidents without Docker",
+        "doctor": "Inspect the local engine and image",
+        "build": "Build from the pinned local Python base",
+        "status": "List Breakfix sessions",
+        "start": "Open a fresh incident in Bash",
+        "shell": "Rejoin a running incident",
+        "check": "Measure recovery (0 restored, 1 open, 2 environment)",
+        "timeline": "Read the shift history without sending test traffic",
+        "logs": "Read recent service activity",
+        "export": "Save a new check, log tails and notes in reports/",
+        "reset": "Discard changes and restore the incident",
+        "stop": "Remove one session and its temporary files",
+    }.items():
+        cmd = sub.add_parser(name, help=description)
+        if name in ("list", "doctor", "status", "build"):
+            continue
+        cmd.add_argument("case", choices=CASES)
+        cmd.add_argument("--session", default="main", help="Separate name, e.g. shift-2")
+        if name in ("start", "shell"):
+            mode = cmd.add_mutually_exclusive_group()
+            mode.add_argument("--plain", action="store_true", help="Classic Bash with manual checks")
+            mode.add_argument("--web", action="store_true", help="Open Bash, timeline and checks in your browser")
+            mode.add_argument("--watch", action="store_true", help="Keep Bash here with a read-only browser view")
+            cmd.add_argument("--web-port", type=int, default=0, help="Local port for --web or --watch (default: automatic)")
+        if name in ("reset", "stop"):
+            cmd.add_argument("--yes", action="store_true", help="Confirm destruction of temporary files")
+        if name == "start":
+            cmd.add_argument("--detach", action="store_true", help="Start without opening Bash")
+            cmd.add_argument("--seed", help="Repeat a checkout draw with a chosen seed")
+        if name == "reset":
+            cmd.add_argument("--shuffle", action="store_true", help="Switch to a different checkout failure")
+        if name == "timeline":
+            cmd.add_argument("--follow", action="store_true", help="Follow new events until Ctrl-C in a terminal")
+        if name == "check":
+            cmd.add_argument("--json", action="store_true", help="Print structured evidence")
+            cmd.add_argument("--details", action="store_true", help="Read the last check without sending traffic")
+    args = cli.parse_args(argv)
+    args.shortcut = shortcut
+    return args
+
+
+def save(report):
+    folder = Path("reports")
+    folder.mkdir(mode=0o700, exist_ok=True)
+    parent = os.open(folder, os.O_DIRECTORY | os.O_NOFOLLOW)
+    name = f"{report['case']}-{report['session']}-{secrets.token_hex(5)}.json"
+    try:
+        fd = os.open(name, os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_WRONLY, 0o600, dir_fd=parent)
+        with os.fdopen(fd, "w") as stream:
+            json.dump(report, stream, indent=2)
+            stream.write("\n")
+    finally:
+        os.close(parent)
+    return folder / name
+
+
+def measured(engine, cid, args):
+    export = args.action == "export"
+    details = getattr(args, "details", False)
+    result = engine.exec(cid, DESK + ["export" if export else "latest" if details else "json"])
+    if result.returncode not in (0, 1):
+        if details:
+            raise EngineError("Previous check unavailable. Run check first.")
+        raise EngineError("Probe unavailable. Check status and logs. Export requires a regular notes.md up to 64 KiB.")
+    try:
+        report = json.loads(result.stdout)
+        rows = report["checks"]
+        if not (report["case"] == args.case and rows and report["passed"] is (result.returncode == 0)
+                and all(type(row["ok"]) is bool and isinstance(row["name"], str)
+                        and isinstance(row["detail"], str) for row in rows)
+                and all(row["ok"] for row in rows) == report["passed"]):
+            raise ValueError
+    except (ValueError, KeyError, TypeError) as err:
+        raise EngineError("Incomplete measurement. Run ./breakfix status and check the session.") from err
+    report.update(format="breakfix/v1", session=args.session)
+    if export:
+        print(f"Saved {save(report)} · includes notes and log tails. Keep it local.")
+    elif args.json:
+        print(json.dumps(report))
+    else:
+        if details:
+            line("Last check  /  " + report["checkedAt"])
+        render(rows, details=details, streak=report.get("streak", 0))
+    return result.returncode
+
+
+def reset_draw(row, shuffle):
+    draws = [s[8:] for s in row["Config"].get("Env", []) if s.startswith("BF_DRAW=")]
+    if len(draws) != 1 or not re.fullmatch("[a-z0-9-]{1,48}", draws[0]):
+        raise EngineError("Cannot reproduce this checkout. Session kept.")
+    seed = draws[0]
+    if shuffle:
+        while checkout_draw(seed) == checkout_draw(draws[0]):
+            seed = secrets.token_hex(16)
+    return seed
+
+
+def download_consent(base):
+    line(f"First run needs the official Docker Hub image {base}.")
+    return input("Download this base image for Breakfix? [y/N] ").strip().lower() in ("y", "yes")
+
+
+def interactive(engine, cid, args):
+    with contextlib.ExitStack() as stack:
+        status = None
+        if args.web or args.watch:
+            import webbrowser
+            from observer import observe
+            bridge = None
+            if args.web:
+                from deskbridge import Bridge
+                bridge = stack.enter_context(Bridge(engine.terminal(cid, args.case, args.session)))
+            url = stack.enter_context(observe(engine, cid, args.case, args.session,
+                                              port=args.web_port, bridge=bridge))
+            # Never print a live URL, even when the desktop opener fails.
+            if not webbrowser.open(url):
+                stack.close()
+                line("No desktop browser found. Continuing in Bash here.", "33")
+            elif bridge:
+                line("Bash is in your browser. Keep this window open. Ctrl-C disconnects the desk.", "36")
+                status = bridge.wait()
+            else:
+                line("Live view · read only · closes when you leave Bash", "36")
+        if status is None:
+            shell = (["bash", "--noprofile", "--rcfile", "/opt/bf/bashrc", "-i"] if args.plain else
+                     ["python", "-Bs", "/opt/bf/shift.py", "run", args.session])
+            status = engine.exec(cid, shell, tty=True, timeout=None).returncode
+    target = f"{args.case} --session {args.session}"
+    print(f"Session kept.  ./breakfix shell {target}")
+    print(f"Save notes     ./breakfix export {target}")
+    print(f"Discard files  ./breakfix stop {target}")
+    return status
+
+
+def main():
+    args = parse()
+    cmd = args.action
+    if cmd == "list":
+        line("BREAKFIX  /  On call", "1;36")
+        for key in sorted(CASES, key=lambda case: case == "returns"):
+            ticket = CASES[key]
+            if key == "returns":
+                line("Transfer case", "1")
+            line(ticket["title"], prefix=f"{key:<11}")
+        line("Start with ./breakfix start checkout", "1;36")
+        return 0
+    engine = Engine()
+    if cmd == "doctor":
+        print(f"{platform.system()} {platform.release()} · {platform.machine()} · Python {platform.python_version()}")
+        print(engine.version())
+        print("Base", BASE)
+        print("Image", engine.image())
+        return 0
+    if cmd == "build":
+        print(engine.version())
+        print("Image", engine.build())
+        return 0
+    if cmd == "status":
+        print(engine.version())
+        print(engine.sessions() or "No Breakfix sessions.")
+        return 0
+
+    case, session = args.case, args.session
+    seed = getattr(args, "seed", None)
+    if getattr(args, "shuffle", False) and case != "checkout":
+        raise EngineError("Only checkout supports --shuffle.")
+    target = f"{case} --session {session}"
+    tty = sys.stdin.isatty() and sys.stdout.isatty()
+    if cmd in ("start", "shell"):
+        browser = args.web or args.watch
+        if browser and (not tty or getattr(args, "detach", False)):
+            raise EngineError("Use --web or --watch with an interactive terminal.")
+        if args.web_port and (not browser or not 1 <= args.web_port <= 65535):
+            raise EngineError("Use --web-port with --web or --watch and a port from 1 to 65535.")
+        name = validate_start(case, session, seed)
+        if args.shortcut and args.web:
+            from chooser import launch
+            engine.prepare(download_consent, lambda msg: line(msg, "36"))
+            return launch(engine, session, seed, args.web_port)
+        if args.shortcut and tty and any(row.split()[:1] == [name] for row in engine.sessions().splitlines()):
+            cmd = "shell"
+        if cmd == "start" and tty and not args.detach:
+            engine.prepare(download_consent, lambda msg: line(msg, "36"))
+            line(f"Starting {case} · confirming the customer impact", "36")
+    if cmd in ("reset", "stop"):
+        if cmd == "reset":
+            engine.image()
+            row = engine.info(case, session)
+            original = row["Id"]
+            if case == "checkout":
+                seed = reset_draw(row, args.shuffle)
+        else:
+            original = engine.identity(case, session)
+        if not args.yes:
+            line(f"{cmd.upper()} discards all temporary files in {case}/{session}.", "33", file=sys.stderr)
+            line(f"Save first with ./breakfix export {target}", file=sys.stderr)
+            if not tty or input(f"Type {cmd} to confirm: ") != cmd:
+                line("Unchanged. For automation, pass --yes to confirm data loss.", file=sys.stderr)
+                return 2
+        engine.remove(case, session, expected=original)
+        if cmd == "stop":
+            print(f"Removed {case}/{session}.")
+            return 0
+    if cmd in ("start", "reset"):
+        cid = engine.start(case, session, seed=seed)
+        if engine.exec(cid, DESK + ["baseline"], timeout=14).returncode:
+            raise EngineError(f"Initial symptom not confirmed. Inspect ./breakfix logs {target} or stop this session.")
+        if cmd == "reset" or args.detach or not tty:
+            brief(case)
+            print(f"./breakfix shell {target}")
+            return 0
+    else:
+        cid = engine.get(case, session)
+    if cmd in ("start", "shell"):
+        return interactive(engine, cid, args)
+    if cmd in ("logs", "timeline"):
+        if cmd == "timeline" and args.follow:
+            return engine.exec(cid, DESK + ["timeline", "--follow"], tty=True, timeout=None).returncode
+        result = engine.exec(cid, DESK + [cmd])
+        if result.returncode:
+            raise EngineError("Session evidence unavailable. Check ./breakfix status.")
+        line(result.stdout)
+        return 0
+    return measured(engine, cid, args)
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (EngineError, OSError, EOFError) as exc:
+        line(f"Breakfix: {exc}", "1;33", file=sys.stderr)
+        sys.exit(2)
+    except KeyboardInterrupt:
+        line("Interrupted. Check ./breakfix status before resuming.", file=sys.stderr)
+        sys.exit(130)

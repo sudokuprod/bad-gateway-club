@@ -1,0 +1,290 @@
+"""Noninteractive end-to-end trials. This file never enters the learner image."""
+import json
+import os
+import platform
+import secrets
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from engine import Engine, BASE
+from replay import capture, capture_restored
+
+OUT = ROOT / "out"
+SESSION = "trial-" + secrets.token_hex(5)
+D = ["python", "-Bs", "/opt/bf/desk.py"]
+CHECKOUT_ALT = ("sed -i s/9210/9120/ proxy.conf && reload proxy",
+                "sed -i s/archive.local/orders.local/ proxy.conf && reload proxy")
+CASES = {
+    # The first intervention should fail. The second must recover real traffic.
+    "checkout": ("sed -i s/9210/9120/ proxy.conf", "reload proxy"),
+    "rates": ("chmod 644 zone.ini", "chmod 400 zone.ini"),
+    "stock": ("python -I /opt/bf/tools.py edit stock.conf --replace 1 listen=8080", "reload stock"),
+    "space": ("touch audit.log", "reload space"),
+    "events": ("sed -i -e s/pool_size=80/pool_size=2/ -e s/yes/no/ events.conf && reload events",
+               "sed -i s/write_events=no/write_events=yes/ events.conf && reload events"),
+    "returns": (CHECKOUT_ALT[1], "sed -i s/header_budget=512/header_budget=2048/ proxy.conf && reload proxy"),
+    "delivery": ("sed -i s/dedupe_by=attempt/dedupe_by=sku/ delivery.conf && reload delivery",
+                 "sed -i s/dedupe_by=sku/dedupe_by=id/ delivery.conf && reload delivery"),
+    "uploads": ("sed -i s/max_body=512/max_body=2048/ uploads.conf && reload uploads",
+                "sed -i s/max_body=2048/max_body=1024/ uploads.conf && reload uploads"),
+    "queue": ("chmod 777 spool", "chmod 700 spool"),
+    "prices": ("sed -i s/cache=manual/cache=off/ prices.conf && reload prices",
+               "sed -i s/cache=off/cache=invalidate/ prices.conf && reload prices"),
+}
+EXPECTED = dict(checkout="502", rates="503", stock="ConnectionRefusedError",
+                space="MiB available", events="open descriptors", returns="502",
+                delivery="2 shipment", uploads="HTTP 413", queue="HTTP 503", prices="HTTP 200 · 400 cents")
+COUNTEREXAMPLES = {
+    "delivery": "Independent orders", "uploads": "Oversized forms",
+    "queue": "Spool access", "prices": "Repeat read",
+}
+
+
+def require(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+
+def cli(*args, expected=0, env=None, cwd=ROOT):
+    p = subprocess.run([str(ROOT / "breakfix"), *args], cwd=cwd, stdin=subprocess.DEVNULL,
+                       capture_output=True, text=True, timeout=220, env=env)
+    require(p.returncode == expected, f"{args} expected {expected}, got {p.returncode}: {p.stderr} {p.stdout[:350]}")
+    return p.stdout
+
+
+def run(client, cid, *args):
+    p = client.exec(cid, list(args))
+    require(p.returncode == 0, f"Fixture failed: {p.stderr[:250]} {p.stdout[:250]}")
+    return p.stdout
+
+
+def intervene(client, cid, command):
+    run(client, cid, "bash", "-ec", 'reload() { python -Bs /opt/bf/desk.py reload "$1"; }\n' + command)
+    time.sleep(.2)
+
+
+def acceptance(client, case, evidence, *, alternate=False):
+    session = (case, "--session", SESSION)
+    codes = []
+
+    def measure(expected):
+        value = json.loads(cli("check", *session, "--json", expected=expected))
+        require(value["passed"] == (expected == 0) and value["case"] == case, "Broken check contract")
+        codes.append(expected)
+        return value
+
+    before = time.monotonic()
+    try:
+        seed = ["--seed", "trial-a" if alternate else "trial-c"] if case == "checkout" else []
+        brief = cli("start", *session, "--detach", *seed)
+        elapsed = time.monotonic() - before
+        cid = client.get(case, SESSION)
+        guide = run(client, cid, *D, "guide")
+        route = "orders" if case in ("checkout", "returns") else case
+        require(f"POST 8080/{route}" in guide, "Guide sends traffic to the wrong service")
+        if case == "checkout":
+            replay = capture(client, cid)
+            cli("check", *session, "--details", expected=2)
+            plain = cli("check", *session, expected=1)
+            require("502" in plain and "0/5" in plain and not any(
+                clue in plain for clue in ("Saved", "9120", "9210", "host", "Direct", "Service path")), plain)
+            before_logs = run(client, cid, "wc", "-l", "proxy.log")
+            details = cli("check", *session, "--details", expected=1)
+            require("Saved route" in details and before_logs == run(client, cid, "wc", "-l", "proxy.log"),
+                    "Reading details changed traffic")
+            require("Type hint" in cli("check", *session, expected=1), "Missing hint invitation")
+            if alternate:
+                require([brief, plain] == evidence["opening"], "Variant leaked to the initial display")
+            else:
+                evidence["opening"] = [brief, plain]
+        base = measure(1)
+        symptom = base["checks"][0]
+        require(not symptom["ok"] and EXPECTED[case] in symptom["detail"], str(symptom))
+        if case in ("space", "stock"):
+            clue = "unlinked" if case == "space" else "8081"
+            require(clue not in json.dumps(base["checks"]), "Premature disclosure in initial check")
+        if case == "checkout" and not alternate:
+            evidence["startSeconds"] = round(elapsed, 3)
+            evidence["firstSecondsWithBuild"] = round(elapsed + evidence["buildSeconds"], 3)
+            evidence["runtime"] = run(client, cid, "python", "-c",
+                                      "import platform;print(platform.python_version(),platform.machine(),platform.release())").strip()
+            run(client, cid, "bash", "-ec", """
+                test "$(id -u)" = 10001
+                test ! -e /var/run/docker.sock
+                test ! -e /opt/bf/tests
+                test ! -w /opt/bf
+                test "$(wc -l </proc/net/route)" = 1
+                for device in /sys/class/net/*/flags; do
+                    [[ $device == */lo/* ]] || (( ($(cat "$device") & 1) == 0 ))
+                done
+                grep -Eq '^CapEff:[[:space:]]+0+$' /proc/self/status
+                grep -Eq '^NoNewPrivs:[[:space:]]+1$' /proc/self/status
+                echo 'synthetic 502' >notes.md
+                echo 'do not export' >other.log
+            """)
+            cli("start", *session, expected=2)
+            cli("shell", *session, expected=2)
+            cli("reset", *session, expected=2)
+            cli("stop", *session, expected=2)
+            parallel = (case, "--session", SESSION + "-b")
+            try:
+                cli("start", *parallel, "--detach")
+                second = client.get(case, SESSION + "-b")
+                require(second != cid and not run(client, second, "cat", "notes.md"), "Shared state")
+                run(client, second, "bash", "-ec", "echo other >notes.md")
+                require(run(client, cid, "cat", "notes.md") == "synthetic 502\n", "Note leaked")
+            finally:
+                if f"breakfix-{case}-{parallel[-1]} " in client.sessions().replace("\t", " "):
+                    cli("stop", *parallel, "--yes")
+            location = cli("export", *session, expected=1, cwd=OUT).split()[1]
+            record = json.loads((OUT / location).read_text())
+            require(record["notes"] == "synthetic 502\n" and record["logs"] and "other.log" not in record["logs"] and not record["passed"], "Export failed")
+        false_fix, repair = CHECKOUT_ALT if alternate else CASES[case]
+        if case in COUNTEREXAMPLES:
+            if case != "queue":
+                run(client, cid, "cp", case + ".conf", "/tmp/broken.conf")
+            if case == "delivery":
+                labels = [json.loads(row) for row in run(client, cid, "head", "-2", "dispatch.ndjson").splitlines()]
+                require(labels[0]["id"] == labels[1]["id"] and labels[0]["attempt"] != labels[1]["attempt"],
+                        "No evidence of two dispatches for one order")
+            if case == "uploads":
+                require(len(run(client, cid, "cat", "sample.json").encode()) == 1024
+                        and "rejected body of 1024 bytes" in run(client, cid, "cat", "uploads.log"),
+                        "Sample and wire size disagree")
+            if case == "queue":
+                require("Permission denied" in run(client, cid, "cat", "queue.log"), "No OS failure recorded")
+            if case == "prices":
+                log = run(client, cid, "cat", "prices.log")
+                require("catalog write id='tea' cents=450" in log and "id='tea' cents=400 source=cache" in log,
+                        "No stale read after catalog update")
+        if case == "checkout" and not alternate:
+            intervene(client, cid, CHECKOUT_ALT[1])
+            cli("check", *session, expected=1)
+        if case == "returns":
+            orders = run(client, cid, "cat", "orders.log")
+            proxy = run(client, cid, "cat", "proxy.log")
+            require('"POST /orders HTTP/1.1" 201' in orders and
+                    "POST /orders upstream_status=201 rejected response headers" in proxy,
+                    "Missing evidence of a committed order and rejected response")
+            # Test the two checkout interventions separately against the third 502.
+            intervene(client, cid, CHECKOUT_ALT[0])
+            require("502" in cli("check", *session, expected=1), "Port edit masked the third failure")
+        intervene(client, cid, false_fix)
+        rejected = measure(1)
+        if case == "stock":
+            require(any(e["kind"] == "edit" and e["text"] == "Saved stock.conf"
+                        for e in rejected["timeline"]), "Missing single-line edit event")
+        if case == "returns":
+            require("502" in rejected["checks"][0]["detail"], "Host edit masked the third failure")
+        if case == "events":
+            require(not rejected["checks"][1]["ok"], "Disabled writes went unnoticed")
+        if case in COUNTEREXAMPLES:
+            require(rejected["checks"][0]["ok"] and any(
+                row["name"] == COUNTEREXAMPLES[case] and not row["ok"] for row in rejected["checks"]),
+                f"Superficial {case} recovery failed for the wrong reason")
+        intervene(client, cid, repair)
+        restored = measure(0)
+        repeated = measure(0)
+        if case in ("delivery", "uploads", "prices"):
+            require(restored["checks"][-1]["name"] == "Cold start", "Fresh service missing")
+            target = case + ".conf"
+            run(client, cid, "cp", target, "/tmp/repaired.conf")
+            run(client, cid, "cp", "/tmp/broken.conf", target)
+            cold = json.loads(cli("check", *session, "--json", expected=1))
+            require([r["name"] for r in cold["checks"] if not r["ok"]] == ["Cold start"],
+                    f"Misclassified {case} failure from stale disk settings")
+            run(client, cid, "cp", "/tmp/repaired.conf", target)
+        if case == "queue":
+            require(len(run(client, cid, "ls", "-1", "spool").splitlines()) == 13,
+                    "Expected the original job and three batches of four fresh jobs")
+        if case in ("checkout", "stock", "returns"):
+            require(restored["checks"][-1]["name"] == "Cold start", "Fresh service missing")
+            target = "stock.conf" if case == "stock" else "proxy.conf"
+            run(client, cid, "bash", "-ec", f"cp {target} /tmp/config && echo listen=8999 >> {target}")
+            stale = json.loads(cli("check", *session, "--json", expected=1))
+            require(stale["checks"][-1]["ok"] and "5/5" in stale["checks"][-1]["detail"]
+                    and not stale["checks"][2]["ok"], "Transient fix was accepted")
+            run(client, cid, "cp", "/tmp/config", target)
+            if case == "returns":
+                # The live proxy retains its generous budget. A fresh one loses the response.
+                run(client, cid, "sed", "-i", "s/header_budget=2048/header_budget=512/", target)
+                cold = json.loads(cli("check", *session, "--json", expected=1))
+                require([r["name"] for r in cold["checks"] if not r["ok"]] == ["Cold start"]
+                        and "5/5" in cold["checks"][3]["detail"], "Missing cold-only failure")
+                evidence["returnsColdStart"] = cold
+                run(client, cid, "sed", "-i", "s/header_budget=512/header_budget=bad/", target)
+                invalid = json.loads(cli("check", *session, "--json", expected=1))
+                require([r["name"] for r in invalid["checks"] if not r["ok"]] == ["Saved route"],
+                        "Malformed budget misclassified")
+                run(client, cid, "cp", "/tmp/config", target)
+            cli("check", *session)
+            timeline = " ".join(cli("timeline", *session).split())
+            require("Cold start passed" in timeline, f"Missing continuity record: {timeline}")
+        if case == "checkout":
+            replay["restored"] = capture_restored(client, cid)
+            evidence.setdefault("replays", []).append(replay)
+        if case == "stock":
+            # A silent listener accepts TCP and never sends HTTP. Only kernel state counts.
+            run(client, cid, "bash", "-ec",
+                """python -c 'import socket,time; s=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1); s.bind(("127.0.0.1",8081)); s.listen(); time.sleep(20)' >/tmp/idle.log 2>&1 </dev/null &""")
+            time.sleep(.2)
+            silent = json.loads(cli("check", *session, "--json", expected=1))
+            require(not silent["checks"][1]["ok"] and "8081" in silent["checks"][1]["detail"], "Silent listener ignored")
+            evidence["silentListenerRejected"] = True
+        cli("reset", *session, "--yes")
+        after = measure(1)
+        require(not after["checks"][0]["ok"] and EXPECTED[case] in after["checks"][0]["detail"], "Bad reset")
+        replacement = client.get(case, SESSION)
+        require(replacement != cid and not run(client, replacement, "cat", "notes.md"), "Reset kept state")
+        if case == "checkout":
+            original_config = replay["config"]["output"].split("==> proxy.conf <==\n")[1].split("\n\n")[0]
+            require(run(client, replacement, "cat", "proxy.conf").strip() == original_config, "Draw drift")
+            cli("reset", *session, "--yes", "--shuffle")
+            other = client.get(case, SESSION)
+            require(run(client, other, "cat", "proxy.conf").strip() != original_config, "Shuffle repeated")
+            require(cli("check", *session, expected=1) == plain, "Shuffle leaked the new cause")
+        key = "checkout-alt" if alternate else case
+        evidence["cases"][key] = dict(codes=codes, initial=base, rejected=rejected, restored=restored,
+                                      repeated=repeated, reset=after)
+    finally:
+        if f"breakfix-{case}-{SESSION} " in client.sessions().replace("\t", " "):
+            cli("stop", *session, "--yes")
+    require(f"breakfix-{case}-{SESSION}" not in client.sessions(), "Session still listed")
+    cli("check", *session, expected=2)
+    print(f"PASS  {key:12} {symptom['detail']} · {codes} · removed", flush=True)
+
+
+def main():
+    OUT.mkdir(exist_ok=True)
+    env = dict(os.environ, DOCKER_HOST="unix:///nonexistent/breakfix-disabled.sock")
+    env.pop("DOCKER_CONTEXT", None)
+    cli("doctor", expected=2, env=env)
+    cli("check", "checkout", expected=2, env=env)
+    cli("list", env=env)
+    engine = Engine()
+    evidence = dict(time=datetime.now(timezone.utc).isoformat(), system=platform.system(),
+                    version=platform.mac_ver()[0] or platform.release(), arch=platform.machine(),
+                    python=platform.python_version(), base=BASE, docker=engine.version(),
+                    dockerOff="unavailable socket, doctor and check 2", cases={})
+    start = time.monotonic()
+    cli("build")
+    evidence["buildSeconds"] = round(time.monotonic() - start, 3)
+    evidence["image"] = engine.image()
+    print(evidence["docker"], evidence["image"], flush=True)
+    require(SESSION not in engine.sessions(), "Session collision, retry with a new trial name")
+    for case in CASES:
+        acceptance(engine, case, evidence)
+        if case == "checkout":
+            acceptance(engine, case, evidence, alternate=True)
+    require(SESSION not in engine.sessions(), "Trial left a session behind")
+    (OUT / "verification.json").write_text(json.dumps(evidence, indent=2) + "\n")
+    print("PASS  two sessions · unconfirmed deletion refused · reset · export · cleanup")
+
+
+if __name__ == "__main__":
+    main()
