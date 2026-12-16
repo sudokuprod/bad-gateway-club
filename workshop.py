@@ -45,7 +45,7 @@ def build(doc, dest):
     if studio.ACTIVE:
         raise ValueError("Create a new pack from the original club folder.")
     names = ["bgc", "breakfix", "LICENSE", "docs/PROVENANCE.md", "engine.py", "observer.py", "progress.py",
-             "preview.py", "wsframes.py", "deskbridge.py", "chooser.py", "workshop.py", "evaluation.py",
+             "preview.py", "wsframes.py", "deskbridge.py", "chooser.py", "container_manager.py", "workshop.py", "evaluation.py",
              "web/vendor/LICENSE-addon-fit", "web/vendor/LICENSE-xterm", "web/fonts/LICENSE-onest.txt",
              "web/fonts/LICENSE-sofia-sans-extra-condensed.txt"]
     names.extend("lab/" + name for name in FILES)

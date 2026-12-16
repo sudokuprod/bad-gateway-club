@@ -1,4 +1,10 @@
 """Passive, bounded observations for the local live desk. No request or log text crosses this boundary."""
+if __package__:
+    from . import loadwave, release_view
+else:
+    import loadwave
+    import release_view
+
 import math
 import os
 from pathlib import Path
@@ -38,6 +44,11 @@ def _open(role, flags):
 
 def record(app, method, path, status, elapsed):
     """Keep only fixed route codes, never IDs, names, headers, body or query strings."""
+    if app.case == "modelgate":
+        observation = getattr(app, "model_snapshot", None)
+        if observation is not None:
+            app.model_snapshot = None
+            release_view.record(observation)
     path = path.split("?", 1)[0].split("/", 2)[1:2]
     endpoint = "orders" if app.case in ("checkout", "returns") else app.case
     family = 1 if path == ["health"] else 2 if path == [endpoint] else 0
@@ -106,10 +117,15 @@ def snapshot(case):
     for at, _, status, _, _ in recent:
         bins[-1 - ((now - at) // SECOND)][int(not status or status >= 400)] += 1
     total = len(recent)
-    return dict(at=now, workers=resources, total=total, errors=sum(row[1] for row in bins),
+    result = dict(at=now, workers=resources, total=total, errors=sum(row[1] for row in bins),
                 clipped=total == CAPACITY, bins=bins,
                 p95=sorted(row[1] for row in recent)[math.ceil(total * .95) - 1] if total else None,
-                logs=sorted(records, reverse=True)[:LOG_SIZE])
+                  logs=sorted(records, reverse=True)[:LOG_SIZE])
+    if case == "checkout":
+        result["wave"] = loadwave.snapshot()
+    elif case == "modelgate":
+        result["release"] = release_view.snapshot()
+    return result
 
 
 def public(case, sample):
@@ -143,5 +159,10 @@ def public(case, sample):
         route = ("…", "health", "orders" if case in ("checkout", "returns") else case)[family]
         clean.append(dict(at=stamp, us=elapsed, code=status, method="POST" if post else "GET",
                           path="/" + route, role=actors[i]))
-    return dict(at=at, workers=workers, total=total, errors=errors, p95=p95, bins=bins,
-                clipped=total == CAPACITY, logs=clean, primary=actors[0])
+    result = dict(at=at, workers=workers, total=total, errors=errors, p95=p95, bins=bins,
+                  clipped=total == CAPACITY, logs=clean, primary=actors[0])
+    if case == "checkout" and (wave := loadwave.public(sample.get("wave"))) is not None:
+        result["wave"] = wave
+    if case == "modelgate" and (release := release_view.public(sample.get("release"))) is not None:
+        result["release"] = release
+    return result

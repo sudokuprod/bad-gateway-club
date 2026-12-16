@@ -24,7 +24,7 @@
 }
 #incident-report.ready { color:var(--plum); background:var(--mint) }
 #incident-report:hover, #open-skills:hover { color:var(--plum); background:var(--butter) }
-#path-compact { display:none }
+.select-field:has(> #path-compact) { display:none; color:var(--on-selected) }
 #open-skills { margin-top:.4rem; border:1px solid var(--line); font-size:.875rem }
 #attempts:has(#open-skills) { max-height:34vh }
 .browsing #tracks:has(> button:nth-child(10)) > button:first-child { grid-column:span 2 }
@@ -49,8 +49,9 @@
   #incident-report { order:1 }
   .index-pane #lab-rows { max-height:26rem; overflow-y:auto; overscroll-behavior:auto }
   .index-pane #tracks { display:none }
+  .select-field:has(> #path-compact) { display:grid }
   #path-compact {
-    display:block; min-height:2.9rem; width:100%; padding:.5rem;
+    min-height:2.9rem; padding-block:.5rem;
     color:var(--on-selected); background:var(--selected);
     font:600 1rem/1.35 var(--sans); border:none; border-radius:.36rem;
   }
@@ -91,7 +92,10 @@
 .study-sheet .study-primary { color:var(--plum); background:var(--butter); border:none }
 .study-sheet button[aria-pressed=true] { color:var(--paper); background:var(--ink) }
 .study-sheet :is(button:enabled,summary):hover { color:var(--plum); background:var(--mint) }
-.study-sheet button:disabled { color:var(--soft); cursor:default; border-style:dashed }
+.study-sheet button:disabled {
+  color:var(--soft); background:var(--quiet); opacity:1;
+  border:1px dashed var(--soft); cursor:not-allowed;
+}
 .study-sheet label { display:grid; gap:.35rem; font-weight:650; font-size:.94rem }
 .study-sheet textarea {
   resize:vertical; width:100%; border:1px solid var(--soft); border-radius:.32rem;
@@ -108,16 +112,6 @@
 }
 .study-proof.confirmed strong { color:var(--mint) }
 .study-proof.pending strong { color:var(--rose) }
-.study-review:empty {display:none}
-.study-review h3 { margin:0 0 .7rem }
-.study-review[data-found=true] h3 { color:var(--good) }
-.study-review p { margin-top:.75rem }
-.study-result {
-  display:flex; flex-wrap:wrap; justify-content:space-between; gap:.4rem;
-  padding:.65rem 0; border-block-end:1px solid var(--line);
-}
-.study-steps { min-height:3.3rem; color:var(--soft) }
-.study-steps span { color:var(--cream); background:var(--blue); border-radius:.3rem; padding:.3rem .6rem }
 .study-sheet table.study-skills {
   display:table; border-collapse:collapse; width:100%; table-layout:fixed;
 }

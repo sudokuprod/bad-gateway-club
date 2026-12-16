@@ -40,6 +40,27 @@ class Reader(unittest.TestCase):
                                       snapshot=json.dumps(ERROR).encode())
         self.auth = "Authorization: Bearer " + TOKEN
 
+    def test_running_server_keeps_its_original_assets_and_exact_routes(self):
+        self.server.bridge = None
+        observer.pin_assets(self.server)
+        original = (preview.WEB / "index.html").read_bytes()
+        with patch.object(observer, "read_asset", side_effect=AssertionError("reloaded newer file")):
+            for path in ("/", "/index.html"):
+                self.assertEqual(request(self.server, path)[2], original)
+            for path in ("/chooser.js", "/review.js", "/desk.js?cache", "/x//desk.js", "/../index.html"):
+                self.assertEqual(request(self.server, path)[0], 404, path)
+
+    def test_catalogue_review_assets_are_pinned_to_the_launch(self):
+        import chooser
+        self.server.library = SimpleNamespace(view=chooser.View([], "test"))
+        observer.pin_assets(self.server)
+        with patch.object(observer, "read_asset", return_value=None):
+            for file in ("review.js", "review-desk.js", "review.css", "containers.js", "containers.css"):
+                self.assertEqual(request(self.server, "/" + file)[0], 200)
+                self.assertIn(file.encode(), request(self.server, "/")[2])
+        with patch.object(observer, "read_asset", return_value=None):
+            self.assertRaises(EngineError, observer.pin_assets, self.server)
+
     def test_exact_routes_and_static_head(self):
         for path in ("/", "/index.html", "/desk.css", "/data.js", "/desk.js"):
             code, headers, body = request(self.server, path)

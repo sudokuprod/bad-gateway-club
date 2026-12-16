@@ -114,7 +114,7 @@ button,summary {
 }
 button:disabled { cursor: progress; color: var(--soft) }
 button:active { transform: translateY(1px) }
-button svg,summary svg,td svg,#activity svg {
+button svg,summary svg,td svg,#activity svg,.select-field > svg {
   flex: none;
   width: 1.15rem;
   height: 1.15rem;
@@ -123,6 +123,36 @@ button svg,summary svg,td svg,#activity svg {
   stroke-linejoin: round;
   stroke-linecap: round;
   stroke-width: 1.8;
+}
+.select-field {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  color: var(--ink);
+}
+.select-field > select {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  padding-inline: .85rem 2.65rem;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.select-field > svg {
+  position: absolute;
+  inset-inline-end: .625rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1.375rem;
+  height: 1.375rem;
+  stroke-width: 2.3;
+  pointer-events: none;
+}
+@media (forced-colors: active) {
+  .select-field > select { appearance: auto; padding-inline-end: .85rem }
+  .select-field > svg { display: none }
 }
 :focus-visible { outline: 2px solid var(--signal); outline-offset: 3px }
 h1:focus { outline: none }

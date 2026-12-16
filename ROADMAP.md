@@ -6,26 +6,27 @@ An engineer should be able to restore an unfamiliar service and point to evidenc
 
 ## Current scope and acceptance goals
 
-There are 34 labs, 53 incident variants and ten paths. Two causes of the same ticket count as one lab. The middle column describes this build. The last column defines how to evaluate future work.
+There are 35 labs, 55 incident variants and ten paths. Two causes of the same ticket count as one lab. The middle column describes this build. The last column defines how to evaluate future work.
 
 | Track | Available locally | Next acceptance goal |
 | --- | --- | --- |
-| 01 · Dynamic causes | 19 labs support a change of cause. The latest additions cover duplicate shipments, excessive retries and API restarts. The ticket stays the same. | Give the remaining 15 labs distinct causes. Prove each can be distinguished through a specific observation. |
-| 02 · Recovery checks | A delayed shipment retry, a second database outage and a fresh retry budget catch repairs that work once. Saved configuration must also survive a fresh start. | Keep fixtures for alternative valid repairs and false fixes in every lab. Report false passes, false rejections and time to feedback independently. |
-| 03 · Live metrics | Pin a 30-second sample and compare six readings with live traffic. The desk identifies overlapping windows and incomplete data. | Add controlled phases of load and verify that machines with different speeds reach the same verdict. |
-| 04 · Service topology | Follow an observed route to filtered requests, compare two responses and return to the same node. The timeline supports paired events. | Follow an order across several processes and a restart using only a synthetic identifier. |
+| 01 · Dynamic causes | 20 labs support two causes. The same model release can hide two different admission errors. Replaying a single change in quality isolates them. | Give the remaining 15 labs distinct causes and document a discriminating observation for each. |
+| 02 · Recovery checks | Checks reject duplicate or lost requests even when traffic returns to the previous model. Both valid rollback strategies pass. The desk refreshes promptly after terminal activity. | Track false passes, false rejections and time to feedback independently across all cases. |
+| 03 · Live metrics | Pin a 30-second sample and compare six readings. In checkout, `wave` sends 12 pairs of writes and reads in three phases. Timings are descriptive. A correct order must match its original payload. | Compare runs by phase, retain a reference run locally and replay the same arrival pattern against a queue. |
+| 04 · Service topology | Inspect each order’s POST and GET responses. Move from a service on the map to its requests and back. The model rollout inspector shows which version completed each request. | Correlate the individual hops through a proxy and an order service across a process restart using a temporary synthetic key. |
 | 05 · Coaching | The coach asks about warehouse records, per-layer attempts and worker heartbeats. Guidance changes with observed results and fades along each path. | Test whether learners can choose a discriminating experiment on an unfamiliar ticket after receiving guidance. |
 | 06 · Skill map | After two other recoveries, Skill map can suggest an independent replay with another cause. It also suggests applying the lesson from `receipt` to `billing`. | Measure independent transfer after a delay and extend the recommendation to additional pairs. |
-| 07 · On-call and interview practice | Six formats. A shift carries decisions and measurements across three isolated environments. Review replays the same sequence against a reference and a changed model. Export a local report. | Carry individual orders and queue depth across stages. Give interviewers a separate view with participant-selected fields. |
+| 07 · On-call and interview practice | Six formats. A shift carries decisions and measurements across three isolated environments. Review covers 14 patches in seven domains, marks the first divergence from a reference and checks whether a shorter subsequence still fails. Export a local report. | Carry individual orders and queue depth across stages. Give interviewers a separate view with participant-selected fields. |
 | 08 · Engineering specializations | 12 additional exercises cover integrity, load, infrastructure and consistency. Linux processes and SQLite run locally. Some network and distributed behaviours are modelled. | Reach 60–80 distinct labs. Offer separate Nginx, PostgreSQL and Kubernetes packs with pinned dependencies and measured resource requirements. |
 | 09 · Lab authoring | `./bgc lab` creates, validates and builds a separate trainer for a declarative HTTP admission policy with accepted and rejected examples. | Support ordered events and persistence assertions. Reject contradictory recipes and recipes without a reproducible failure. |
-| 10 · AI engineering in DevOps | Three offline labs and a [paired evaluation gate](docs/EVALUATION.md). Compare quality, p95 and cost on identical samples in each group. | Stop a canary on cost or quality drift. Roll back without losing requests and prove that service recovered. |
+| 10 · AI engineering in DevOps | Four local labs and a [paired evaluation gate](docs/EVALUATION.md). In `modelgate` a canary must stop on a quality drop, a cost increase or incomparable samples. Every accepted request must finish once. | Connect a multi-stage rollout to measured queue depth. Test the decision against delayed feedback, a cost cap and a second deployment. |
 
 ## AI engineering path
 
 1. **Inference economics** · `./bgc start inference --web`. Keep a summary within 800 ms and 12 credits while retaining the measured signal and source. Timings and prices come from synthetic traces.
 2. **Model release evaluation** · `./bgc start evals --web`. Check per-language quality and coverage after deduplication. Eligible candidates must still pass.
-3. **On-call assistance** · `./bgc start copilot --web`. Compare proposed actions with observed facts and the current runbook. Changes require human approval. The exercise never executes the advice.
+3. **Canary rollback** · `./bgc start modelgate --web`. Open **Rollout**. Compare the same eight samples across versions and account for already accepted requests. Use [separate phases](docs/FIELD-GUIDE.md#inspect-a-model-canary) for a handoff.
+4. **On-call assistance** · `./bgc start copilot --web`. Compare proposed actions with observed facts and the current runbook. Changes require human approval. The exercise never executes the advice.
 
 Run `./bgc evaluate examples/regressed.jsonl --baseline examples/baseline.jsonl --require en --require ru --json` to find the regression hidden behind an unchanged overall score. Correctness labels are supplied by the evaluator. Inputs omit prompts, responses and credentials. Four samples demonstrate the decision mechanics. Choose representative sample sizes and thresholds separately for production.
 
@@ -33,7 +34,7 @@ Run `./bgc evaluate examples/regressed.jsonl --baseline examples/baseline.jsonl 
 
 **Next** · Expand recovery fixtures and pilot transfer from shipments to billing. Give one group a repeat of a familiar fault and another a change of cause behind a similar symptom. Offer both groups the same unseen exercise under identical conditions.
 
-**Then** · Link service state across a shift and use a paired model comparison to decide whether to pause a canary. Report customer impact, output quality, cost and the rollback decision separately.
+**Then** · Link individual requests across a shift. Carry the remaining queue from one stage to the next and ask the next engineer to reconcile it against acknowledgements and completions.
 
 **Expansion** · Grow authoring and specialized packs after repeatability checks on macOS and Linux. Keep extra images optional for the base install.
 

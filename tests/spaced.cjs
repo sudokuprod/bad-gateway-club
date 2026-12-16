@@ -26,7 +26,14 @@ async function practice(browser) {
     await page.keyboard.press("Enter");
   }
   async function shell(id) {
-    await el("#session").filter({hasText:id}).waitFor();
+    const session = el("#session:visible").filter({hasText:id});
+    const error = el("#launch-error:visible");
+    await session.or(error).first().waitFor();
+    if (await error.isVisible()) {
+      const reason = await error.getAttribute("data-reason");
+      const known = ["busy","baseline","unavailable","stale","locked","build","catalogue","docker","launch","snapshot","terminal"];
+      throw new Error("Cannot switch to " + id + " · " + (known.includes(reason) ? reason : "unknown"));
+    }
     await el("#connection.pass").waitFor();
     await page.waitForFunction(() => document.querySelector("#terminal .xterm-rows")?.textContent.includes("/work"));
   }
@@ -64,7 +71,9 @@ async function practice(browser) {
     stock:"sed -i s/listen=8081/listen=8080/ stock.conf && reload stock"
   };
   for (const [id,fix] of Object.entries(fixes)) {
-    await click("#lab-rows [data-case="+id+"]");
+    const row = el("#lab-rows [data-case="+id+"]");
+    await row.click();
+    assert.equal(await row.getAttribute("aria-pressed"), "true");
     await click("#begin-lab");
     await shell(id);
     await cmd(fix);

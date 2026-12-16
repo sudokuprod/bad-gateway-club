@@ -64,9 +64,35 @@ class Prepare(unittest.TestCase):
                 patch.object(engine.Engine, "exec", return_value=Mock(returncode=0)) as run:
             with contextlib.redirect_stderr(io.StringIO()), patch("builtins.print"):
                 self.assertEqual(cli["main"](), 0)
-            get.assert_called_once_with("checkout", "main")
+            get.assert_called_once_with("checkout", "main", resume=True)
             start.assert_not_called()
             self.assertIn("/opt/bf/shift.py", run.call_args.args[1])
+
+    def test_control_commands_pin_the_selected_id(self):
+        cli = runpy.run_path(str(ROOT / "bgc"))
+        for verb, method in (("rename", "rename_legacy"), ("pause", "pause"), ("unpause", "unpause")):
+            with patch.object(sys, "argv", ["bgc", verb, "checkout", "--session", "night"]), \
+                    patch.object(engine, "_endpoint"), patch("builtins.print"), \
+                    patch.object(engine.Engine, "identity", return_value="a" * 64) as identity, \
+                    patch.object(engine.Engine, method) as mutate:
+                self.assertEqual(cli["main"](), 0)
+                identity.assert_called_once_with("checkout", "night")
+                mutate.assert_called_once_with("checkout", "night", expected="a" * 64)
+
+    def test_all_sessions_only_for_browser_catalogue_and_only_by_request(self):
+        cli = runpy.run_path(str(ROOT / "bgc"))
+        for flags in ([], ["--all-sessions"]):
+            with patch.object(sys, "argv", ["bgc", "--web", *flags]), patch.object(engine, "_endpoint"), \
+                    patch.object(sys.stdin, "isatty", return_value=True), patch.object(sys.stdout, "isatty", return_value=True), \
+                    patch.object(engine.Engine, "prepare"), patch("chooser.launch", return_value=0) as launch:
+                self.assertEqual(cli["main"](), 0)
+                self.assertEqual(launch.call_args.kwargs, {"all_sessions": bool(flags)})
+        with patch.object(sys, "argv", ["bgc", "--web", "--all"]), contextlib.redirect_stderr(io.StringIO()):
+            self.assertRaises(SystemExit, cli["parse"])
+        for args in (["--watch"], ["--web", "--detach"], ["start", "checkout", "--web"],
+                     ["shell", "checkout", "--web"], ["stop", "checkout"], ["status"]):
+            with patch.object(sys, "argv", ["bgc", *args, "--all-sessions"]), contextlib.redirect_stderr(io.StringIO()):
+                self.assertRaises(SystemExit, cli["parse"])
 
 
 class LearningTools(unittest.TestCase):

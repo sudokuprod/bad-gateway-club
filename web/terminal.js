@@ -159,12 +159,17 @@ window.createTerminal = function createTerminal(token, disconnect) {
   function stop() {
     if (panel.classList.contains("wide")) expand(false);
     enabled(false);
-    if (ws) {
-      const current = ws;
-      ws = null;
-      current.close();
-    }
     label(status, "Disconnected");
+    const current = ws;
+    ws = null;
+    if (!current || current.readyState === WebSocket.CLOSED) return;
+    // The bridge releases its PTY owner as it replies to this socket's close.
+    // A broken connection must not block switching indefinitely.
+    return new Promise(resolve => {
+      const timeout = setTimeout(resolve, 1000);
+      current.onclose = () => { clearTimeout(timeout); resolve(); };
+      current.close();
+    });
   }
   function connect() {
     if (ws) return;

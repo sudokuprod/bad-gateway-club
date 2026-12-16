@@ -64,6 +64,7 @@ class Bridge:
         self.attempt = None
         self.owner = threading.Lock()
         self.finished = threading.Event()
+        self.output = threading.Event()  # A coalesced wake-up, never a command or payload.
         self.deadline = time.monotonic() + 90
         self.history = bytearray()
         self.pending = bytearray()
@@ -152,6 +153,8 @@ class Bridge:
                     self.finished.set()
                     conn.sendall(frame(1, b"exit") + frame(8, b""))
                     return
+                if not self.output.is_set():
+                    self.output.set()
                 self.history.extend(chunk)
                 if len(self.history) > REPLAY:
                     del self.history[:-REPLAY]

@@ -146,7 +146,7 @@ async function run(browser) {
   const cases = await page.evaluate(() => Object.keys(INCIDENTS).filter(id => id !== "checkout"));
   assert.deepEqual(cases.sort(), [
     "alerts","backlog","billing","canary","clients","copilot","coupon","cutover","delivery","deploy","drain",
-    "evals","events","inference","latency","ledger","papers","prices","probes","profile","queue","rates",
+    "evals","events","inference","latency","ledger","modelgate","papers","prices","probes","profile","queue","rates",
     "receipt","report","retries","returns","rollback","rollout","space","stock","storage","uploads","writers"
   ]);
   for (const caseId of cases) {
@@ -231,7 +231,7 @@ async function run(browser) {
     assert.equal((await page.request.post(source)).status(),501);
   }
   assert.deepEqual(errors,[]);
-  console.log("PASS 34 cases, replay branches, recovery, hints, keyboard, imports, 320–1366, large text, file access");
+  console.log("PASS 35 cases, replay branches, recovery, hints, keyboard, imports, 320–1366, large text, file access");
   await page.close();
 }
 

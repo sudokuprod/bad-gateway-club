@@ -46,6 +46,24 @@ body:not(.browsing):has(#offline:not([hidden])) #all-labs { display: none }
 .catalog-head, .list-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem }
 .catalog-head { padding: .48rem .6rem .3rem }
 #catalog-title { font: 925 clamp(2rem, 2.85vw, 3.2rem)/.97 var(--display); text-transform: uppercase; letter-spacing: -.01em }
+.catalog-tools {
+  display:flex;align-items:center;justify-content:space-between;gap:.45rem;
+  padding:0 .55rem .32rem;border-bottom:1px solid var(--line);flex-wrap:wrap;
+}
+.catalog-tools #open-history {max-width:none;text-align:left}
+#open-containers {
+  min-height:2.35rem;gap:.38rem;color:var(--ink);background:var(--row);font-size:.875rem;
+  font-weight:700;line-height:1.26;padding:.42rem .65rem;border-radius:.32rem;
+}
+#open-containers[data-full=true] {color:var(--signal);background:var(--wash)}
+#open-containers:enabled:hover {background:var(--mint);color:var(--plum)}
+#open-containers:disabled {background:var(--quiet);color:var(--soft)}
+#open-containers svg {width:1.05rem}
+@media (max-width:38rem) {
+  .catalog-tools {padding-inline:.25rem;gap:.25rem}
+  .catalog-tools button {flex:auto;min-height:44px}
+  .catalog-tools #open-containers {padding-inline:.35rem}
+}
 #open-history { gap: .35rem; font-size: .82rem; font-weight: 650; color: var(--tag); flex-shrink: 0; text-align: left; min-height: 2.25rem }
 #open-history:hover, #open-history[aria-expanded=true] { color: var(--ink); text-decoration: underline; text-underline-offset: .22em }
 #tracks { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .22rem }

@@ -86,7 +86,14 @@ async function exercise(browser) {
   async function begin(id) {
     step = "launching " + id;
     await page.locator("#begin-lab").click();
-    await page.locator("#session").filter({hasText: id}).waitFor();
+    const session = page.locator("#session:visible").filter({hasText:id});
+    const error = page.locator("#launch-error:visible");
+    await session.or(error).first().waitFor();
+    if (await error.isVisible()) {
+      const reason = await error.getAttribute("data-reason");
+      const known = ["busy","baseline","unavailable","stale","locked","build","catalogue","docker","launch","snapshot","terminal"];
+      throw new Error("Cannot switch to " + id + " · " + (known.includes(reason) ? reason : "unknown"));
+    }
     await catalog.waitFor({state: "hidden"});
     await screen();
     assert.equal(new URL(page.url()).hash, "");
@@ -98,8 +105,8 @@ async function exercise(browser) {
   await catalog.waitFor();
   await item("stock").waitFor();
   const ids = await catalog.locator("[data-case]").evaluateAll(nodes => nodes.map(n => n.dataset.case));
-  assert.equal(new Set(ids).size, 35);
-  assert.equal(await catalog.locator("[data-case]:visible").count(), 34);
+  assert.equal(new Set(ids).size, 36);
+  assert.equal(await catalog.locator("[data-case]:visible").count(), 35);
   assert(await page.evaluate(() => performance.getEntriesByType("resource").every(r => !r.name.includes("xterm"))));
   await page.locator('[data-track="first"]').click();
   assert.equal(await catalog.locator("[data-case]:visible").count(), 3);
@@ -149,7 +156,7 @@ async function exercise(browser) {
                                 ["surge", ["drain", "backlog", "canary"]],
                                 ["edgeops", ["clients", "cutover", "storage"]],
                                 ["consistency", ["profile", "report", "rollback"]],
-                                ["ai", ["inference", "evals", "copilot"]]]) {
+                                ["ai", ["inference", "evals", "modelgate", "copilot"]]]) {
     await page.locator('[data-track="' + track + '"]').click();
     assert.deepEqual(await catalog.locator("[data-case]:visible").evaluateAll(
       nodes => nodes.map(n => n.dataset.case)), names);
@@ -157,8 +164,8 @@ async function exercise(browser) {
       await item(name).click();
       assert.match(await page.locator("#preview-target").textContent(), cyrillic);
       assert.equal(await page.locator("#preview-command").textContent(),
-        name === names[2] ? "" : await page.evaluate(id => INCIDENTS[id].probe, name));
-      if (name === names[2]) {
+        name === names.at(-1) ? "" : await page.evaluate(id => INCIDENTS[id].probe, name));
+      if (name === names.at(-1)) {
         assert.equal(await page.locator("#on-my-own").getAttribute("aria-pressed"), "true");
         await page.locator("#with-steps").click();
       }
@@ -290,7 +297,7 @@ async function exercise(browser) {
   assert.match(await page.locator("#reopen").textContent(), /^\.\/bgc --web --session choose-/);
   assert.match(await page.locator("#connection").innerText(), /закрыта/);
   assert.deepEqual(errors, []);
-  console.log("PASS ", browser.version(), "34 labs, default EN, persistent RU, keyboard, 320–1440, " +
+  console.log("PASS ", browser.version(), "35 labs, default EN, persistent RU, keyboard, 320–1440, " +
     "unchanged Bash and input, translated timeline, switch to another lab");
 }
 

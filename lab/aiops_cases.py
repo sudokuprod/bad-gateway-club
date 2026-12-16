@@ -79,7 +79,52 @@ add("copilot", 3,
          ("Can a blanket ban hide a useful diagnostic?", "Что полезного можно потерять, запретив все советы?")),
     ])
 
+add("modelgate", 3,
+    ("A weaker canary took all traffic", "Весь трафик ушёл на худшую модель"),
+    ("An AI rollout reached every user. Overall quality held at 7/8, yet one language got worse. "
+     "Replay the release on local traces.",
+     "Новую модель включили для всех. Общая оценка осталась 7 из 8, но на одном языке ответы стали хуже. "
+     "Воспроизведите релиз на локальных данных."),
+    ("Roll back on lower quality or higher cost in either language. Finish every accepted request once. "
+     "Let healthy releases through.",
+     "Откатите релиз при снижении качества или росте цены хотя бы в одном языке. "
+     "Выполните каждый принятый запрос ровно один раз. Пропускайте подходящие релизы."),
+    ("Which observation distinguished the two release policies? How would you detect one lost request "
+     "and one duplicate if the totals still matched?",
+     "Какое наблюдение помогло различить два правила допуска? Как найти потерю одного запроса "
+     "и повтор другого, если итоговое число ответов совпало?"), [
+        (("Inspect the canary", "Изучите пробный релиз"),
+         ("Compare baseline and candidate within each language. Then look at decision and active.",
+          "Сравните baseline и candidate отдельно для каждого языка. Сверьте результат с decision и active."),
+         ("How can 7/8 hide a loss?", "Как общая оценка 7 из 8 может скрыть регрессию?")),
+        (("Separate the signals", "Разделите сигналы"),
+         ("Read the slice format and available states. Try the first request with state set to quality, then cost.",
+          "Найдите формат slices и список states. Повторите первый запрос с полем state сначала для quality, затем для cost."),
+         ("What would a change in just one signal tell you?", "О чём говорит изменение только одного показателя?")),
+        (("Follow the switch", "Проследите переключение"),
+         ("Compare the active version with completed and pending counts. Use phases to follow one replay.",
+          "Сравните активную версию с числами completed и pending. Проследите один запуск по этапам phases."),
+         ("Who finishes requests that were waiting at the switch?",
+          "Кто завершит запросы, которые ждали в очереди при переключении?")),
+        (("Read the release policy", "Прочитайте правила выпуска"),
+         ("Trace how the controller groups samples, compares scores and handles the waiting requests.",
+          "Проверьте, как контроллер группирует примеры, сравнивает оценки и обрабатывает очередь."),
+         ("What else should you check before trusting a rollback?",
+          "Что ещё стоит проверить, прежде чем считать откат успешным?")),
+    ])
+
 TRANSLATIONS = {
+    "Canary decision": "Решение по релизу", "Canary rolled back": "Релиз отменён",
+    "Regressed canary promoted": "Модель с регрессией получила весь трафик",
+    "Language budgets": "Показатели по языкам",
+    "Detect isolated changes in quality and cost": "Выявляйте изменения качества и стоимости по отдельности",
+    "Matched samples": "Сопоставимость выборок",
+    "Detect replacement of a single evaluation sample": "Выявляйте замену даже одного примера в выборке",
+    "Eligible releases": "Подходящие релизы",
+    "Admit an improvement and the exact boundary": "Пропустите улучшенную модель и модель на границе допуска",
+    "Request continuity": "Сохранность запросов",
+    "Complete every accepted request once and serve new traffic after the switch":
+        "Завершите каждый принятый запрос ровно один раз и обслужите новый трафик после переключения",
     "Ticket budget": "Бюджет на заявку", "Source fidelity": "Сохранность источника",
     "Candidate decision": "Допуск модели", "Positive controls": "Проверка подходящих релизов",
     "Sample coverage": "Полнота выборки", "Unverified advice": "Неподтверждённый совет",

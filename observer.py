@@ -5,6 +5,7 @@ import json
 import secrets
 import sys
 import threading
+import time
 
 from engine import EngineError
 from lab import history, pulse
@@ -12,12 +13,22 @@ from preview import ASSETS, WEB, LocalServer, read_asset
 from progress import Attempt, Journal
 
 HOST = "127.0.0.1"
-LIBRARY_ASSETS = {"chooser.js": "text/javascript", "chooser.css": "text/css"}
+LIBRARY_ASSETS = {
+    "chooser.js": "text/javascript", "chooser.css": "text/css",
+    "containers.js": "text/javascript", "containers.css": "text/css",
+    "review.js": "text/javascript", "review-desk.js": "text/javascript", "review.css": "text/css",
+}
 LIBRARY_HEAD = b"""<link rel="stylesheet" href="chooser.css">
+  <link rel="stylesheet" href="review.css">
+  <script defer src="review.js"></script>
+  <script defer src="review-desk.js"></script>
+  <link rel="stylesheet" href="containers.css">
+  <script defer src="containers.js"></script>
   <script defer src="chooser.js"></script>
   """
 DESK_ASSETS = {
     "pulse.js": "text/javascript", "pulse.css": "text/css",
+    "experiments.js": "text/javascript", "experiments.css": "text/css",
     "modes.js": "text/javascript", "modes.css": "text/css",
     "lessons.js": "text/javascript", "walkthrough.js": "text/javascript", "walkthrough.css": "text/css",
     "terminal.js": "text/javascript", "terminal.css": "text/css",
@@ -36,6 +47,8 @@ TERMINAL_HEAD = GUIDE_HEAD + b"""<link rel="stylesheet" href="vendor/xterm.css">
   <script defer src="vendor/addon-fit.js"></script>
   <script defer src="terminal.js"></script>
   <link rel="stylesheet" href="pulse.css">
+  <link rel="stylesheet" href="experiments.css">
+  <script defer src="experiments.js"></script>
   <script defer src="pulse.js"></script>
   """
 PUBLIC_EVENTS = {"start", "probe", "edit", "reload", "check", "restored", "hint", "note", "review"}
@@ -79,16 +92,66 @@ def _unavailable(case, session):
     return dict(case=case, session=session, status="error", latest=None, timeline=[])
 
 
+class _Updates:
+    # Each live desk owns a separate version counter. HTTP readers can only
+    # wait on the cache; neither a read nor a reconnect triggers Docker.
+    def __init__(self):
+        self.published = threading.Condition()
+        self.revision = 0
+
+    def publish(self, view, body):
+        with self.published:
+            view.snapshot = body
+            self.revision += 1
+            self.published.notify_all()
+
+    def read(self, view, after):
+        with self.published:
+            if after == str(self.revision):
+                self.published.wait_for(lambda: after != str(self.revision), timeout=1.2)
+            return view.snapshot, str(self.revision)
+
+
 def _poll(server, engine, cid, case, session):
     # Publish one immutable response at a time, independently of HTTP traffic.
+    bridge = server.bridge
+    if bridge is not None:
+        server.updates = _Updates()
     while not server.stopped.is_set():
+        if bridge is not None:
+            bridge.output.clear()
         state = _snapshot(engine, cid, case, session)
-        if server.bridge is None:
+        if bridge is None:
             state.pop("pulse", None)
-        elif server.bridge.attempt is not None:
-            state = server.bridge.attempt.update(state)
-        server.snapshot = json.dumps(state).encode()
-        server.stopped.wait(.75)
+            server.snapshot = json.dumps(state).encode()
+            server.stopped.wait(.75)
+            continue
+        if bridge.attempt is not None:
+            state = bridge.attempt.update(state)
+        server.updates.publish(server, json.dumps(state).encode())
+        # Collapse bursts of echoed keys or output, including activity while
+        # reading Docker. Keep at least 250 ms between reads and the same idle rate.
+        published = time.monotonic()
+        if not server.stopped.is_set() and bridge.output.wait(.75):
+            server.stopped.wait(max(.06, .25 - (time.monotonic() - published)))
+
+
+def pin_assets(server):
+    """Serve the launcher's version on reload, even after an in-place update."""
+    allowed = ASSETS
+    if getattr(server, "library", None) is not None:
+        allowed = ASSETS | DESK_ASSETS | LIBRARY_ASSETS
+    elif server.bridge is not None:
+        allowed = ASSETS | DESK_ASSETS
+    pinned = {}
+    for name in allowed:
+        path = "/" + name
+        asset = read_asset(WEB, path, allowed)
+        if not asset:
+            raise EngineError("Missing or invalid web assets. Reopen a complete copy of Bad Gateway Club.")
+        pinned[path] = asset
+    pinned["/"] = pinned["/index.html"]
+    server.assets = pinned
 
 
 class _Reader(BaseHTTPRequestHandler):
@@ -102,8 +165,10 @@ class _Reader(BaseHTTPRequestHandler):
         # Never echo request data in error pages.
         self._reply(code, "text/plain", b"")
 
-    def _reply(self, code, content_type, body):
+    def _reply(self, code, content_type, body, revision=None):
         self.send_response(code)
+        if revision is not None:
+            self.send_header("X-BGC-Revision", revision)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         policy = CSP
@@ -153,17 +218,28 @@ class _Reader(BaseHTTPRequestHandler):
                 return self._reply(200, "application/json", view.listing)
             if library is not None and bridge is None:
                 return self.send_error(404)
-            body = view.snapshot
+            updates = getattr(view, "updates", None) if bridge is not None else None
+            if updates is None:
+                body, revision = view.snapshot, None
+            else:
+                body, revision = updates.read(view, self.headers.get("X-BGC-Revision"))
+                if view.stopped.is_set():
+                    return self.send_error(503)
             if bridge is not None and isinstance(bridge.attempt, Attempt):
                 # A lesson can advance just before reload, between two Docker polls.
                 state = json.loads(body)
                 state["practice"] = bridge.attempt.public()
                 body = json.dumps(state).encode()
-            return self._reply(200, "application/json", body)
+            # A tab can leave the desk while waiting for the next snapshot.
+            try:
+                return self._reply(200, "application/json", body, revision)
+            except ConnectionError:
+                return
         assets = ASSETS if bridge is None else ASSETS | DESK_ASSETS
         if library is not None:
             assets = ASSETS | DESK_ASSETS | LIBRARY_ASSETS
-        asset = read_asset(WEB, self.path, assets)
+        cache = getattr(self.server, "assets", None)
+        asset = cache.get(self.path) if cache is not None else read_asset(WEB, self.path, assets)
         if asset is None:
             return self.send_error(404)
         name, content_type, content = asset
@@ -186,6 +262,7 @@ def observe(engine, cid, case, session, *, port=0, bridge=None):
     with LocalServer((HOST, port), _Reader) as server:
         server.library = None
         server.bridge = bridge
+        pin_assets(server)
         if bridge is not None:
             bridge.attempt = Attempt(Journal(session), case, cid)
         server.authorization = ("Bearer " + token).encode()
@@ -200,6 +277,8 @@ def observe(engine, cid, case, session, *, port=0, bridge=None):
             yield f"http://{HOST}:{server.server_port}/#{mode}={token}"
         finally:
             server.stopped.set()
+            if bridge is not None:
+                bridge.output.set()  # Wake the sampler even if Bash is quiet.
             server.shutdown()
             http.join()
             if poll.ident is not None:

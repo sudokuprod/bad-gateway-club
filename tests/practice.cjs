@@ -34,6 +34,11 @@ async function geometry(page) {
     assert(fit.bottom < .5 && fit.right < .5 && fit.cursor < .5 && fit.rows >= 10);
     if (width === 1024 && size === 125) await page.screenshot({path:"out/practice-tablet.png",fullPage:true});
     await page.keyboard.press("Control+u");
+    // Wait for the real shell to clear the line before resizing the PTY again.
+    await page.waitForFunction(() => {
+      const row = document.querySelector(".xterm-rows>div:last-child").textContent;
+      return row.includes("/work") && !row.includes("echo OK");
+    });
   }
 }
 

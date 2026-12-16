@@ -14,7 +14,7 @@ async function investigate(browser) {
     reducedMotion: "reduce", serviceWorkers: "block"});
   page.setDefaultTimeout(16000);
   const errors = [];
-  let loads = 0;
+  let loads = 0, versioned = 0;
   page.on("pageerror", () => errors.push("Page error"));
   page.on("load", () => loads++);
   page.on("websocket", socket => {
@@ -24,6 +24,10 @@ async function investigate(browser) {
     const req = route.request();
     const url = new URL(req.url());
     const headers = await req.allHeaders();
+    if (headers["x-bgc-revision"] != null) {
+      versioned++;
+      if (url.pathname !== "/state" || !/^[0-9]+$/.test(headers["x-bgc-revision"])) errors.push("Invalid state cursor");
+    }
     if (url.origin === address.origin && !url.search && req.method() === "GET" && !headers.referer &&
         (url.pathname === "/state" || !headers.authorization)) return route.continue();
     errors.push("Unexpected request");
@@ -193,6 +197,7 @@ async function investigate(browser) {
   await screen("resumed-retained");
   await waitText("#verdict", "All passed");
   assert.equal(loads, 2);
+  assert(versioned > 1, "The interactive desk did not subscribe to snapshot updates");
   await page.setViewportSize({width: 1280, height: 720});
   await page.evaluate(() => {document.documentElement.style.fontSize = "125%";});
   await shot("large");

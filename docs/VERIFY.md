@@ -2,6 +2,8 @@
 
 Python 3.11+ and a local Docker Engine with Linux containers are required for the full suite. Fetch the exact [multi-architecture Python base](FIELD-GUIDE.md#automation) once. The registry pull needs a network. The build requires the base in the local image store and uses `--pull=false --network=none`. Some builder configurations can still contact a registry for metadata. No runtime network beyond loopback is needed.
 
+Run `node tests/review.cjs` for the seven deterministic review models and all 14 patches. The Chrome suite `node tests/modes.cjs` also checks disabled-button contrast, review progress, retry after failed catalogue reads and preserving the selected mode across a launch failure.
+
 ## Local
 
 ```sh
@@ -12,7 +14,7 @@ make verify
 `make check` runs unit tests and the offline incident list without Docker. It needs Bash and a working Unix PTY. The background-job cleanup test runs only on Linux. `make verify` runs seven groups with the Python standard library, Docker and no desktop browser.
 
 1. Run `make check`.
-2. Build the image and exercise 53 variants across 34 incidents with `tests/verify.py`. Checkout, Delivery, Probes, Retries and the 15 cases from Receipt through Copilot each run twice with different seeds. The other 15 cases run once each.
+2. Build the image and exercise 55 variants across 35 incidents with `tests/verify.py`. The 20 incidents with two possible causes each run twice with different seeds. The other 15 cases run once each. The checkout trial also records `checkoutWave` before and after a reset, with all 12 confirmed orders followed by 12 failures.
 3. Exercise alternate routes, boundary sizes, changed settings, early review and journal rotation with `tests/regressions.py`.
 4. Drive five real Bash sessions with `tests/terminal.py`. Two manual sessions cover pasted input, timeline updates, edits and reloads at 42 and 88 columns. Three automatic sessions cover checkout at 118 columns and after resize, queue permissions at 42 columns and Ctrl-C during an events check at 88 columns.
 5. Run `tests/attached.py` against `--watch`. Verify read-only access, note redaction, absence of idle service traffic, recovery and shutdown.
@@ -25,9 +27,9 @@ Each variant in `out/verification.json` must record **1, 1, 0, 0, 1** for the in
 
 A result is current only while its inputs match the ones measured. For small regular inputs (up to 128 KiB), the desk also checks content so an equal-length rewrite within a single filesystem tick invalidates a pass. Tests simulate identical timestamps during and after a measurement. Append-only activity from the checks themselves must not trigger more checks.
 
-The two checkout variants must give identical briefs and plain first checks. Tests cross the repairs, exercise reset and shuffle, and verify that cached diagnostics send no traffic. For the other 18 two-cause labs, a regular reset must preserve the initial configuration. A shuffled reset must change the configuration and reproduce the visible symptom. Checkout, returns, rates and stock reread earlier records with three concurrent clients after the live batch. All cases except rates, space, events and queue require fresh requests after a cold start from saved settings. The returns trial includes five successful live orders and a deliberately failed cold check.
+The two checkout variants must give identical briefs and plain first checks. Tests cross the repairs, exercise reset and shuffle, and verify that cached diagnostics send no traffic. For the other 19 two-cause labs, a regular reset must preserve the initial configuration. A shuffled reset must change the configuration and reproduce the visible symptom. Checkout, returns, rates and stock reread earlier records with three concurrent clients after the live batch. All cases except rates, space, events and queue require fresh requests after a cold start from saved settings. The returns trial includes five successful live orders and a deliberately failed cold check.
 
-The matrix requires named counterexamples in 28 cases, including all 15 additional labs. The first customer-facing measurement must recover while a named second measurement still fails. For all of these except queue, after recovery replace the saved configuration with the initial one while the running process retains the fix. Only the cold check should fail. Dedicated unit tests also cover altered logs, coordinated snapshot changes, invalid job payloads, stale responses and false reports of upstream work.
+The matrix requires named counterexamples in 29 cases, including all 16 additional labs. The first customer-facing measurement must recover while a named second measurement still fails. For all of these except queue, after recovery replace the saved configuration with the initial one while the running process retains the fix. Only the cold check should fail. Dedicated unit tests also cover altered logs, coordinated snapshot changes, invalid job payloads, stale responses and false reports of upstream work.
 
 The test interventions stay under tests/. The image contains no repair fixtures. To refresh the static reader after a trusted full synthetic run, use `python3 -B tests/samples.py`. The generator uses the synthetic matrix, including validated probe output and two matching lines from each synthetic proxy log. It excludes user reports, notes and free-form logs.
 
@@ -51,9 +53,9 @@ python3 -B tests/lessons.py --content-only
 python3 -B tests/lessons.py
 ```
 
-The first command checks all 34 English and Russian lessons without Docker. It checks the opening probe against each ticket, validates the other commands and scans the text for known repair instructions.
+The first command checks all 35 English and Russian lessons without Docker. It checks the opening probe against each ticket, validates the other commands and scans the text for known repair instructions.
 
-The second repeats those checks and needs the local lab image built by `make verify` or `./bgc build`. It runs four Bash diagnostics in each of 53 fresh containers, including both draws for the 19 two-cause labs. Each of the 212 commands must produce the expected exit status and evidence. Each run checks the timeline, confirms that the original incident remains open and removes its container.
+The second repeats those checks and needs the local lab image built by `make verify` or `./bgc build`. It runs four Bash diagnostics in each of 55 fresh containers, including both draws for the 20 two-cause labs. Each of the 220 commands must produce the expected exit status and evidence. Each run checks the timeline, confirms that the original incident remains open and removes its container.
 
 ## Optional Chrome checks
 
@@ -77,6 +79,10 @@ node tests/modes.cjs
 ```
 
 The first checks live measurements, a pinned comparison, window overlap, session changes, growth of the map after a probe, filters, comparisons, language changes, redaction and disconnection. The second completes a three-case shift in Bash and checks its handoff, report, review and skill summary. The third completes three labs in Chrome, checks when the replay becomes available and confirms that the first repair fails in a separate attempt with a different cause. The last uses synthetic browser state without Docker to test all six formats, guidance, delayed practice, transfer and progress. To capture these screens, set `BGC_PULSE_OUTPUT` and `BGC_MODES_OUT` to existing output directories.
+
+Run `python3 -B tests/desk.py --experiments` to exercise the checkout and model rollout panels in real Chrome sessions. The script verifies command insertion, per-order results, an interrupted rollout with a queued burst, a duplicate after a partial repair and a clean rollback. It checks column alignment, narrow screens and the offline state.
+
+Run `python3 -B tests/containers.py --port N` on an unused loopback port to exercise the catalogue manager in Chrome with real Docker containers. The test checks a retained file after manual pause and switching, refuses a fifth lab, cancels and confirms deletion, retries the selected case, then verifies automatic pause on exit. Set `BGC_MODES_OUT` to an existing output directory to capture the synthetic states.
 
 With axe-core installed, set `BREAKFIX_AXE=1` for the desk and catalogue checks to scan for accessibility issues. The separate `node tests/browser.cjs` check requires axe-core and exercises the offline demo, report imports and simulated live states. Its optional argument `http://127.0.0.1:PORT/` points to a static `preview.py` server. Never pass a private live URL on the command line. Bad Gateway Club serves its pinned browser assets locally. Learners need none of these test tools.
 

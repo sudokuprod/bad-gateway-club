@@ -1,0 +1,111 @@
+/* Keep the inspector in the existing IDE rail. The chart doubles as the order picker. */
+.workspace .pulse-tabs:has(.experiment-tab:not([hidden])) {
+  display: grid;
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  container-type: inline-size;
+}
+.workspace .pulse-tabs:has(.experiment-tab:not([hidden])) button {
+  padding-inline: .08rem;
+  font-size: clamp(.77rem,3.8cqi,.92rem);
+}
+.workspace .pulse-tabs:has(.experiment-tab:not([hidden])):lang(ru) {
+  grid-template-columns: .9fr 1.15fr .9fr .8fr 1.25fr;
+}
+.workspace .experiment-tab[aria-pressed=false] { background:var(--butter); color:var(--plum) }
+.workspace .experiment-tab[aria-pressed=false]:hover { background:var(--mint) }
+.exp-body, .exp-tools, .exp-flow, .exp-inspector {
+  display:grid; gap:.55rem; min-width:0;
+}
+.exp-body { gap:.7rem; font-variant-numeric:tabular-nums }
+.exp-display {
+  background:var(--blue); color:var(--cream);
+  padding:.9rem 1rem; border-radius:.45rem;
+  container-type:inline-size;
+}
+.exp-head { display:flex; flex-wrap:wrap; gap:.35rem; align-items:center; justify-content:space-between }
+.exp-pair { display:grid; gap:.22rem; min-width:0; overflow-wrap:anywhere }
+.exp-pair:last-child { text-align:right }
+.exp-pair span { font-size:.86rem; font-weight:580 }
+.exp-pair strong, .exp-arrow {
+  font:900 clamp(1.7rem,11cqi,2.6rem)/.98 var(--display);
+  text-transform:uppercase; letter-spacing:-.02em;
+}
+.exp-pair:first-child strong { color:var(--butter) }
+.exp-chart { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); margin:.75rem -.15rem .35rem; gap:.04rem }
+.exp-bar {
+  position:relative; display:grid; place-items:center; align-items:end;
+  grid-template-rows:3.85rem 1.35rem;
+  color:var(--cream); min-width:0; padding:.12rem; border-radius:.22rem;
+}
+.exp-bar svg { width:100%; height:100%; fill:var(--rose); overflow:visible }
+.exp-bar[data-result=good] svg { fill:var(--mint) }
+.exp-bar:disabled::before {
+  content:""; width:60%; height:3.75rem;
+  border:1px dashed var(--cream); border-radius:.18rem; opacity:.5;
+}
+.exp-bar span { font:700 1rem/1.2 var(--mono) }
+.exp-bar[aria-pressed=true],.exp-bar:not(:disabled):hover { background:var(--screen); color:var(--butter) }
+.exp-bar[aria-pressed=true] { box-shadow:inset 0 -.19rem var(--butter) }
+.exp-bar:focus-visible { outline:2px solid var(--butter); outline-offset:0 }
+.exp-axis { display:flex; justify-content:space-between; gap:.3rem; flex-wrap:wrap; font-size:.8rem; font-weight:620 }
+.exp-inspector,.exp-flow { padding:.76rem; border-radius:.4rem; background:var(--quiet) }
+.exp-head, .exp-line { font-size:.91rem }
+.exp-line { display:grid; grid-template-columns:1fr 1fr 1.3fr; gap:.2rem; align-items:baseline }
+.exp-line span:first-child,.exp-line b,.exp-line span:last-child,.exp-inspector .exp-head b {
+  font:600 .85rem/1.2 var(--mono);
+}
+.exp-line span:last-child { text-align:right }
+.exp-body .bad { color:var(--signal) }
+.exp-body .good { color:var(--good) }
+.exp-note { font:500 .88rem/1.36 var(--sans); color:var(--soft); margin:0 }
+.exp-tools {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+  gap:.5rem; padding:.55rem .65rem .55rem .85rem;
+  border-radius:.45rem; color:var(--milk); background:var(--slate);
+}
+.exp-cmd { font:530 .88rem/1.34 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; color:inherit }
+.exp-prefill,.exp-scenario {
+  min-height:2.22rem; border-radius:.28rem; font:670 .86rem/1.24 var(--sans);
+  padding-block:.45rem; min-width:0;
+}
+.exp-tools .select-field { grid-column:1/-1; color:var(--milk) }
+.exp-scenario { background:var(--slate); color:var(--milk); border:1px solid var(--command-edge) }
+.exp-prefill { padding-inline:.68rem; background:var(--butter); color:var(--plum) }
+.exp-prefill:hover { background:var(--mint) }
+.exp-prefill:focus-visible,.exp-scenario:focus-visible { outline:2px solid var(--mint); outline-offset:2px }
+/* Restore native column alignment inside the otherwise stacked checks rail. */
+.workspace .exp-table { display:table; table-layout:auto; border-collapse:collapse; font:550 .88rem/1.4 var(--sans) }
+.workspace .exp-table thead { display:table-header-group; position:static; clip-path:none; width:auto; overflow:visible }
+.workspace .exp-table tbody { display:table-row-group }
+.workspace .exp-table tr { display:table-row; border:0 }
+.workspace .exp-table tr > :is(th,td) {
+  display:table-cell; width:auto; font:inherit; white-space:normal; color:inherit;
+  border-bottom:1px solid var(--line); padding:.38rem .1rem; text-align:right;
+}
+.workspace .exp-table tr > th:first-child { text-align:left; font-weight:700 }
+.workspace .exp-table thead tr > th { font-size:.82rem; font-weight:610; color:var(--soft) }
+.exp-slots { display:grid; grid-template-columns:repeat(4,1fr); gap:.26rem }
+.exp-slot { display:grid; text-align:center; gap:.12rem; font-size:.86rem; background:var(--paper); padding:.38rem .05rem; border-radius:.24rem }
+.exp-slot[data-issue=true] { background:var(--wash); color:var(--signal) }
+.exp-slot small { font:600 .8rem/1.2 var(--mono) }
+.exp-slot strong { overflow-wrap:anywhere }
+@container (max-width: 20rem) {
+  .workspace .pulse-tabs:has(.experiment-tab:not([hidden])) button { font-size:.76rem }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .exp-bar svg { transform-origin:bottom; animation:exp-arrive var(--ease) both }
+  @keyframes exp-arrive { from { transform:scaleY(.75) } }
+}
+
+.workspace .exp-check {
+  align-self:flex-start; margin-top:-.23rem; min-height:1.75rem;
+  color:var(--accent); font:650 .88rem/1.26 var(--sans); text-align:left;
+}
+.workspace .exp-check[data-status=restored] { color:var(--good) }
+.workspace .exp-check[data-status=error] { color:var(--signal) }
+.workspace .exp-check:hover { text-decoration:underline; text-underline-offset:.2em }
+.workspace .exp-bar:disabled { color:var(--cream); cursor:default }
+.exp-bar svg rect { stroke:none }
+@media (max-width:23rem) {
+  .workspace .pulse-tabs:has(.experiment-tab:not([hidden])) button { font-size:.71rem }
+}

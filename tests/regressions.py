@@ -5,7 +5,7 @@ import re
 import secrets
 
 from terminal import checkout
-from verify import CASES, D, Engine, cli, intervene, require, run
+from verify import CASES, D, Engine, cli, intervene, listed, require, run
 
 
 @contextmanager
@@ -17,7 +17,7 @@ def exercise(client, case, *flags):
         yield client.get(case, key), target
     finally:
         cli("stop", *target, "--yes")
-    require(f"breakfix-{case}-{key}" not in client.sessions(), "Trial left a session behind")
+    require(not listed(client, case, key), "Trial left a session behind")
     print(f"PASS  {case:12} additional recovery checks · removed", flush=True)
 
 
@@ -27,6 +27,36 @@ def check(target, *failures):
     require([row["name"] for row in rows if not row["ok"]] == list(failures),
             f"Wrong {target[0]} failures: {rows}")
     return rows
+
+
+def legacy(client):
+    case, session = "stock", "legacy-" + secrets.token_hex(6)
+    current, old = f"bgc-{case}-{session}", f"breakfix-{case}-{session}"
+    require(not listed(client, case, session), "Legacy trial session already exists")
+    cid = client.start(case, session)
+    try:
+        require(listed(client, case, session) == [current], "Unexpected initial container name")
+        run(client, cid, "bash", "-ec", "echo retained > legacy.txt")
+        # Simulate an existing installation without creating an unrelated container.
+        renamed = client._run("container", "rename", cid, old)
+        require(renamed.returncode == 0 and listed(client, case, session) == [old], "Legacy setup failed")
+        cli("start", case, "--session", session, "--detach", expected=2)
+        require(listed(client, case, session) == [old] and client.identity(case, session) == cid,
+                "A duplicate start replaced or shadowed the original lab")
+        client.pause(case, session, expected=cid)
+        client.rename_legacy(case, session, expected=cid)
+        row = client.management(case, session)
+        require((row["id"], row["name"], row["state"]) == (cid, current, "paused"),
+                "Renaming a paused lab changed its identity or state")
+        require(client.get(case, session, resume=True) == cid, "Resume switched attempts")
+        require(run(client, cid, "cat", "legacy.txt") == "retained\n", "Lost the original lab file")
+        client.pause(case, session, expected=cid)
+        client.discard(case, session, expected=cid)
+        require(not listed(client, case, session), "Discard left the paused lab behind")
+    finally:
+        if listed(client, case, session):
+            client.remove(case, session, expected=cid)
+    print("PASS  legacy       duplicate refused · renamed while paused · file retained · removed", flush=True)
 
 
 def alternate(client):
@@ -106,6 +136,7 @@ def rotation():
 
 if __name__ == "__main__":
     engine = Engine()
+    legacy(engine)
     alternate(engine)
     partial(engine)
     saved_settings(engine)

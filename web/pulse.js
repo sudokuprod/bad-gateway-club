@@ -32,7 +32,7 @@ window.bgcPulse = (() => {
   let mode = "shift", dirty = true, search = "", selected = [], lastLogs;
   const comparable = e => ["probe", "check", "restored"].includes(e.kind);
   let compareEvents, pinned = [], lastEvents;
-  let baseline, mapOrigin;
+  let baseline, mapOrigin, experiment, insert;
   const logsKey = row => [row.at, row.role, row.method, row.path, row.us].join("|");
 
   function select(key, focus = false) {
@@ -51,16 +51,29 @@ window.bgcPulse = (() => {
     paint();
   }
 
+  function syncExperiment() {
+    const gate = state.case === "modelgate";
+    experiment.hidden = !window.bgcExperiments || (!gate && state.case !== "checkout");
+    texts.experiment = gate ? ["Rollout", "Релиз"] : ["Load", "Нагрузка"];
+    experiment.textContent = local(...texts.experiment);
+    experiment.dataset.ready = String(Boolean(sample?.release || sample?.wave));
+    if (experiment.hidden && mode === "experiment") mode = "shift";
+  }
+
   function mount() {
     rail = get(".rail");
     if (!rail) return;
     tabs = el("div", "pulse-tabs");
     tabs.setAttribute("role", "group");
-    for (const key of Object.keys(texts)) {
+    for (const key of ["shift", "metrics", "topology", "logs"]) {
       const b = button("", "", () => select(key));
       b.dataset.view = key;
       tabs.append(b);
     }
+    experiment = button("experiment-tab", "", () => select("experiment"));
+    experiment.dataset.view = "experiment";
+    tabs.append(experiment);
+    syncExperiment();
     pane = el("section", "pulse-panel");
     pane.tabIndex = 0;
     pane.setAttribute("aria-labelledby", "pulse-title");
@@ -491,14 +504,36 @@ window.bgcPulse = (() => {
       delete pane.dataset.paused;
       dirty = true;
     }
+    if (mode === "experiment") {
+      const gate = state.case === "modelgate";
+      if (dirty) {
+        begin(...(gate ? ["Model rollout", "Релиз модели"] : ["Order load", "Поток заказов"]));
+        const check = button("exp-check", "", () => select("shift", true));
+        check.id = "exp-check";
+        pane.append(check);
+      }
+      const check = get("#exp-check");
+      check.dataset.status = state.status;
+      const title = local("Service check", "Проверка сервиса") + " · " + get("#verdict").textContent + " ↗";
+      if (check.textContent !== title) check.textContent = title;
+      const reading = gate ? sample.release : sample.wave;
+      window.bgcExperiments.paint(pane, gate, reading, insert, dirty);
+      get("#pulse-clock").textContent = reading ?
+        local("Run · ", "Проба · ") + stamp(reading.at).slice(0, 8) + " UTC" : "";
+      dirty = false;
+      return;
+    }
     ({metrics, topology, logs, events})[mode](dirty);
     get("#pulse-clock").textContent = stamp(sample.at).slice(0, 8) + " UTC";
     dirty = false;
   }
 
   return {
-    update(data) {
-      if (state && (state.case !== data.case || state.session !== data.session)) {
+    update(data, terminal) {
+      const switched = state && (state.case !== data.case || state.session !== data.session);
+      insert = terminal?.insert;
+      if (switched) {
+        window.bgcExperiments?.clear();
         baseline = mapOrigin = previous = cpu = null;
         pinned = [];
         selected = [];
@@ -515,7 +550,11 @@ window.bgcPulse = (() => {
         previous = sample;
       }
       if (!rail) mount();
-      else paint();
+      else {
+        syncExperiment();
+        if (switched) select(mode);
+        else paint();
+      }
     },
     disconnect() {
       offline = true;

@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 PROC = Path("/proc")
 LIMIT = 64 * 1024
 LAB_ROUTES = ("receipt", "billing", "drain", "backlog", "clients", "cutover", "storage", "writers",
-             "profile", "report", "canary", "rollback", "inference", "evals", "copilot", "studio")
+             "profile", "report", "canary", "rollback", "inference", "evals", "copilot", "modelgate", "studio")
 
 
 def visible(text):
@@ -44,6 +44,32 @@ def remember(summary, kind="probe"):
         print("Timeline unavailable. The action result is unchanged.", file=sys.stderr)
 
 
+def release_lines(payload):
+    """Readable local replay for a TTY. Leave the HTTP response intact in pipelines."""
+    try:
+        run = json.loads(payload)
+        if not isinstance(run, dict) or type(run.get("paired")) is not bool:
+            return None
+        lines = [f"{run['id']}  /  {run['state']}  /  {run['phase']}",
+                 f"decision  {run['decision']}    active  {run['active']}    paired  {str(run['paired']).lower()}",
+                 "", "    baseline                  candidate",
+                 "    correct   cost (micros)   correct   cost (micros)"]
+
+        def score(row):
+            correct, total, cost = row
+            return f"{correct}/{total}       {cost:>5d}"
+
+        for lang in ("en", "ru"):
+            group = run["slices"][lang]
+            lines.append(f"{lang.upper()}  {score(group['baseline']):<26}{score(group['candidate'])}")
+        lines.extend(["", "accepted   " + "  ".join(run["accepted"]),
+                      "pending    " + ("  ".join(run["pending"]) or "-"),
+                      "completed  " + ("  ".join(f"{key}:{version}" for key, version in run["completed"]) or "-")])
+        return lines
+    except (ValueError, KeyError, TypeError, RecursionError):
+        return None
+
+
 def request(args):
     method = args.pop(0).upper() if args[0].upper() in ("GET", "POST") else "GET"
     if not args or len(args) > (2 if method == "POST" else 1):
@@ -68,7 +94,11 @@ def request(args):
         response = conn.getresponse()
         print(f"HTTP {response.status} {visible(response.reason)}")
         payload = response.read(LIMIT + 1)
-        for line in payload[:LIMIT].decode(errors="replace").splitlines():
+        lines = None
+        if (method == "POST" and url.path == "/modelgate" and response.status == 200
+                and len(payload) <= LIMIT and sys.stdout.isatty()):
+            lines = release_lines(payload)
+        for line in lines or payload[:LIMIT].decode(errors="replace").splitlines():
             print(visible(line))
         if len(payload) > LIMIT:
             print("[response truncated at 64 KiB]")

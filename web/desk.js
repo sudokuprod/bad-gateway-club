@@ -50,6 +50,15 @@ function icon(name) {
   return svg;
 }
 
+function selectField(control) {
+  // Keep the native menu, keyboard behaviour and form label. The decorative
+  // chevron shares the desk's icon geometry without covering the hit target.
+  const field = element("span");
+  field.className = "select-field";
+  field.append(control, icon("down"));
+  return field;
+}
+
 function announce(text) {
   $("#status").textContent = translate(text);
 }
@@ -653,11 +662,12 @@ function initLive(savedKey) {
     return;
   }
 
-  let last, timer, request, terminal, steps, connected = false;
+  let last, timer, request, terminal, steps, revision, connected = false;
   if (interactive) {
     // Reload can rejoin this history entry without leaving a capability in
     // copied links or placing it in localStorage or cookies.
-    history.replaceState({desk: address[1], track: history.state?.track, questions: history.state?.questions}, "", "/");
+    const prior = savedKey ? history.state : null;
+    history.replaceState({desk: address[1], track: prior?.track, questions: prior?.questions, parked: prior?.parked}, "", "/");
     terminal = window.createTerminal(address[1], detach);
     steps = window.walkthrough?.mount(terminal);
     label(".edition", "Incident desk");
@@ -692,7 +702,7 @@ function initLive(savedKey) {
     if (activity || changed) steps?.update(data);
     if (interactive) {
       window.bgcModes?.observe(data);
-      window.bgcPulse?.update(data);
+      window.bgcPulse?.update(data, terminal);
     }
     if (changed || activity) {
       const event = data.timeline.at(-1);
@@ -705,10 +715,11 @@ function initLive(savedKey) {
 
   function stop() {
     connected = false;
+    revision = null;
     clearTimeout(timer);
     request?.abort();
     request = null;
-    terminal?.stop();
+    return terminal?.stop();
   }
 
   function detach(reason) {
@@ -745,7 +756,7 @@ function initLive(savedKey) {
         $("#reopen").textContent = "./bgc --web" + (session === "main" ? "" : " --session " + session);
         label("#reopen-label", "Or open all labs and your practice history.");
       }
-      label("#issue", ended ? "Bash closed. Your lab is still running." :
+      label("#issue", ended ? "Bash closed. Check the container with ./bgc status." :
         busy ? "Another tab is using this terminal." : "The terminal disconnected.");
       label("#recovery", busy ? "Return to the first tab or close it and reconnect here." :
           ended && window.replaying ? "Open the catalogue, select this lab and choose Resume replay." :
@@ -758,12 +769,15 @@ function initLive(savedKey) {
   }
 
   async function poll() {
+    if (request) return;
     const controller = new AbortController();
     request = controller;
     const timeout = setTimeout(() => controller.abort(), 4000);
     try {
+      const headers = {Authorization: "Bearer " + address[1]};
+      if (revision) headers["X-BGC-Revision"] = revision;
       const response = await fetch("/state", {
-        headers: {Authorization: "Bearer " + address[1]},
+        headers,
         cache: "no-store", referrerPolicy: "no-referrer", redirect: "error", credentials: "omit",
         signal: controller.signal
       });
@@ -775,7 +789,11 @@ function initLive(savedKey) {
         return detach();
       }
       show(data);
-      timer = setTimeout(poll, 800);
+      // A participating desk holds the next read until it publishes a new
+      // sample. Keep the original timer for read-only and unversioned views.
+      const next = interactive && response.headers.get("X-BGC-Revision");
+      revision = next && /^[0-9]{1,16}$/.test(next) ? next : null;
+      timer = setTimeout(poll, revision ? 0 : 800);
     } catch {
       if (request === controller) detach();
     } finally {
@@ -787,6 +805,7 @@ function initLive(savedKey) {
   function connect() {
     if (request) return;
     if (interactive ? location.hash || history.state?.desk !== address[1] : location.href !== address[0]) return detach();
+    clearTimeout(timer);
     reconnect.disabled = true;
     label(connection, "Connecting…");
     connection.className = "";
@@ -814,7 +833,7 @@ function initLive(savedKey) {
     $("#title").focus();
   };
   window.addEventListener("pagehide", stop);
-  window.addEventListener("leavedesk", stop);
+  window.addEventListener("leavedesk", event => { event.detail.closed = stop(); });
   window.addEventListener("returndesk", connect);
   window.addEventListener("pageshow", event => { if (event.persisted) connect(); });
   window.addEventListener("offline", detach);

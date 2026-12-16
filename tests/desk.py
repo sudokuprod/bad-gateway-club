@@ -16,6 +16,7 @@ import struct
 import subprocess
 import sys
 import termios
+import threading
 import time
 from urllib.parse import urlsplit
 
@@ -209,8 +210,32 @@ def host_output(fd):
     return result
 
 
-def launch(port, *, chrome=False, pulse=False):
-    session = ["checkout", "--session", "desk-" + secrets.token_hex(5)]
+class ChooserOutput:
+    """Consume the host PTY throughout a browser run, as an open terminal would."""
+    def __init__(self, master):
+        self.master = master
+        self.output = bytearray()
+        self.stopped = threading.Event()
+        self.reader = threading.Thread(target=self.read, daemon=True)
+        self.reader.start()
+
+    def read(self):
+        while not self.stopped.wait(.04):
+            self.output.extend(host_output(self.master))
+
+    def close(self):
+        self.stopped.set()
+        self.reader.join()
+
+    def verify_exit(self, child):
+        require(child.wait(timeout=20) == 0, "Chooser did not exit with Bash")
+        self.close()
+        self.output.extend(host_output(self.master))
+        require(not re.search(rb"[a-f0-9]{32}", self.output), "Possible key in launcher output")
+
+
+def launch(port, *, chrome=False, pulse=False, experiment=None):
+    session = [experiment or "checkout", "--session", "desk-" + secrets.token_hex(5)]
     master, slave = pty.openpty()
     receive, send = os.pipe()
     env = dict(os.environ, TERM="xterm-256color", TEST_OPENER_FD=str(send))
@@ -231,10 +256,11 @@ def launch(port, *, chrome=False, pulse=False):
         require(re.fullmatch(r"http://127\.0\.0\.1:\d+/#desk=[a-f0-9]{32}", link), "Missing local desk URL")
         url = urlsplit(link)
         require(not port or url.port == port, "Desk ignored its port")
-        if chrome or pulse:
+        if chrome or pulse or experiment:
             OUT.mkdir(exist_ok=True)
             script = "tests/pulse_check.cjs" if pulse else "tests/desk.cjs"
-            subprocess.run(["node", script], cwd=ROOT, input=link, text=True, timeout=120, check=True)
+            args = ["node", "tests/experiments.cjs", experiment] if experiment else ["node", script]
+            subprocess.run(args, cwd=ROOT, input=link, text=True, timeout=120, check=True)
         else:
             exercise(url)
         require(child.wait(timeout=20) == 0, "Desk launcher did not exit cleanly")
@@ -266,8 +292,12 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=0)
     parser.add_argument("--chrome", action="store_true")
     parser.add_argument("--pulse", action="store_true", help="test the live diagnostics in Chrome")
+    parser.add_argument("--experiments", action="store_true", help="Live checkout load and model rollback inspectors")
     args = parser.parse_args()
-    if not args.pulse or args.chrome:
+    if args.experiments:
+        for lab in ("checkout", "modelgate"):
+            launch(args.port, experiment=lab)
+    if not (args.pulse or args.experiments) or args.chrome:
         launch(args.port)
     if args.chrome:
         launch(args.port, chrome=True)

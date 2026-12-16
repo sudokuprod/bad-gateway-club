@@ -60,6 +60,16 @@ async function test(browser) {
     await cmd("http 8080/health");
     await el("#activity [data-kind=probe]").first().waitFor();
     if (id === "drain") {
+      await click("#all-labs");
+      await click("#open-containers");
+      await click("[data-container=drain] [data-action=pause]");
+      await click("#containers [data-action=confirm]");
+      await click("[data-container=drain][data-state=paused] [data-action=open]");
+      await el("#connection.pass").waitFor();
+      await el("#incident-report").filter({hasText:"2/3"}).waitFor();
+      await page.reload();
+      await el("#connection.pass").waitFor();
+      await el("#incident-report").filter({hasText:"2/3"}).waitFor();
       await click("#step-explain");
       await shot("mentor");
     }
@@ -90,9 +100,10 @@ async function test(browser) {
     } else await click("[data-stage="+(id==="rollout" ? "drain" : "backlog")+"]");
   }
   await cmd("exit");
-  await el("#offline").waitFor();
+  await el("#offline.ended").waitFor();
+  assert.match(await el("#issue").textContent(), /bgc status/);
   assert.deepEqual(errors,[]);
-  console.log("PASS real Bash on-call handover across three measured recoveries, private report, review and skills");
+  console.log("PASS real Bash on-call handover across three measured recoveries, pause and reload, private report, review and skills");
 }
 (async () => {
   const browser = await chromium.launch({channel:"chrome",args:["--disable-sync","--disable-background-networking"]});

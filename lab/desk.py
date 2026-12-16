@@ -174,6 +174,14 @@ def main(args):
         return 0
     if cmd == "brief":
         brief(case)
+    elif cmd == "wave":
+        if case != "checkout" or len(args) != 1:
+            raise ValueError("Use wave without arguments in checkout")
+        import loadwave
+        code = loadwave.run()
+        history.record("probe", {0: "Load run · 12/12 orders confirmed", 1: "Load run · orders unconfirmed",
+                                 130: "Load run · interrupted"}.get(code, "Load run · unavailable"))
+        return code
     elif cmd == "guide":
         route = "orders" if case in audit.PROXY else case
         example = {
@@ -187,6 +195,11 @@ def main(args):
             "coupon": '{"id":"east","day":"2028-02-29","at":"2028-02-29T21:59:59Z"}',
         }.get(case, '{"id":"trial"}')
         line("Investigate  /  /work", "1;36")
+        if case == "checkout":
+            line("wave · create and read 12 test orders across warm-up, burst and recovery", prefix="  ")
+        if case == "modelgate":
+            line("http 8080/modelgate · inspect the release policy, cases and phases", prefix="  ")
+            line("Append | cat to a replay command to see the raw JSON response.", prefix="  ")
         for text in (
             "brief · show the ticket again",
             "logs · compare recent service messages with your requests",

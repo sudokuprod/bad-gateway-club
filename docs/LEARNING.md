@@ -23,6 +23,12 @@ In either mode, change one thing, run `check` and test a reason the failure coul
 | **Challenge** | Draw an unopened incident in this session. When those run out, the launcher looks for a fresh cause on an eligible replay. Bash hints still count as help. |
 | **Review** | Design a sequence of operations that distinguishes a proposed change from the reference behaviour. Both run in the browser. Review earns no Linux recovery credit. |
 
+### Find a counterexample
+
+Review opens a related exercise for the selected lab. Switch between order receipts, model rollout, probes, queue delivery, replica reads, alerting and deployments. Each topic has two short proposals and a reference model. Each proposal contains a defect. The pseudocode is for inspection only. The Linux link selects a related exercise in the catalogue. For instance, the invoice simulation leads to `papers`, where you trace a real worker’s deliveries.
+
+Predict what will change, compose one to eight operations, then compare the states at each step. An equal result is evidence about that particular run. A mismatch shows its first effect on a customer or an operator. Remove steps in any order. The tab records an example only when no nonempty proper subsequence still exposes a difference. Other sequences may be shorter. A separate Linux attempt can test whether the same intuition transfers to a working service.
+
 ## What to compare
 
 | Ticket | Competing explanations | Observation that separates them | Evidence after a change |
@@ -67,6 +73,7 @@ Try each question before the first change. After passing, ask what another draw 
 | Rollback | Which field does each client understand before and after the rollback? | A write preserves the other client's preferences. |
 | Inference | Which part of the trace accounts for time and cost? | A shorter response still identifies the signal and its source. |
 | Evals | Do repeated examples or a large language group change the release verdict? | A candidate exactly on the threshold qualifies. |
+| Modelgate | Which language regressed, and which requests were in flight when the release changed? | Every request gets exactly one answer, even during rollback. |
 | Copilot | Is the cited procedure current, and what observation supports it? | Distinguish an inspection from a proposed change awaiting approval. |
 
 ## Paths and transfer
@@ -81,11 +88,11 @@ If the learner needs help, start with the actual obstacle. The fifth step distin
 
 ## Transfer and review
 
-Skill map offers a delayed replay once two other distinct labs have passed since the original recovery. It considers the 48 recent attempts, prioritizes earlier work with help, and requires a running original with an available alternate cause and no existing replay. The learner explicitly starts the new sandbox. Older same-cause replays of Delivery, Probes and Retries do not count as alternate recoveries. A successful Receipt attempt can lead to Billing as a separate transfer exercise if it has not been opened yet.
+Skill map offers a delayed replay once two other distinct labs have passed since the original recovery. It considers the 48 recent attempts, prioritizes earlier work with help, and requires a running or paused original with an available alternate cause and no existing replay. Starting a replay takes a second [container slot](FIELD-GUIDE.md#save-resume-or-start-over). Older same-cause replays of Delivery, Probes and Retries do not count as alternate recoveries. A successful Receipt attempt can lead to Billing as a separate transfer exercise if it has not been opened yet.
 
 To test a shipment fix, try a late retry after a second purchase. For API restarts, repeat a database outage after recovery. For retries, check whether a new request has its own budget after the first request exhausts its allowance.
 
-Exit the lab shell and save the first report with `./bgc export checkout` on the host. Run `./bgc reset checkout --shuffle` to try the other checkout failure. Reset discards the original lab files. Resume with `./bgc shell checkout --web` and switch off **Guided mode**. The two tickets and first checks read identically. Find the first observation that diverges.
+Exit the lab shell and run `./bgc status` on the host. If the catalogue paused the lab, run `./bgc unpause checkout`. Save the first report with `./bgc export checkout`. Run `./bgc reset checkout --shuffle` to try the other checkout failure. Reset discards the original lab files. Resume with `./bgc shell checkout --web` and switch off **Guided mode**. The two tickets and first checks read identically. Find the first observation that diverges.
 
 For returns, predict what would have to be true for either earlier intervention to work. Collect one observation before editing. Explain the difference in your own words. The regression suite replays both interventions against returns and requires both to fail.
 
@@ -115,7 +122,7 @@ Receipt interrupts a real worker between writing to a local journal and replying
 
 Billing, Drain, Backlog, Clients, Cutover, Profile, Report, Canary and Rollback use reproducible event sequences or decision models behind a local HTTP service. Clients models trust and name checks without a TLS handshake. Cutover uses discrete ticks. Profile models replica lag without a replication cluster. Compare the scenario data with the live **Metrics** tab carefully. The latter measures local HTTP processing, including checks.
 
-The three AI exercises replay synthetic inputs locally. Inference models serial time and credits from token counts. Evals checks distinct labelled samples per language. Copilot classifies a proposed action against evidence and a runbook. No suggestion executes and no model is called. The separate [release evaluator](FIELD-GUIDE.md#evaluate-a-candidate-release) accepts your own labelled measurements. Its costs use millionths of a billing unit, independent of the lab's credit formula.
+The four AI exercises replay synthetic inputs locally. Inference models serial time and credits from token counts. Evals checks distinct labelled samples per language. Modelgate measures each release against its predecessor and accounts for individual requests across a rollback. A missing or duplicate answer can fail recovery even when the controller chose the expected version. Copilot classifies a proposed action against evidence and a runbook. No suggestion executes and no model is called. The separate [release evaluator](FIELD-GUIDE.md#evaluate-a-candidate-release) accepts your own labelled measurements. Its costs use millionths of a billing unit, independent of the lab's credit formula.
 
 ## Coding exercises under consideration
 

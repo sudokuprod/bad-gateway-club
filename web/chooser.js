@@ -52,7 +52,7 @@
     surge: ["drain", "backlog", "canary"],
     edgeops: ["clients", "cutover", "storage"],
     consistency: ["profile", "report", "rollback"],
-    ai: ["inference", "evals", "copilot"],
+    ai: ["inference", "evals", "modelgate", "copilot"],
     first: ["checkout", "uploads", "checkout:repeat"],
     reply: ["returns", "delivery", "papers"],
     signals: ["alerts", "latency", "retries"],
@@ -61,6 +61,7 @@
   };
   const idOf = slot => slot.split(":")[0];
   const again = slot => slot.endsWith(":repeat");
+  const middleOf = (track, slot) => track !== "all" && routes[track].slice(1,-1).includes(slot);
   const trackNames = {
     state: ["Data integrity", "Целостность данных"],
     surge: ["Under load", "Под нагрузкой"],
@@ -83,8 +84,8 @@
       "Исследуйте совместимость клиентов, время жизни соединений и ограничения хранилища."],
     consistency: ["Follow a write, validate a metric and protect data during a rollback.",
       "Проследите запись, проверьте метрику и сохраните данные при откате."],
-    ai: ["Measure inference costs, evaluate model releases and review AI advice on offline traces.",
-      "Оцените стоимость инференса, качество новой модели и советы ИИ на локальных данных."],
+    ai: ["Compare models, protect requests during a rollback and review AI advice offline.",
+      "Сравните модели, сохраните запросы при откате и проверьте советы ИИ на локальных данных."],
     first: ["Start with guidance. Compare two requests next. Finish on your own with another cause of the original 502.",
       "Начните с наставником. Затем сравните два запроса. В конце разберите другую причину того же 502 самостоятельно."],
     reply: ["Trace an uncertain write, a retry and a missing delivery. Which record proves that the work happened?",
@@ -124,7 +125,8 @@
     const begin = $("#begin-lab");
     const rows = new Map();
     const compact = matchMedia("(max-width: 62rem)");
-    let library, problem = "", starting = false, chosen = "checkout";
+    let library, retry, catalogueError = "", starting = false, chosen = "checkout";
+    const launchErrors = new Set(["busy", "baseline", "unavailable", "docker", "launch", "snapshot", "terminal", "build", "limit"]);
     let track = Object.hasOwn(routes, history.state?.track) ? history.state.track : "all";
     const text = (selector, value) => { $(selector).textContent = value; };
     const active = () => library?.active && library.active + (library.repeat ? ":repeat" : "");
@@ -136,12 +138,104 @@
         Boolean(current?.passed && (!current.repeat || current.solo));
     };
     const canRepeat = id => Boolean(currentAttempt(id)?.passed || library?.running.includes(id + ":repeat"));
-    let returnMode, returnTrack;
+    let returnMode, returnTrack, refreshRequest;
     const historyPanel = $("#attempts");
+    const containers = $("#open-containers");
+    let activeHandle, managing = false;
+    const reopen = history.state?.containers;
+
+    // Keep only the mode and measured handoff for a paused attempt in this tab.
+    // The host changes the opaque attempt key on reset or replacement.
+    function parkedRounds(resuming, advancing) {
+      const parked = {};
+      for (const id of Object.values(library.identities)) {
+        const saved = history.state?.parked?.[id];
+        if (saved && id !== resuming) parked[id] = saved;
+      }
+      const id = library.identities[active()];
+      const current = history.state?.round;
+      if (id && current && !advancing) parked[id] = current;
+      return parked;
+    }
+    containers.onclick = () => openContainers(false);
+
+    function openContainers(limitReached, pauseFailed = false) {
+      if (starting || !library || document.querySelector("dialog[open]")) return;
+      window.bgcContainers({
+        pick, limitReached, pauseFailed:pauseFailed || !!library.pauseFailed, request:manage,
+        openLab(slot) {
+          if (slot === active()) {
+            show(false);
+          } else {
+            chosen = slot;
+            choose(slot);
+          }
+        }
+      });
+    }
+
+    // Only the host resolves handles. Closing the terminal is needed exclusively
+    // when the learner deliberately parks this tab's active lab.
+    async function manage(action, handle) {
+      if (managing || starting) return {error:"busy"};
+      managing = true;
+      const park = action === "pause" && handle && handle === activeHandle;
+      try {
+        if (park) {
+          const detail = {};
+          window.dispatchEvent(new CustomEvent("leavedesk", {detail}));
+          await detail.closed;
+        }
+        const data = await exchange({action, handle});
+        if (park && typeof data.choose === "string" && /^[a-f0-9]{32}$/.test(data.choose)) {
+          history.replaceState({choose:data.choose, track, containers:true, parked:parkedRounds(),
+            pauseFailed:!!data.pauseFailed, selected:chosen}, "", "/");
+          location.reload();
+          return data;
+        }
+        if (park) window.dispatchEvent(new Event("returndesk"));
+        if (Array.isArray(data.items)) {
+          activeHandle = data.items.find(row => row.current)?.handle;
+          await refresh();
+        }
+        return data;
+      } finally {
+        managing = false;
+      }
+    }
+
+    function exchange(payload) {
+      return new Promise(resolve => {
+        let channel;
+        const fail = () => finish({error:"catalogue"});
+        function finish(value) {
+          clearTimeout(timer);
+          if (channel) {
+            channel.onclose = channel.onmessage = channel.onopen = null;
+            channel.close();
+          }
+          resolve(value);
+        }
+        const timer = setTimeout(fail, 101000);
+        try {
+          channel = new WebSocket("ws://" + location.host + "/choose");
+          channel.onopen = () => channel.send(JSON.stringify({token, ...payload}));
+          channel.onclose = fail;
+          channel.onmessage = event => {
+            try {
+              const value = JSON.parse(event.data);
+              if (!value || typeof value !== "object") return fail();
+              finish(value);
+            } catch { fail(); }
+          };
+        } catch { fail(); }
+      });
+    }
     const views = () => window.ui.lang === "ru" ? window.RU_CASES : INCIDENTS;
     const slotLabel = slot => again(slot) ? pick("Independent replay", "Самостоятельный повтор") : views()[slot].title;
     const drawModes = window.bgcModes?.catalogue({
-      info: () => ({library, starting, selected:chosen, cases:routes.all}),
+      info: () => ({library: catalogueError ? null : library, starting, selected:chosen, cases:routes.all,
+        historyReady: Boolean(library && !refreshRequest && !catalogueError)}),
       launch:choose,
       select(id) {
         if (!historyPanel.hidden) $("#open-history").click();
@@ -163,6 +257,10 @@
           pick("Your first attempt will appear here. Commands and notes stay out of this history.",
             "Здесь появится первая попытка. Команды и заметки в историю не попадают."));
       if (historyPanel.hidden) return;
+      if (library?.running.length) {
+        $("#history-help").textContent += pick(" Manage saved attempts in Containers.",
+          " Сохранённые попытки доступны в разделе «Контейнеры».");
+      }
       $("#attempts ol").replaceChildren(...list.map(a => {
         const li = element("li");
         const title = element("strong", views()[a.case].title);
@@ -190,7 +288,7 @@
     }
     const compactPath = element("select");
     compactPath.id = "path-compact";
-    $("#tracks").before(compactPath);
+    $("#tracks").before(selectField(compactPath));
     compactPath.onchange = () => $("#tracks").children[compactPath.selectedIndex]?.click();
     for (const button of $("#tracks").children) {
       const option = element("option");
@@ -203,8 +301,8 @@
         chosen = track === "all" ? idOf(chosen) :
           path.find(slot => !completed(slot) && (!again(slot) || canRepeat(idOf(slot)))) || path[0];
         if (track === "first" && chosen === "checkout") window.walkthrough.setMode(true);
-        if (again(chosen) || (track !== "all" && path.indexOf(chosen) === 2)) window.walkthrough.setMode(false);
-        if (library && problem !== "stale") problem = "";
+        if (again(chosen) || (track !== "all" && path.indexOf(chosen) === path.length - 1)) window.walkthrough.setMode(false);
+        retry = null;
         render();
       };
     }
@@ -228,8 +326,8 @@
       row.onclick = () => {
         if (starting) return;
         chosen = slot;
-        if (again(slot) || (track !== "all" && routes[track].indexOf(slot) === 2)) window.walkthrough.setMode(false);
-        if (library && problem !== "stale") problem = "";
+        if (again(slot) || (track !== "all" && routes[track].indexOf(slot) === routes[track].length - 1)) window.walkthrough.setMode(false);
+        retry = null;
         render();
         if (!compact.matches) $("#selected-lab").scrollTop = 0;
         if (compact.matches) {
@@ -254,14 +352,20 @@
       const current = active();
       const id = idOf(chosen);
       const guided = window.walkthrough.guided() && !again(chosen);
-      const middle = track !== "all" && routes[track].indexOf(chosen) === 1;
+      const middle = middleOf(track, chosen);
       const running = library?.running || [];
       const blocked = library?.blocked || [];
+      const used = library?.used ?? (running.length + blocked.length);
+      const limit = library?.limit || 4;
+      containers.disabled = starting || !library;
+      containers.dataset.full = String(used >= limit);
+      text("#open-containers span", pick("Containers", "Контейнеры") + (library ? " · " + used + "/" + limit : ""));
       const suffix = library?.session && library.session !== "main" ? " --session " + library.session : "";
       const texts = window.ui.lang === "ru" ? window.RU_CASES : INCIDENTS;
       const levels = pick(["", "Beginner", "Intermediate", "Advanced"], ["", "Начальный", "Средний", "Продвинутый"]);
       const selected = texts[id];
-      const returning = chosen === current;
+      const target = retry?.slot || chosen;
+      const returning = target === current;
       const switching = current && !returning;
       const txt = text;
       drawHistory();
@@ -322,6 +426,7 @@
           library?.older[slot] ? pick("Older build", "Старая версия") :
           blocked.includes(slot) ? pick("Unavailable", "Недоступен") :
           again(slot) && !canRepeat(id) ? pick("After checkout", "После Checkout") :
+          library?.paused?.includes(slot) ? (completed(slot) ? pick("Recovered · paused","Пройдено · на паузе") : pick("Paused","На паузе")) :
           completed(slot) ? pick("Recovered", "Пройдено") :
           running.includes(slot) ? pick("Resume", "Продолжить") :
           id === "checkout" ? pick("Start here", "Для старта") : "";
@@ -364,21 +469,36 @@
       txt("#preview-action", guided ? firstMove(id) : "");
       $("#switch-warning").hidden = !switching;
       txt("#switch-warning", pick(
-        "Switching ends the current shell and its jobs. Files and timeline stay in the running lab.",
-        "При переходе текущая оболочка и её задачи завершатся. Файлы и хронология останутся в запущенной лаборатории."));
+        "Switching closes Bash and its jobs. The lab pauses with your files and timeline in memory.",
+        "При переходе Bash и его задачи завершатся. Лаборатория останется на паузе с файлами и хронологией."));
       const errors = {
+        limit: pick("This session is full. Free a slot in Containers and try again.",
+          "Все места заняты. Освободите место в разделе «Контейнеры» и повторите запуск."),
         busy: pick("Another tab is using Bash. Close that connection and retry.",
           "Терминал занят другой вкладкой. Отключите её и попробуйте снова."),
-        unavailable: pick("Could not open this lab. Check Docker and run ./bgc status on the host.",
-          "Не удалось открыть задание. Проверьте Docker и выполните ./bgc status на компьютере."),
+        catalogue: pick("Could not reach the catalogue. Reconnect to load the list of labs.",
+          "Нет связи с каталогом. Подключитесь снова, чтобы загрузить список заданий."),
+        docker: pick("Cannot read the list of labs from Docker. Check that Docker is running and try again.",
+          "Не удалось получить список заданий из Docker. Проверьте, что Docker запущен, и попробуйте снова."),
+        build: pick("The lab version changed. In the updated project folder, run ",
+          "Версия тренажёра изменилась. В папке обновлённого проекта выполните ") +
+          "./bgc --web --session practice-new",
+        launch: pick("Could not start or verify this lab. Try again. If this keeps happening, run ./bgc doctor on the host.",
+          "Не удалось запустить или проверить задание. Попробуйте снова. Если ошибка повторится, выполните ./bgc doctor на компьютере."),
+        snapshot: pick("Could not load the timeline. Try opening the lab again.",
+          "Не удалось загрузить хронологию. Попробуйте открыть задание ещё раз."),
+        terminal: pick("Could not connect to Bash. Try opening the terminal again.",
+          "Не удалось подключиться к Bash. Попробуйте подключиться ещё раз."),
+        unavailable: pick("This attempt is unavailable. Check ./bgc status on the host or choose another lab.",
+          "Попытка недоступна. Выполните ./bgc status на компьютере или выберите другое задание."),
         baseline: pick("The initial failure could not be verified. Check ./bgc status on the host.",
           "Не удалось подтвердить исходный сбой. Выполните ./bgc status на компьютере."),
         stale: pick("This link has expired. In your host terminal run ",
           "Связь потеряна. В терминале компьютера снова запустите ") + "./bgc --web" + suffix
       };
-      const needsFirst = again(chosen) && !canRepeat(id);
-      const older = library?.older[chosen];
-      const error = problem || (blocked.includes(chosen) ? "unavailable" : needsFirst ? "locked" : "");
+      const needsFirst = again(target) && !canRepeat(idOf(target));
+      const older = !catalogueError && library?.older[target];
+      const error = catalogueError || retry?.reason || (blocked.includes(target) ? "unavailable" : needsFirst ? "locked" : "");
       errors.locked = pick("Restore checkout first. Your original files will stay available.",
         "Сначала восстановите Checkout. Файлы первой попытки сохранятся.");
       txt("#launch-error", older ?
@@ -386,8 +506,8 @@
              "Сборка " + older + " относится к другой версии. Для экспорта откройте прежнюю копию. Начните отдельно через ") +
           "./bgc --web --session practice-new" : errors[error] || "");
       const replay = $("#repeat-lab");
-      replay.hidden = again(chosen) || !canRepeat(id);
-      replay.disabled = starting || problem === "stale" || blocked.includes(id + ":repeat");
+      replay.hidden = !!retry || again(chosen) || !canRepeat(id);
+      replay.disabled = starting || !!catalogueError || blocked.includes(id + ":repeat");
       txt("#repeat-lab", running.includes(id + ":repeat") ? pick("Resume replay", "Продолжить повтор") :
         pick("Try independently", "Повторить самостоятельно"));
       $("#repeat-note").hidden = replay.hidden && !again(chosen);
@@ -400,13 +520,26 @@
             "Повтор проходит отдельно. Файлы первой попытки сохранятся.")) +
           (returning ? pick(" Save edits before leaving Bash.", " Перед выходом из Bash сохраните правки.") : ""));
       $("#launch-error").hidden = !error;
-      begin.disabled = needsFirst || starting || !library || problem === "stale" || blocked.includes(chosen);
+      $("#launch-error").dataset.reason = error;
+      const reconnect = catalogueError === "catalogue";
+      const pending = reconnect && !!refreshRequest;
+      const unavailable = catalogueError === "stale" || error === "build" || blocked.includes(target);
+      begin.disabled = starting || pending || (!reconnect && (needsFirst || !library || unavailable));
       back.disabled = starting;
-      begin.setAttribute("aria-busy", String(starting));
+      for (const control of $("#practice-options").children) control.disabled = starting;
+      begin.setAttribute("aria-busy", String(starting || pending));
+      const retryLabel = {
+        shift: pick("Retry on-call shift", "Продолжить дежурство"),
+        interview: pick("Retry interview", "Открыть собеседование"),
+        challenge: pick("Retry same challenge", "Открыть тот же вызов")
+      }[retry?.round?.mode];
       txt("#begin-lab span", starting ? pick("Opening Bash…", "Открываем Bash…") :
-        problem === "stale" || blocked.includes(chosen) ? pick("Unavailable", "Недоступно") :
+        pending ? pick("Connecting…", "Подключаемся…") :
+        reconnect ? pick("Reconnect to catalogue", "Подключиться к каталогу") :
+        unavailable ? pick("Unavailable", "Недоступно") :
         !library ? pick("Connecting…", "Подключаемся…") :
         needsFirst ? pick("Finish checkout first", "Сначала пройдите Checkout") :
+        retry ? retryLabel || (again(target) ? pick("Open replay again", "Открыть повтор") : pick("Try again", "Попробовать снова")) :
         returning ? pick("Back to Bash", "К терминалу") :
         running.includes(chosen) ? pick("Resume lab", "Продолжить") :
         switching ? pick("Switch lab", "Перейти к заданию") : pick("Start lab", "Начать тренировку"));
@@ -414,6 +547,7 @@
     }
 
     function show(open) {
+      if (!open) retry = null;
       if (open) {
         returnMode = window.walkthrough.guided();
         returnTrack = track;
@@ -428,12 +562,12 @@
       $(".skip").hidden = open;
       if (open) {
         if (library?.active) {
-          chosen = active();
+          chosen = retry && retry.round?.mode !== "challenge" ? retry.slot : active();
           if (!routes[track].includes(chosen)) {
             track = "all";
             chosen = idOf(chosen);
           }
-          refresh();
+          if (!retry) refresh();
         }
         render();
         window.scrollTo(0, 0);
@@ -446,43 +580,57 @@
         $("#terminal textarea")?.focus({preventScroll:true});
       }
     }
-    function failed(reason) {
-      starting = false;
-      problem = reason;
-      render();
-      if (desk) {
-        window.dispatchEvent(new Event("returndesk"));
-        if (catalog.hidden) show(true);
-      }
-    }
-    function choose(slot = chosen, round = null) {
-      if (!library || starting) return;
+    async function choose(slot = chosen, round = null) {
+      if (!library || starting || catalogueError) return;
+      retry = null;
+      const id = library.identities[slot];
+      const advancing = round?.mode === "shift" && round.past.length > 0;
+      if (!round && id) round = history.state?.parked?.[id] || null;
       if (again(slot)) window.walkthrough.setMode(false, !round);
       if (slot === active()) {
         show(false);
         if (round) window.bgcModes?.setRound(round);
         return;
       }
-      if (desk) window.dispatchEvent(new Event("leavedesk"));
+      // A late history refresh must not overwrite this selection's result.
+      refreshRequest?.abort();
+      refreshRequest = null;
       starting = true;
-      problem = "";
       render();
-      const channel = new WebSocket("ws://" + location.host + "/choose");
-      channel.onopen = () => channel.send(JSON.stringify({token, case: slot}));
-      channel.onclose = () => failed("stale");
-      channel.onmessage = event => {
-        channel.onclose = null;
-        channel.close();
-        const result = JSON.parse(event.data);
-        if (!/^[a-f0-9]{32}$/.test(result.desk)) return failed(result.error || "unavailable");
-        // A fresh document drops all old shell output, event handlers and evidence.
-        history.replaceState({desk:result.desk, track, round,
-          questions:!round && track !== "all" && routes[track].indexOf(slot) === 1}, "", "/");
-        location.reload();
-      };
+      function failed(reason) {
+        starting = false;
+        // Keep the draw, replay slot and handover together. Never resend /choose
+        // without an explicit click, even when the response was lost.
+        if (reason === "stale" || reason === "catalogue") catalogueError = reason;
+        retry = {slot, round, reason: launchErrors.has(reason) ? reason : "unavailable"};
+        if (!catalog.hidden && round?.mode !== "challenge") {
+          chosen = routes[track].includes(slot) ? slot : idOf(slot);
+          if (!routes[track].includes(chosen)) track = "all";
+        }
+        if (desk) window.dispatchEvent(new Event("returndesk"));
+        if (catalog.hidden) show(true);
+        else render();
+        begin.focus({preventScroll:true});
+        $("#launch-error").scrollIntoView({block:"nearest"});
+        if (reason === "limit") openContainers(true);
+      }
+      if (desk) {
+        const detail = {};
+        window.dispatchEvent(new CustomEvent("leavedesk", {detail}));
+        await detail.closed;
+      }
+      const result = await exchange({case:slot});
+      if (typeof result.desk !== "string" || !/^[a-f0-9]{32}$/.test(result.desk)) return failed(result.error);
+      // A fresh document drops all old shell output, event handlers and evidence.
+      history.replaceState({desk:result.desk, track, round, parked:parkedRounds(id, advancing),
+        questions:!round && middleOf(track, slot)}, "", "/");
+      location.reload();
     }
     back.onclick = () => show(catalog.hidden);
-    begin.onclick = () => choose();
+    begin.onclick = () => {
+      if (catalogueError === "catalogue") return refresh();
+      return retry ? choose(retry.slot, retry.round) : choose();
+    };
     $("#repeat-lab").onclick = () => choose(idOf(chosen) + ":repeat");
     $("#jump-list").onclick = () => {
       rows.get(chosen).focus({preventScroll:true});
@@ -495,31 +643,63 @@
     });
     window.addEventListener("languagechange", render);
     window.addEventListener("practicechange", () => {
+      retry = null;
       if (!catalog.hidden && window.walkthrough.guided() && again(chosen)) chosen = idOf(chosen);
       render();
     });
     if (!desk) show(true);
     else render();
-    function refresh() {
-      return fetch("/library", {headers: {Authorization:"Bearer " + token}, credentials:"omit",
-      cache:"no-store", referrerPolicy:"no-referrer", redirect:"error"}).then(response => {
-      if (!response.ok) throw new Error();
-      return response.json();
-    }).then(data => {
-      if (!library && desk) {
-        chosen = data.active + (data.repeat ? ":repeat" : "");
-        if (!routes[track].includes(chosen)) {
-          track = "all";
-          chosen = data.active;
+    async function refresh() {
+      refreshRequest?.abort();
+      const request = refreshRequest = new AbortController();
+      const timer = setTimeout(() => request.abort(), 4000);
+      if (catalogueError === "catalogue") render();
+      try {
+        const response = await fetch("/library", {
+          headers: {Authorization:"Bearer " + token}, credentials:"omit", cache:"no-store",
+          referrerPolicy:"no-referrer", redirect:"error", signal:request.signal
+        });
+        if (response.status === 401 || response.status === 403) {
+          if (request === refreshRequest) catalogueError = "stale";
+          return;
+        }
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        if (request !== refreshRequest) return;
+        if (!library && desk && catalog.hidden) {
+          chosen = data.active + (data.repeat ? ":repeat" : "");
+          if (!routes[track].includes(chosen)) {
+            track = "all";
+            chosen = data.active;
+          }
+        }
+        // Mode eligibility and replay history consider both live and paused labs.
+        library = {...data, running:[...data.running, ...(data.paused || [])]};
+        if (retry?.reason === "limit" && (library.used ?? library.running.length + library.blocked.length) < library.limit) {
+          retry.reason = "";
+        }
+        window.catalogueSession = data.session;
+        window.replaying = data.repeat;
+        catalogueError = "";
+      } catch {
+        if (request === refreshRequest) catalogueError = "catalogue";
+      } finally {
+        clearTimeout(timer);
+        if (request === refreshRequest) {
+          refreshRequest = null;
+          render();
         }
       }
-      library = data;
-      window.catalogueSession = data.session;
-      window.replaying = data.repeat;
-      render();
-    }).catch(() => { problem = "stale"; render(); });
     }
-    refresh();
+    refresh().then(() => {
+      if (reopen && !desk && library) {
+        const {selected, pauseFailed} = history.state;
+        history.replaceState({choose:token, track, parked:history.state.parked}, "", "/");
+        if (routes[track].includes(selected)) chosen = selected;
+        render();
+        openContainers(false, pauseFailed);
+      }
+    });
     return !desk;
   };
 })();

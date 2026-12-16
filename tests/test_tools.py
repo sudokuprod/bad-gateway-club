@@ -2,12 +2,18 @@
 
 import contextlib
 import io
+import json
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 from lab import tools
+
+
+class Tty(io.StringIO):
+    def isatty(self):
+        return True
 
 
 class ToolsTest(unittest.TestCase):
@@ -19,8 +25,8 @@ class ToolsTest(unittest.TestCase):
         self.conn = self.enterContext(patch("http.client.HTTPConnection"))
         self.client = self.conn.return_value
 
-    def run_tool(self, *args, code=0):
-        out = io.StringIO()
+    def run_tool(self, *args, code=0, tty=False):
+        out = Tty() if tty else io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
             actual = tools.main(list(args))
         self.assertEqual(actual, code, out.getvalue())
@@ -36,6 +42,27 @@ class ToolsTest(unittest.TestCase):
             "POST", "/orders?limit=1", body=b'{"n":3}', headers={"Content-Type": "application/json"})
         self.assertEqual(text, 'HTTP 201 Created\n{"ok":true}\n')
         self.client.close.assert_called_once()
+
+    def test_interactive_release_and_unmodified_pipe(self):
+        response = self.client.getresponse.return_value
+        response.status, response.reason = 200, "OK"
+        row = dict(baseline=[4, 4, 8300], candidate=[3, 4, 8800])
+        body = json.dumps(dict(id="trial", state="candidate", phase="finish", active="v2",
+                               decision="promote", paired=True, slices=dict(en=row, ru=row),
+                               accepted=["trial-1", "trial-2"], pending=[],
+                               completed=[["trial-1", "v2"], ["trial-1", "v2"]]))
+        response.read.return_value = body.encode()
+        args = ("http", "POST", "8080/modelgate", '{"id":"trial"}')
+        self.assertEqual(self.run_tool(*args), "HTTP 200 OK\n" + body + "\n")
+        text = self.run_tool(*args, tty=True)
+        self.assertRegex(text, r"EN +4/4 +8300 +3/4 +8800")
+        self.assertIn("cost (micros)", text)
+        self.assertEqual(text.count("trial-1:v2"), 2)
+        self.assertEqual(text.count("trial-2"), 1)
+        response.read.return_value = body.replace("promote", "bad\\u001b[0m").encode()
+        self.assertNotIn("\x1b", self.run_tool(*args, tty=True))
+        response.read.return_value = b'{"paired":true}'
+        self.assertIn('{"paired":true}', self.run_tool(*args, tty=True))
 
     def test_http_failure_and_timeout(self):
         response = self.client.getresponse.return_value

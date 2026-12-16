@@ -1,0 +1,86 @@
+#containers { width:min(62rem, calc(100vw - 1.5rem)) }
+#containers .study-content { gap:.85rem }
+#containers p { max-width:76ch; font-size:.94rem }
+#containers [role=status]:not(:empty) {
+  padding:1rem 1.35rem 0;
+  color:var(--accent); font-weight:650;
+}
+#containers .study-content > button { justify-self:start }
+#containers [role=alert], #containers #containers-limit {
+  padding:.7rem 1rem; max-width:none;
+  color:var(--ink); background:var(--wash); border-inline-start:.25rem solid var(--signal);
+}
+#containers-limit[data-full=false] {
+  background:var(--quiet); border-color:var(--good);
+}
+#containers .containers-summary {
+  display:flex; flex-wrap:wrap; align-items:center; gap:.3rem .6rem;
+  color:var(--soft); font-size:.94rem;
+}
+#containers-count { font:900 2.3rem/1 var(--display); color:var(--ink) }
+#containers .containers-summary button { margin-inline-start:auto }
+#containers .containers-summary [aria-hidden] {
+  display:flex; gap:.18rem; height:1.55rem;
+}
+#containers .containers-summary :is(i,b) { width:.54rem; background:var(--line) }
+#containers .containers-summary b { background:var(--accent) }
+
+#containers ul { padding:0; margin:0; list-style:none; border-top:2px solid var(--ink) }
+#containers li {
+  display:grid; align-items:center; gap:.8rem;
+  grid-template-columns:minmax(0,1fr) 10rem minmax(0,25rem);
+  border-bottom:1px solid var(--line); padding-block:1rem;
+}
+#containers li:last-child { border-bottom-color:var(--ink) }
+#containers li strong { display:block; font-size:1.04rem; line-height:1.3 }
+#containers li :is(code,small) { display:block; color:var(--soft); margin-top:.26rem; font-size:.875rem }
+#containers .container-state strong { color:var(--soft); font-size:.94rem }
+#containers [data-state=running] .container-state strong { color:var(--good) }
+#containers [data-state=paused] .container-state strong { color:var(--accent) }
+#containers .container-actions {
+  display:flex; flex-wrap:wrap; gap:.42rem; justify-content:flex-end;
+}
+#containers .container-actions button { padding-inline:.72rem; font-size:.9rem }
+#containers .container-danger:enabled { color:var(--signal); background:none; border-color:currentColor }
+#containers :is(.container-danger:enabled:hover, [data-action=confirm].container-danger:enabled) {
+  color:var(--paper); background:var(--signal); border-color:var(--signal);
+}
+#containers [data-action=confirm].container-danger:enabled:hover {
+  color:var(--ink); background:var(--wash); border-color:var(--signal);
+}
+#containers .containers-empty {
+  border-top:2px solid var(--ink); padding-block:1rem;
+}
+#containers .containers-empty h3 { margin:0 0 .4rem }
+#containers .study-content:has(#containers-warning) { padding-block:1.6rem }
+#containers:has(#containers-warning) { width:min(35rem, calc(100vw - 1.5rem)) }
+
+@media (max-width:57rem) {
+  #containers li { grid-template-columns:minmax(0,1fr) minmax(7rem,30%) }
+  #containers .container-actions { grid-column:1/-1; justify-content:flex-start }
+}
+@media (max-width:34rem) {
+  #containers { max-height:calc(100dvh - 1rem) }
+  #containers .study-content { gap:.65rem; padding:.7rem .8rem 1rem }
+  #containers .containers-summary { gap:.3rem; font-size:.875rem }
+  #containers #containers-limit, #containers [role=alert] {
+    padding:.5rem .65rem; line-height:1.4; font-size:.9rem;
+  }
+  #containers .containers-summary [aria-hidden] { display:none }
+  #containers li { grid-template-columns:minmax(0,1fr); gap:.3rem; padding-block:.72rem }
+  #containers li code { line-height:1.3; margin-top:.15rem }
+  #containers .container-state { display:flex; flex-wrap:wrap; align-items:baseline; gap:.2rem .65rem }
+  #containers .container-state small { margin:0 }
+  #containers .container-actions { margin-top:.25rem }
+  #containers button { min-height:2.75rem; padding-inline:.62rem }
+  #containers .study-top { padding:.55rem .8rem; flex-wrap:wrap; gap:.4rem }
+}
+@media (max-width:19rem) {
+  #containers .containers-summary { display:grid; grid-template-columns:1fr auto; row-gap:0 }
+  #containers .containers-summary button { grid-column:2; grid-row:1/3 }
+  #containers-count { font-size:1.8rem }
+}
+@media (forced-colors:active) {
+  #containers .containers-summary :is(i,b) { border:1px solid ButtonText }
+  #containers .containers-summary b { background:ButtonText; forced-color-adjust:none }
+}

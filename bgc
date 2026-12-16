@@ -12,7 +12,7 @@ import re
 import secrets
 from pathlib import Path
 
-from engine import Engine, EngineError, BASE, DYNAMIC, validate_start
+from engine import Engine, EngineError, BASE, DYNAMIC, container_names, validate_start
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "lab"))
@@ -25,6 +25,7 @@ DESK = ["python", "-Bs", "/opt/bf/desk.py"]
 def parse():
     cli = argparse.ArgumentParser(prog="./bgc", description="Investigate a live Linux incident.",
                                   epilog="Run ./bgc --web to choose a guided or independent lab in your browser. "
+                                         "Use ./bgc --web --all-sessions to manage labs across sessions. "
                                          "Run ./bgc to open checkout in this terminal. Use ./bgc lab -h to create a lab or ./bgc evaluate -h for AI release checks.")
     argv = sys.argv[1:]
     if argv[:1] == ["help"]:
@@ -45,7 +46,10 @@ def parse():
         "build": "Build from the pinned local Python base",
         "status": "List Bad Gateway Club sessions",
         "start": "Open a fresh incident in Bash",
-        "shell": "Rejoin a running incident",
+        "shell": "Rejoin a running or paused incident",
+        "pause": "Freeze an idle lab in place, keeping its temporary files",
+        "unpause": "Resume a paused lab without opening Bash",
+        "rename": "Change a legacy container name to bgc without changing its files",
         "check": "Measure recovery (0 restored, 1 open, 2 environment)",
         "timeline": "Read the shift history without sending test traffic",
         "logs": "Read recent service activity",
@@ -67,6 +71,9 @@ def parse():
         if name in ("reset", "stop"):
             cmd.add_argument("--yes", action="store_true", help="Confirm destruction of temporary files")
         if name == "start":
+            if shortcut:
+                cmd.add_argument("--all-sessions", action="store_true",
+                                 help="Enable management of other local sessions in the ./bgc --web catalogue")
             cmd.add_argument("--detach", action="store_true", help="Start without opening Bash")
             cmd.add_argument("--seed", help="Repeat a variant with a chosen seed")
         if name == "reset":
@@ -80,6 +87,8 @@ def parse():
     progress.add_argument("--session", default="main")
     progress.add_argument("--clear", action="store_true", help="Archive the record and start fresh after confirmation")
     args = cli.parse_args(argv)
+    if getattr(args, "all_sessions", False) and not (args.web and not args.detach and "--all-sessions" in argv):
+        cli.error("--all-sessions requires ./bgc --web")
     args.shortcut = shortcut
     return args
 
@@ -200,7 +209,7 @@ def main():
         if input(f"Close the web desk. Archive this record? Type clear {args.session} to confirm: ") != "clear " + args.session:
             print("Practice record kept.")
             return 0
-        owned = {validate_start(case, args.session, None) for case in CASES}
+        owned = {name for case in CASES for name in container_names(case, args.session)}
         if any(row.split()[:1] and row.split()[0] in owned for row in Engine().sessions().splitlines()):
             raise EngineError("Session still has labs. Save your work and stop those labs first. Record kept.")
         archived = journal.archive()
@@ -237,19 +246,33 @@ def main():
         raise EngineError("This lab has no alternate draw. Try checkout or an advanced lab.")
     target = f"{case} --session {session}"
     tty = sys.stdin.isatty() and sys.stdout.isatty()
+    if cmd in ("pause", "unpause", "rename"):
+        expected = engine.identity(case, session)
+        if cmd == "rename":
+            engine.rename_legacy(case, session, expected=expected)
+            print(f"Renamed container to {container_names(case, session)[0]}.")
+        elif cmd == "pause":
+            engine.pause(case, session, expected=expected)
+            print(f"Paused {case}/{session}. Resume with ./bgc unpause {target}")
+        else:
+            engine.unpause(case, session, expected=expected)
+            print(f"Resumed {case}/{session}.")
+        return 0
     if cmd in ("start", "shell"):
         browser = args.web or args.watch
         if browser and (not tty or getattr(args, "detach", False)):
             raise EngineError("Use --web or --watch with an interactive terminal.")
         if args.web_port and (not browser or not 1 <= args.web_port <= 65535):
             raise EngineError("Use --web-port with --web or --watch and a port from 1 to 65535.")
-        name = validate_start(case, session, seed)
+        validate_start(case, session, seed)
         if args.shortcut and args.web:
             from chooser import launch
             engine.prepare(download_consent, lambda msg: line(msg, "36"))
-            return launch(engine, session, seed, args.web_port)
-        if args.shortcut and tty and any(row.split()[:1] == [name] for row in engine.sessions().splitlines()):
-            cmd = "shell"
+            return launch(engine, session, seed, args.web_port, all_sessions=args.all_sessions)
+        if args.shortcut and tty:
+            names = container_names(case, session)
+            if any(row.split()[0] in names for row in engine.sessions().splitlines() if row.strip()):
+                cmd = "shell"
         if cmd == "start" and tty and not args.detach:
             engine.prepare(download_consent, lambda msg: line(msg, "36"))
             line(f"Starting {case} · confirming the customer impact", "36")
@@ -288,7 +311,7 @@ def main():
             print(f"./bgc shell {target}")
             return 0
     else:
-        cid = engine.get(case, session)
+        cid = engine.get(case, session, resume=cmd == "shell")
     if cmd in ("start", "shell"):
         return interactive(engine, cid, args)
     if cmd in ("logs", "timeline"):

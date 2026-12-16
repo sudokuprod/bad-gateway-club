@@ -1,0 +1,64 @@
+/* Split the change under review from the operator's reproducible example. */
+dialog.review-panel {width:min(65rem, calc(100vw - 1.5rem))}
+.review-panel .study-content {padding:0;gap:0;grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr)}
+.review-brief,.review-test {display:flex;flex-direction:column;gap:.88rem;padding:1.3rem;min-width:0}
+.review-brief {background:var(--quiet);border-inline-end:1px solid var(--line)}
+.review-brief label {color:var(--soft)}
+#review-topic {
+  border:1px solid var(--soft);border-radius:.35rem;min-width:0;width:100%;min-height:2.7rem;
+  font:700 1rem/1.35 var(--sans);color:var(--ink);background:var(--paper);padding-block:.5rem;
+}
+.review-choices {display:grid;grid-template-columns:1fr 1fr;gap:.25rem;padding:.24rem;border-radius:.45rem;background:var(--paper)}
+.review-choices button {border:none;background:transparent}
+.review-brief .review-rule {
+  background:var(--screen);color:var(--milk);border-radius:.4rem;padding:1rem;
+  display:grid;gap:.65rem;grid-template-columns:minmax(0,1fr);
+}
+.review-rule > div {font-size:.875rem;color:var(--trace-muted)}
+.review-rule pre {background:transparent;padding:0;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--success);font-size:.875rem;padding-bottom:.7rem;border-bottom:1px solid var(--trace-edge)}
+.review-rule strong {font-size:.93rem;line-height:1.4;font-weight:600}
+.review-brief > small:first-of-type {margin-top:auto;color:var(--ink);font-weight:700}
+.review-toolbar {display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.review-toolbar span {font:600 .93rem var(--mono);color:var(--soft)}
+.review-events button {border-color:var(--soft)}
+.review-sequence {
+  display:flex;gap:.4rem;min-height:4rem;flex-wrap:wrap;align-items:center;
+  border-block:1px solid var(--line);padding:.6rem 0;
+}
+.review-sequence p {color:var(--soft);font-size:.94rem}
+.review-sequence button {background:var(--blue);color:var(--cream);padding:.42rem .6rem;min-height:2.35rem;border:0}
+.review-sequence button span {font:1.16rem var(--mono)}
+.review-edits {display:flex;align-items:center;gap:.43rem;flex-wrap:wrap}
+.review-edits button {flex:auto}
+.review-test:has(.study-review:not(:empty)) > small,.study-review:empty {display:none}
+.study-review {display:grid;gap:.6rem;scroll-margin-block:5rem 1rem}
+.study-review h3 {color:var(--accent);margin-bottom:0}
+.study-review[data-found=true] h3 {color:var(--good)}
+.review-rail {display:flex;gap:.32rem;position:relative;align-items:center;flex-wrap:wrap}
+.review-rail button {font:700 .94rem var(--mono);padding:.4rem .55rem;min-width:2.78rem}
+.review-rail button[data-diff=true] {color:var(--signal);background:var(--wash);border-color:currentColor}
+.review-rail button[aria-pressed=true] {outline:2px solid var(--ink);outline-offset:1px}
+.review-rail button[aria-pressed=true][data-diff=true] {background:var(--rose);color:var(--plum)}
+.review-readings {display:grid;gap:.6rem;grid-template-columns:repeat(2,minmax(0,1fr))}
+.review-reading {display:grid;grid-template-rows:subgrid;grid-row:span 5;gap:.25rem;padding:.75rem;border-radius:.4rem;color:var(--ink);background:var(--quiet)}
+.review-reading small {margin-top:.18rem;font-size:.81rem}
+.review-reading code {white-space:pre-wrap;color:var(--ink);font-size:.85rem;line-height:1.45;overflow-wrap:anywhere}
+.review-reading code.different {color:var(--good);font-weight:750}
+.review-reading + .review-reading code.different {color:var(--signal)}
+.review-announce {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.review-panel :is(button,select):focus-visible {outline:3px solid var(--accent);outline-offset:2px}
+@media (max-width:49rem) {
+  .review-panel .study-content {grid-template-columns:minmax(0,1fr)}
+  .review-brief,.review-test {padding:1rem;gap:.72rem}
+  .review-brief {border-inline-end:0;border-bottom:1px solid var(--line)}
+  .review-edits button:first-child {flex-basis:100%}
+}
+@media (max-width:32rem) {
+  .review-readings {grid-template-columns:minmax(0,1fr)}
+  .review-reading {grid-template-rows:auto;grid-row:auto}
+  .review-panel .study-top h2 {font-size:1.6rem}
+}
+@media (forced-colors:active) {
+  .review-panel button {border:1px solid ButtonText}
+  .review-panel button:disabled {border-style:dashed;color:GrayText}
+}

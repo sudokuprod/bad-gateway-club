@@ -413,6 +413,10 @@
 
   const activity = {
     "Note added": "Заметка добавлена",
+    "Load run · 12/12 orders confirmed": "Нагрузка · подтверждено 12 из 12 заказов",
+    "Load run · orders unconfirmed": "Нагрузка · не все заказы подтверждены",
+    "Load run · interrupted": "Нагрузка · проба прервана",
+    "Load run · unavailable": "Нагрузка · проба недоступна",
     "Check unavailable": "Проверка недоступна",
     "Opened the debrief": "Открыт разбор"
   };

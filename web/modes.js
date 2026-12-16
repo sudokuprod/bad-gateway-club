@@ -17,7 +17,7 @@ window.bgcModes = (() => {
     ["Data integrity", "Целостность данных", "ledger billing writers profile prices coupon"],
     ["Observability", "Наблюдаемость", "alerts latency report probes"],
     ["Safe releases", "Безопасный релиз", "rollout deploy drain canary rollback"],
-    ["AI operations", "Эксплуатация ИИ", "inference evals copilot"]
+    ["AI operations", "Эксплуатация ИИ", "inference evals copilot modelgate"]
   ];
   const changedCause = (id, facts, library) => library?.dynamic?.includes(id) &&
     facts.includes(["delivery", "retries", "probes"].includes(id) ? "alternate" : "replay");
@@ -145,88 +145,14 @@ window.bgcModes = (() => {
       "Сводка хранится локально в рамках одной сессии даже после остановки лабораторий. Пустая колонка означает, что пока нет данных."));
   }
 
-  // Bounded local fault models. A counterexample must exercise the reference
-  // and the proposed change on exactly the same ordered set of operations.
-  function replay(steps, revision) {
-    const receipts = new Map(), shipments = [], responses = [], snapshots = [];
-    for (const event of steps) {
-      if (event === "restart") {
-        if (revision === "A") receipts.clear();
-      } else {
-        const key = revision === "B" ? "sku-5" : event;
-        if (!receipts.has(key)) {
-          shipments.push(event);
-          receipts.set(key, event);
-        }
-        responses.push(receipts.get(key));
-      }
-      snapshots.push({sent:shipments.join(", "), receipts:responses.join(", ")});
-    }
-    return snapshots;
-  }
-
   function review() {
-    const {body} = sheet(local("Review a proposed fix", "Ревью исправления"));
-    body.append(text("p",
-      "A team changed how orders are remembered. Both A and B buy the same item. Sending an order again should return its original receipt and leave one shipment. This must also hold after a restart.",
-      "Команда изменила учёт заказов. В заказах A и B один и тот же товар. Повтор должен вернуть исходную квитанцию и сохранить одну отгрузку по заказу, в том числе после перезапуска."),
-      text("small", "Local simulation. A review does not change your Linux lab results.",
-        "Локальная модель. Результат ревью не меняет прогресс по лабораториям Linux."));
-    const revisions = block("study-line");
-    const actions = block("study-line");
-    const sequence = block("study-steps");
-    const output = block("study-review");
-    output.setAttribute("aria-live","polite");
-    let revision = "A";
-    const steps = [];
-    const label = id => id === "restart" ? local("Restart","Перезапуск") : local("Send ","Заказ ") + id;
-    const run = action(local("Compare results", "Сравнить результаты"), () => {
-      const truth = replay(steps, "reference"), patch = replay(steps, revision);
-      const mismatch = truth.findIndex((a,i) => a.sent !== patch[i].sent || a.receipts !== patch[i].receipts);
-      const index = mismatch < 0 ? steps.length - 1 : mismatch;
-      output.replaceChildren(element("h3", mismatch < 0 ? local("Same result", "Различий нет") :
-        local("Counterexample at action ", "Различие на действии ") + (index + 1)));
-      output.dataset.found = String(mismatch >= 0);
-      for (const [name, result] of [[local("Reference", "Эталон"), truth[index]],
-                                   [local("Patch ", "Правка ") + revision, patch[index]]]) {
-        const row = block("study-result");
-        row.append(element("strong",name),
-          element("span",local("Shipments · ","Отгрузки · ") + (result.sent || "—")),
-          element("span",local("Receipts · ","Квитанции · ") + (result.receipts || "—")));
-        output.append(row);
-      }
-      output.append(mismatch < 0 ? text("p","Try another sequence. One match cannot prove the patch correct.",
-        "Измените последовательность. Одного совпадения недостаточно, чтобы подтвердить исправность.") :
-        text("p","Which user was affected? Reduce the sequence until removing any action hides the defect.",
-          "Кого затронул сбой? Сократите пример так, чтобы без любого из оставшихся действий дефект исчезал."));
-      output.scrollIntoView({block:"nearest"});
-    },true);
-    run.id = "compare-revision";
-    const undo = action(local("Undo", "Отменить"), () => { steps.pop(); draw(); });
-    const clear = action(local("Reset", "Сначала"), () => { steps.length = 0; draw(); });
-    function draw() {
-      for (const btn of revisions.children) btn.setAttribute("aria-pressed", String(btn.dataset.revision === revision));
-      for (const btn of actions.children) btn.disabled = steps.length >= 8;
-      run.disabled = undo.disabled = clear.disabled = !steps.length;
-      sequence.replaceChildren(...steps.map((key,i) => element("span", (i + 1) + " · " + label(key))));
-      if (!steps.length) sequence.append(text("p", "Build a test with up to 8 actions.", "Соберите проверку из 1–8 действий."));
-      output.replaceChildren();
-      delete output.dataset.found;
+    const panel = sheet(local("Review a proposed fix", "Ревью исправления"));
+    if (!window.reviewDesk || !window.bgcReview) {
+      panel.body.append(text("p", "Reopen the updated catalogue with ./bgc --web.",
+        "Откройте обновлённый каталог командой ./bgc --web."));
+      return;
     }
-    for (const id of ["A","B"]) {
-      const btn = action(local("Patch ", "Правка ") + id, () => { revision = id; draw(); });
-      btn.dataset.revision = id;
-      revisions.append(btn);
-    }
-    for (const id of ["A","B","restart"]) {
-      const btn = action(label(id), () => { steps.push(id); draw(); });
-      btn.dataset.event = id;
-      actions.append(btn);
-    }
-    const bar = block("study-line");
-    bar.append(run, undo, clear);
-    body.append(revisions, text("h3","Test sequence","Последовательность"), actions, sequence, bar, output);
-    draw();
+    window.reviewDesk(panel, catalog, {action, element, block, local});
   }
 
   // A shift carries a handoff, never the source shell, into the next environment.
@@ -287,8 +213,8 @@ window.bgcModes = (() => {
       },true));
     } else unavailable(body);
   }
-  const switchNote = () => text("p", "Save changes before switching. The current shell and its jobs will close.",
-    "Сохраните изменения перед переходом. Текущий терминал и его задачи завершатся.");
+  const switchNote = () => text("p", "Save edits before switching. Bash and its jobs close, and the lab pauses.",
+    "Сохраните правки перед переходом. Bash и его задачи завершатся, лаборатория встанет на паузу.");
   function unavailable(body) {
     body.append(text("p","No eligible lab is available. Choose a different incident or start a fresh session on the host.",
       "Нет доступной попытки. Выберите другой инцидент или создайте новую сессию в терминале компьютера."),
@@ -310,7 +236,7 @@ window.bgcModes = (() => {
     $("#history-title").after(profileLink);
     return () => {
       group.setAttribute("aria-label",local("Training mode", "Формат тренировки"));
-      const {library, starting} = api.info();
+      const {library, starting, historyReady} = api.info();
       const selected = window.walkthrough.guided() ? "academy" : "practice";
       for (const btn of group.children) {
         const key = btn.dataset.mode;
@@ -320,7 +246,7 @@ window.bgcModes = (() => {
         else btn.setAttribute("aria-haspopup","dialog");
       }
       profileLink.textContent = local("Skill map","Карта навыков");
-      profileLink.disabled = !library || starting;
+      profileLink.disabled = !historyReady || starting;
     };
   }
 

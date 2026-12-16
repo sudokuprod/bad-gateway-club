@@ -231,7 +231,7 @@
     "Reconnect if Bash is still open. To resume a detached shift, run this on the host.":
       "Если Bash ещё открыт, переподключитесь. Чтобы вернуться к смене, выполните команду на хосте.",
     "Check that Bash is open and use the latest link from your terminal.": "Проверьте, открыт ли Bash, и используйте последнюю ссылку из терминала.",
-    "Bash closed. Your lab is still running.": "Bash закрыт. Лаборатория продолжает работать.",
+    "Bash closed. Check the container with ./bgc status.": "Bash закрыт. Проверьте состояние контейнера командой ./bgc status.",
     "Another tab is using this terminal.": "Терминал уже открыт в другой вкладке.",
     "The terminal disconnected.": "Связь с терминалом прервалась.",
     "Return to the first tab or close it and reconnect here.": "Вернитесь в первую вкладку или закройте её и подключитесь здесь.",

@@ -80,9 +80,53 @@ class Routes(unittest.TestCase):
         self.desk.stopped.set()
         self.assertEqual(request(self.desk, "/terminal", headers=headers)[0], 503)
 
+    def test_only_the_active_desk_waits_for_a_new_snapshot(self):
+        desk = self.desk
+        desk.updates = observer._Updates()
+        desk.updates.publish(desk, b"first")
+        auth = "Authorization: Bearer " + TOKEN
+        cursor = "X-BGC-Revision: 1"
+        with patch.object(desk.updates.published, "wait_for") as wait:
+            self.assertEqual(request(desk, "/state", headers=[cursor])[0], 403)
+            for extra in ([], ["X-BGC-Revision: 0"]):
+                status, headers, body = request(desk, "/state", headers=[auth, *extra])
+                self.assertEqual((status, body, headers["X-BGC-Revision"]), (200, b"first", "1"))
+            self.watch.snapshot = b"watch"
+            self.watch.authorization = AUTH
+            _, headers, body = request(self.watch, "/state", headers=[auth, cursor])
+            self.assertEqual((body, headers["X-BGC-Revision"]), (b"watch", None))
+            wait.assert_not_called()
+
+            def publish(predicate, timeout):
+                self.assertFalse(predicate())
+                self.assertLess(timeout, 2)
+                desk.updates.publish(desk, b"second")
+                self.assertTrue(predicate())
+
+            wait.side_effect = publish
+            status, headers, body = request(desk, "/state", headers=[auth, cursor])
+            self.assertEqual((status, body, headers["X-BGC-Revision"]), (200, b"second", "2"))
+            wait.assert_called_once()
+            wait.side_effect = lambda *a, **k: desk.stopped.set()
+            self.assertEqual(request(desk, "/state", headers=[auth, "X-BGC-Revision: 2"])[0], 503)
+
+    def test_output_wakes_a_single_sampler_without_accelerating_idle_reads(self):
+        desk = self.desk
+        desk.stopped = Mock()
+        desk.stopped.is_set.side_effect = [False, False, False, False, False, False, True]
+        desk.bridge.output = Mock()
+        desk.bridge.output.wait.side_effect = [False, True, True]
+        with patch.object(observer, "_snapshot", return_value={}) as snapshot, \
+                patch.object(observer.time, "monotonic", side_effect=[0, 1, 1.125, 2, 2.5]):
+            observer._poll(desk, None, "synthetic", "checkout", "trial")
+        self.assertEqual(snapshot.call_count, 3)
+        self.assertEqual(desk.bridge.output.clear.call_count, 3)
+        self.assertEqual(desk.bridge.output.wait.call_args_list, [call(.75)] * 3)
+        self.assertEqual(desk.stopped.wait.call_args_list, [call(.125), call(.06)])
+
     def test_assets_and_socket_policy_are_limited_to_web(self):
         self.assertEqual(set(observer.DESK_ASSETS), {
-            "modes.js", "modes.css", "pulse.js", "pulse.css",
+            "modes.js", "modes.css", "pulse.js", "pulse.css", "experiments.js", "experiments.css",
             "lessons.js", "walkthrough.js", "walkthrough.css",
             "terminal.js", "terminal.css", "vendor/xterm.js", "vendor/xterm.css", "vendor/addon-fit.js"})
         with patch.object(observer, "WEB") as folder:
@@ -246,6 +290,7 @@ class Bridge(unittest.TestCase):
                 patch.object(deskbridge, "read_frame", return_value=(1, b'{"ack":3}')):
             self.bridge._stream(self.conn, None, SIZE, True)
         self.assertEqual([source in c.args[0] for c in select.call_args_list], [True, False, True])
+        self.assertTrue(self.bridge.output.is_set())
         self.assertEqual(self.bridge.history, b"cdef")
         self.assertTrue(self.bridge.finished.is_set())
         self.conn.sendall.assert_has_calls([

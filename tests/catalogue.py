@@ -18,22 +18,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from chooser import retry_name, key
 from engine import Engine
 from attached import LAUNCH
-from desk import host_output, request, snapshot, terminal, upgrade
+from desk import request, snapshot, terminal, upgrade, ChooserOutput
 from terminal import OUT, ROOT, require
 
 
 def containers(session):
     status = subprocess.run(["./bgc", "status"], cwd=ROOT, timeout=30,
                             check=True, text=True, capture_output=True)
-    return set(re.findall(r"^breakfix-([a-z]+)-" + re.escape(session) + r"\s", status.stdout, re.M))
+    return set(re.findall(r"^(?:bgc|breakfix)-([a-z]+)-" + re.escape(session) + r"\s", status.stdout, re.M))
 
 
 def library(url, active, running):
     code, raw = request(url, path="/library")
     require(code == 200 and url.fragment[5:].encode() not in raw, "Missing or sensitive library")
     data = json.loads(raw)
-    require(data["active"] == active and sorted(data["running"]) == sorted(running),
-            "Wrong active or running labs for this session")
+    require(data["active"] == active and data["running"] == ([active] if active else [])
+            and sorted(data["paused"]) == sorted(case for case in running if case != active),
+            "Wrong active, running or paused labs for this session")
 
 
 def choose(url, case, *, reject=False, **extra):
@@ -63,6 +64,59 @@ def switch(url, case):
     return url._replace(fragment="desk=" + key)
 
 
+def manage(url, action, *, reject=False, **fields):
+    with upgrade(url, path="/choose") as channel:
+        # Keep even the extra ID test within this client's 125-byte frame limit.
+        payload = dict(token=url.fragment[5:], action=action, **fields)
+        channel.send(json.dumps(payload, separators=(",", ":")).encode(), 1)
+        opcode, body = channel.receive()
+        if reject:
+            require(opcode == 8, "Unexpected response to an invalid management request")
+            return
+        require(opcode == 1 and url.fragment[5:].encode() not in body and not re.search(rb"[a-f0-9]{64}", body),
+                "Missing management result or exposed a private identifier")
+        return json.loads(body)
+
+
+def controls(url, session):
+    listing = manage(url, "inventory")
+    require(listing["all"] is False and listing["used"] == len(listing["items"]) == 2 and listing["limit"] == 4,
+            "Unexpected inventory scope or capacity")
+    handles = {}
+    for item in listing["items"]:
+        case = item["slot"]
+        require(case in ("stock", "prices") and item["name"] == f"bgc-{case}-{session}" and not item["foreign"],
+                "Unexpected container in the catalogue")
+        require(item["current"] is (case == "stock") and item["state"] == ("running" if case == "stock" else "paused"),
+                "Inventory does not reflect the resumed terminal")
+        require("id" not in item and re.fullmatch("[a-f0-9]{32}", item["handle"]), "Expected an opaque handle")
+        handles[case] = item["handle"]
+    require(len(set(handles.values())) == 2, "Missing or duplicate controls")
+    return handles
+
+
+def check_management(url, session):
+    engine = Engine()
+    cid = engine.identity("prices", session)
+    handles = controls(url, session)
+    # A caller cannot add a different target to a legitimate request or use a Docker ID as a handle.
+    manage(url, "pause", handle=handles["stock"], id=cid[:12], reject=True)
+    require(manage(url, "pause", handle=handles["stock"]) == {"error": "busy"},
+            "Attached Bash did not prevent pause")
+    require(manage(url, "discard", handle=cid[:32]) == {"error": "changed"}, "Accepted an unissued handle")
+    handles = controls(url, session)
+    proof = manage(url, "discard", handle=handles["prices"])
+    require(set(proof) == {"confirm"} and re.fullmatch("[a-f0-9]{32}", proof["confirm"])
+            and proof["confirm"] not in handles.values(), "Missing separate discard confirmation")
+    refreshed = controls(url, session)
+    require(set(handles.values()).isdisjoint(refreshed.values()), "Inventory reused old handles")
+    require(manage(url, "confirm", handle=proof["confirm"]) == {"error": "changed"},
+            "Refreshing the inventory did not revoke the pending deletion")
+    same = engine.management("prices", session)
+    require(same["id"] == cid and same["state"] == "paused", "The original paused lab did not survive cancellation")
+    print("PASS  container controls · isolated inventory, attached Bash, rejected ID, revoked confirmation")
+
+
 def exercise(url, session):
     require(request(url, authorized=False, path="/library")[0] == 403, "Unprotected lab list")
     require(request(url)[0] == 404 and request(url, path="/terminal")[0] == 404, "Early terminal access")
@@ -72,6 +126,7 @@ def exercise(url, session):
             pass
     wrong = url._replace(fragment="desk=" + secrets.token_hex(16))
     choose(wrong, "stock", reject=True)
+    manage(wrong, "inventory", reject=True)
     choose(url, "unknown", reject=True)
     choose(url, "stock", reject=True, session=session)
     library(url, None, [])
@@ -105,6 +160,7 @@ def exercise(url, session):
     with terminal(resumed) as shell:
         shell.output()
         require(snapshot(resumed, "open", "note")["case"] == "stock", "Lost the first timeline")
+        check_management(resumed, session)
         shell.command("cat chooser.txt", "\nstock-file\n")
         shell.send(b"exit 0\r")
         while shell.receive()[0] == 2:
@@ -122,6 +178,7 @@ def launch(port, *, chrome=False, practice=False, on_call=False, spaced=False):
     env.pop("NO_COLOR", None)
     termios.tcsetwinsize(slave, (32, 118))
     child = None
+    capture = ChooserOutput(master)
     try:
         try:
             child = subprocess.Popen([sys.executable, "-B", "-c", LAUNCH, "--web", "--session", session, "--seed", "trial-c",
@@ -143,8 +200,7 @@ def launch(port, *, chrome=False, practice=False, on_call=False, spaced=False):
             subprocess.run(["node", test], cwd=ROOT, input=link, text=True, timeout=150, check=True)
         else:
             exercise(url, session)
-        require(child.wait(timeout=20) == 0, "Chooser did not exit with Bash")
-        require(not re.search(rb"[a-f0-9]{32}", host_output(master)), "Possible key in launcher output")
+        capture.verify_exit(child)
         expected = {"checkout", "uploads"} if practice else {"stock", "prices"}
         if spaced:
             expected = {"delivery", "rates", "stock"}
@@ -164,6 +220,7 @@ def launch(port, *, chrome=False, practice=False, on_call=False, spaced=False):
             raise RuntimeError("Chooser still serving after exit")
     finally:
         os.close(receive)
+        capture.close()
         os.close(master)
         if child is not None:
             if child.poll() is None:

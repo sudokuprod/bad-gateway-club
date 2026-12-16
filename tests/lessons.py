@@ -28,8 +28,8 @@ INIT = "BF_PANEL_FD=3 TERM=dumb\nsource /opt/bf/bashrc || exit 2\n"
 DIAGNOSTIC = re.compile(r"(?:http|logs|files|procs|sockets|df|du|ls|cat|head|tail|wc)(?: [\w ./:'\",{}\[\]-]+)?")
 # Allow just the fixed, read-only snapshot comparison in the ledger lesson.
 COMPARE_BACKUPS = "for f in backup-*.db; do echo \"$f\"; python -m sqlite3 \"$f\" 'SELECT * FROM entries'; done"
-REPAIR = re.compile(r"\b(?:chmod\s+\S+|sed\s+-i|reload\s+(?:proxy|stock|space|events|delivery|uploads|prices|rollout|papers|coupon|alerts|latency|probes|retries|deploy|ledger)"
-                    r"|(?:listen|upstream|host|header_budget|pool_size|dedupe_by|retention|live_source|max_body|cache|sink|ack|clock|pool|liveness|readiness|threshold|minutes|guard|scope|database|retry|client_retries|gateway_retries|count|p95_ms)\s*=\s*\w+)"
+REPAIR = re.compile(r"\b(?:chmod\s+\S+|sed\s+-i|reload\s+(?:proxy|stock|space|events|delivery|uploads|prices|rollout|papers|coupon|alerts|latency|probes|retries|deploy|ledger|modelgate)"
+                    r"|(?:listen|upstream|host|header_budget|pool_size|dedupe_by|retention|live_source|max_body|cache|sink|ack|clock|pool|liveness|readiness|threshold|minutes|guard|scope|compare|rollback|database|retry|client_retries|gateway_retries|count|p95_ms)\s*=\s*\w+)"
                     r"|--replace\b", re.I)
 
 # Match evidence visible in the terminal, independent of PIDs, dates and whitespace.

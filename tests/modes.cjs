@@ -22,12 +22,27 @@ async function scenario(browser) {
   page.on("pageerror", e => errors.push(e.stack));
   page.setDefaultTimeout(4500);
   let current = null, passed = false, probe = false, history = {};
-  await page.exposeFunction("selectLab", id => {current = id; passed = probe = false;});
+  const launches = [];
+  let rejectNext;
+  await page.exposeFunction("selectLab", id => {
+    launches.push(id);
+    if (rejectNext) {
+      const reason = rejectNext;
+      rejectNext = null;
+      return {error:reason};
+    }
+    current = id;
+    passed = probe = false;
+    return {desk:"a".repeat(32)};
+  });
   if (process.env.BREAKFIX_AXE === "1") await page.addInitScript({path:require.resolve("axe-core/axe.min.js")});
   await page.addInitScript(() => {
+    let releasing = false;
     window.WebSocket = class {
       static OPEN = 1;
+      static CLOSED = 3;
       constructor(url) {
+        if (url.endsWith("/choose") && releasing) throw new Error("Switched before terminal close");
         this.url = url;
         this.readyState = 1;
         setTimeout(() => this.onopen(), 10);
@@ -36,11 +51,19 @@ async function scenario(browser) {
         if (typeof raw !== "string") return;
         const message = JSON.parse(raw);
         if (this.url.endsWith("/choose")) {
-          await window.selectLab(message.case);
-          this.onmessage({data:JSON.stringify({desk:"a".repeat(32)})});
+          this.onmessage({data:JSON.stringify(await window.selectLab(message.case))});
         } else if (message.token) this.onmessage({data:"ready"});
       }
-      close() {this.readyState = 3;}
+      close() {
+        if (this.readyState !== 1) return;
+        this.readyState = 2;
+        if (this.url.endsWith("/terminal")) releasing = true;
+        setTimeout(() => {
+          this.readyState = 3;
+          releasing = false;
+          this.onclose?.();
+        }, 60);
+      }
     };
   });
   await page.route("**/*",route => {
@@ -69,6 +92,12 @@ async function scenario(browser) {
       [...document.querySelectorAll("dialog")].every(d => d.scrollWidth <= d.clientWidth)),name);
     assert.deepEqual(errors,[]);
     if (shotDir) await page.screenshot({path:path.join(shotDir,name+".png")});
+    if (shotDir && name === "review-en") {
+      const field = await page.locator(".review-brief label").boundingBox();
+      await page.screenshot({path:path.join(shotDir,"exercise.png"), clip:{
+        x:field.x-14,y:field.y-12,width:field.width+28,height:field.height+24
+      }});
+    }
     if (process.env.BREAKFIX_AXE === "1") {
       const issues = await page.evaluate(async () => (await axe.run()).violations.map(v =>
         [v.id,v.nodes.map(n => n.target)]));
@@ -81,6 +110,10 @@ async function scenario(browser) {
     await page.locator("#session").filter({hasText:id}).waitFor();
     await page.locator("#connection.pass").waitFor();
   }
+  async function expectFailure(reason) {
+    await page.locator('#launch-error[data-reason="'+reason+'"]:visible').waitFor();
+    assert.equal(await page.locator("#begin-lab").getAttribute("aria-busy"), "false");
+  }
   async function reset() {
     current=null;
     await page.goto(host + "#choose=" + "a".repeat(32));
@@ -88,6 +121,15 @@ async function scenario(browser) {
     await page.locator("#begin-lab:enabled").waitFor();
   }
   try {
+    // A transient catalogue outage must not expire the key or start a lab.
+    await page.route(host + "library", route => route.fulfill({status:503}), {times:1});
+    await page.goto(host + "#choose=" + "a".repeat(32));
+    await expectFailure("catalogue");
+    await click("[data-case=stock]");
+    await click("#begin-lab");
+    await page.locator("#launch-error").waitFor({state:"hidden"});
+    assert.equal(await page.locator("[data-case=stock]").getAttribute("aria-pressed"),"true");
+    assert.equal(launches.length,0);
     await reset();
     assert.equal(await page.locator("[data-mode]").count(),6);
     await check("catalogue");
@@ -106,11 +148,15 @@ async function scenario(browser) {
     await page.keyboard.press("Escape");
     await click("#open-history");
     await check("catalogue-small");
+    await require("./select-field.cjs")(page,"#path-compact");
     await page.selectOption("#path-compact", "ai");
-    assert.equal(await page.locator("#lab-rows button:visible").count(),3);
+    assert.equal(await page.locator("#lab-rows button:visible").count(),4);
     await page.locator("[data-case=inference]:visible").waitFor();
     await check("ai-small");
+    await require("./review-ui.cjs")(page,check);
+    assert.equal(launches.length,0);
     await page.selectOption("#path-compact", "all");
+    await click("[data-case=delivery]");
     await click("[data-mode=review]");
     for (const step of ["A","restart","A"]) await click("[data-event="+step+"]");
     await click("#compare-revision");
@@ -139,7 +185,22 @@ async function scenario(browser) {
     assert(!content.includes("must be absent") && !content.includes("a".repeat(32)));
     await page.keyboard.press("Escape");
     await reset();
-    await start("challenge",/./);
+    // A failed draw stays secret. Only a deliberate retry can resend it.
+    const preview = await page.locator("#preview-title").textContent();
+    rejectNext = "launch";
+    await click("[data-mode=challenge]");
+    await click("dialog .study-primary");
+    await expectFailure("launch");
+    const draw = launches.at(-1), count = launches.length;
+    assert.equal(await page.locator("#preview-title").textContent(),preview);
+    await click("[data-lang=en]");
+    assert.match(await page.locator("#begin-lab").textContent(), /same challenge/i);
+    assert.equal(launches.length,count);
+    await click("#begin-lab");
+    await page.locator("#connection.pass").waitFor();
+    assert.equal(launches.length,count+1);
+    assert.equal(current,draw);
+    await click("[data-lang=ru]");
     assert.notEqual(current,"checkout");
     assert(!await page.locator("#guide-toggle").isVisible());
     await page.reload();
@@ -152,7 +213,13 @@ async function scenario(browser) {
       await page.locator("#verdict.pass").waitFor();
       await click("#incident-report");
       await check("oncall-"+id);
+      if (id==="drain") rejectNext = "snapshot";
       await click("[data-stage="+id+"]");
+      if (id==="drain") {
+        await expectFailure("snapshot");
+        assert.equal(await page.locator("[data-case=drain]").getAttribute("aria-pressed"),"true");
+        await click("#begin-lab");
+      }
       await page.locator("#session").filter({hasText:id}).waitFor();
     }
     await page.locator("#connection.pass").waitFor();
@@ -178,6 +245,38 @@ async function scenario(browser) {
     probe=true;
     await page.locator("#step-clue").filter({hasText:/Последний запрос/}).waitFor();
     await check("adaptive");
+    // A profile must not snapshot old attempts while the catalogue is refreshing.
+    await page.locator("#open-skills:enabled").waitFor({state:"attached"});
+    let release;
+    const pending = new Promise(resolve => { release = resolve; });
+    await page.route(host + "library", async route => { await pending; await route.abort(); }, {times:1});
+    await click("#all-labs");
+    await click("#open-history");
+    assert(await page.locator("#open-skills").isDisabled());
+    release();
+    await expectFailure("catalogue");
+    assert(await page.locator("#open-skills").isDisabled());
+    const beforeReconnect = launches.length;
+    await click("#begin-lab");
+    await page.locator("#open-skills:enabled").waitFor();
+    assert(await page.locator("#launch-error").isHidden());
+    assert.equal(launches.length,beforeReconnect);
+    await click("#open-history");
+    await click("[data-case=ledger]");
+    for (const reason of ["busy","baseline","docker","terminal","unavailable","build"]) {
+      rejectNext = reason;
+      await click("#begin-lab");
+      await expectFailure(reason);
+      assert.equal(launches.at(-1),"ledger");
+    }
+    assert.equal(launches.length,beforeReconnect+6);
+    assert.match(await page.locator("#launch-error").innerText(),/\.\/bgc --web --session practice-new/);
+    assert(await page.locator("#begin-lab").isDisabled());
+    await click("[data-case=stock]");
+    assert(await page.locator("#launch-error").isHidden());
+    await click("#begin-lab");
+    await page.locator("#session").filter({hasText:"stock"}).waitFor();
+    assert.equal(current,"stock");
     const older = {case:"delivery",id:"a".repeat(20),step:0,help:true,repeat:false,solo:false,opened:at,passed:at};
     const later = (id, n) => ({...older,case:id,id:String(n).repeat(20),passed:"2026-10-0"+n+"T04:02:12Z"});
     history={dynamic:["delivery"],running:["delivery"],identities:{delivery:older.id},
@@ -199,6 +298,13 @@ async function scenario(browser) {
     assert(await due.evaluate(b => b.getBoundingClientRect().bottom < innerHeight));
     await click("dialog details summary");
     await check("skill-counts");
+    rejectNext = "terminal";
+    await due.click();
+    await expectFailure("terminal");
+    rejectNext = "snapshot";
+    await click("#begin-lab");
+    await expectFailure("snapshot");
+    assert.deepEqual(launches.slice(-2),["delivery:repeat","delivery:repeat"]);
     await page.setViewportSize({width:1280,height:720});
     history.skills.delivery.push("alternate");
     await openMap();

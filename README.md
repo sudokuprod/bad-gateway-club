@@ -4,7 +4,7 @@
 
 # Interactive DevOps training
 
-**Bad Gateway Club** is a local DevOps trainer with **34 Linux labs and 53 incident variants**. Diagnose HTTP failures, recover SQLite data, investigate release regressions and evaluate the cost and quality of AI services.
+**Bad Gateway Club** is a local DevOps trainer with **35 Linux labs and 55 incident variants**. Diagnose HTTP failures, recover SQLite data, investigate release regressions and evaluate the cost and quality of AI services.
 
 Each lab runs in its own Docker container. Work in a browser-based Bash terminal alongside live metrics, an evolving service map and a timeline. Optional guidance helps you interpret each observation. Automated checks send new requests and verify the outcome for customers, including what happens after a retry or a restart.
 
@@ -48,7 +48,7 @@ At the last step, choose **I’m stuck**. Ask how to use a tool, what to look fo
 
 ## Ten practice paths
 
-Open **All labs** to choose a path. Guidance fades across three exercises. The middle ticket lets you reveal each command when you need it. The final ticket opens in Independent mode. Help remains available from the toolbar.
+Open **All labs** to choose a path. Nine paths have three exercises. AI engineering has four. Between the first and last tickets you can reveal each command when you need it. The final ticket opens in Independent mode. Help remains available from the toolbar.
 
 | Path | What you will practice |
 | --- | --- |
@@ -61,13 +61,19 @@ Open **All labs** to choose a path. Guidance fades across three exercises. The m
 | **Under load** | Retire a replica, drain a queue after a burst and decide whether to stop a canary. |
 | **Infrastructure** | Investigate client trust, long-lived connections and file limits. |
 | **Consistency** | Read a recent update, audit a latency report and protect data during a rollback. |
-| **AI engineering** | Control inference costs, catch a regression by language and review an assistant’s advice. |
+| **AI engineering** | Control inference costs, compare languages, roll back a model safely and review an assistant’s advice. |
 
 ## Six ways to practice
 
-**Academy** offers guidance as you investigate. **Practice** starts with a bare prompt. **Challenge** draws a ticket for an independent attempt. **On-call** links three isolated labs through your handoff and a decision about the release. **Review** lets you build a counterexample and replay it against two local models. **Interview** gives you a place to record a prediction and prepare a one-minute handoff.
+**Academy** offers guidance as you investigate. **Practice** starts with a bare prompt. **Challenge** draws a ticket for an independent attempt. **On-call** links three isolated labs through your handoff and a decision about the release. **Review** offers 14 proposed changes across seven topics. Compare a change with the reference after each action and trim the sequence while keeping the failure visible. **Interview** gives you a place to record a prediction and prepare a one-minute handoff.
 
 Open **Skill map** to find your next exercise across seven skill areas. After an investigation, select **Report** to review your observations and save a text file locally. Save your draft before leaving the page.
+
+### Follow twelve orders through a burst
+
+In `checkout` open **Load** and insert `wave` at an empty Bash prompt. Press Enter. The client sends two spaced orders, eight in quick succession and two more after a pause. Select any bar to compare the write with the read-back. Run it again after your change. Use `check` for the full recovery test.
+
+![Twelve order pairs with the selected write and read-back in Bash](docs/wave.png)
 
 ### Compare the service before and after a change
 
@@ -81,7 +87,7 @@ Open **Map**, select a service and compare two requests in **Logs**. **Back to m
 
 ### Practice a different cause
 
-In **My progress → Skill map**, revisit an earlier ticket after recovering two other services. Keep the original lab running to get a separate, independent attempt with another cause. After `receipt`, the map can also suggest `billing` to test the same skill in a different context.
+In **My progress → Skill map**, revisit an earlier ticket after recovering two other services. Keep the original container, running or paused, to try a different cause in a separate lab. After `receipt`, the map can also suggest `billing` to test the same skill in a different context.
 
 ### Interview preparation
 
@@ -95,11 +101,15 @@ In the `./bgc --web` catalogue, **My progress** separates a successful service c
 
 After relevant edits or reloads, the lab sends fresh traffic when Bash returns to the prompt. For Checkout, five different orders must survive creation and readback. A fresh pair of processes must also handle an order using the saved settings. Run `check` to measure the service yourself. Once a check finishes, `check --details` shows that result without sending new traffic.
 
-In 19 labs a second cause can produce the same ticket. **Try independently** preserves your work in the original lab. To discard an existing attempt and switch its cause from the host, use `./bgc reset receipt --shuffle` and rejoin with `./bgc shell receipt --web`. A regular reset keeps the cause.
+In 20 labs a second cause can produce the same ticket. **Try independently** preserves your work in the original lab. To discard an existing attempt and switch its cause from the host, use `./bgc reset receipt --shuffle` and rejoin with `./bgc shell receipt --web`. A regular reset keeps the cause.
 
 ## AI engineering in DevOps
 
-Run `./bgc start inference --web` to investigate the cost and latency of AI summaries. Continue with `evals` and `copilot`. All three labs use reproducible local traces. They require no API keys and never execute model suggestions. Some other labs model distributed behaviour, including replica lag and client trust. The [field guide](docs/FIELD-GUIDE.md#choose-another-incident) describes each target.
+Run `./bgc start inference --web` to investigate the cost and latency of AI summaries. Continue with `evals`, `modelgate` and `copilot`. All four labs use reproducible local traces. They require no API keys and never execute model suggestions. Some other labs model distributed behaviour, including replica lag and client trust. The [field guide](docs/FIELD-GUIDE.md#choose-another-incident) describes each target.
+
+Run `./bgc start modelgate --web` and open **Rollout**. The first replay scores 7/8 on both versions. Compare languages and follow requests already in the queue. Try a change that affects price alone, then a different sample set. Will the next request still reach the right version?
+
+![Canary rollout with paired scores, mean cost and completed requests](docs/rollout.png)
 
 Check labelled measurements from two releases on the same examples. Both files below score **7/8 overall**, but the candidate loses accuracy on English requests. Its p95 latency and cost also rise for that group. The first command passes the absolute budgets. The second catches the regression and returns exit code 1.
 
@@ -118,17 +128,26 @@ Check labelled measurements from two releases on the same examples. Both files b
 | Intermediate | A stalled print queue, a full disk after cleanup, stale prices behind a 200, early coupon expiry, missed alerts, an empty p95 report, API restarts |
 | Advanced | A growing file count, duplicate shipments, another 502 on returns, intermittent order failures, missing invoices, retry amplification, overlapping deployments, ledger recovery |
 
-Open **All labs** to choose a new ticket. Save your changes before switching. The current shell closes and its container keeps running. See the [34 recovery targets](docs/FIELD-GUIDE.md#choose-another-incident).
+Open **All labs** to choose a new ticket. See the [35 recovery targets](docs/FIELD-GUIDE.md#choose-another-incident).
 
-## Saving a report and stopping a lab
+## Switching labs and saving your work
 
-Type `exit` in Bash. On your host, list running sessions, optionally save a report and stop the lab. Replace `checkout` with your lab ID. Stopping discards temporary files. Replays use a separate `rep-…` session. Use the exact `--session` shown in the launcher to export or stop one.
+Save edits before switching labs. The catalogue closes the previous shell and pauses its container. In **All labs → Containers**, choose **Pause** to take a break or **Resume** to return to your files in a new shell. **A paused container still uses RAM. Its temporary files last only until Docker shuts down.**
 
-```sh
-./bgc status
-./bgc export checkout
-./bgc stop checkout
-```
+Each catalogue session has **four slots**, including paused labs and independent replays. If the session is full, select **Delete** on a container you no longer need, confirm, then retry the launch. Delete a replay before its original. Browsing the catalogue and using **Review** take no slots.
+
+Type `exit` in Bash to leave the lab. The catalogue launcher tries to pause it on exit. On your host, replace `checkout` with your lab ID. For a replay, add the exact `--session rep-…` shown by the launcher to commands that take a lab ID.
+
+| Host command | Effect |
+| --- | --- |
+| `./bgc status` | List local containers and check which ones are paused. |
+| `./bgc pause checkout` | Pause an idle lab and keep its files in memory. |
+| `./bgc shell checkout` | Open Bash in this lab, resuming it from pause if needed. |
+| `./bgc unpause checkout` | Resume a paused lab before exporting. |
+| `./bgc export checkout` | Run a fresh check and save a report in `reports/`. |
+| `./bgc stop checkout` | Like **Delete**, remove the container and its temporary files. |
+| `./bgc rename checkout` | Change the legacy `breakfix-` prefix to `bgc-` without touching the files. |
+| `./bgc --web --all-sessions` | Manage containers across local sessions from the catalogue. |
 
 In a script, `./bgc stop checkout --session night --yes` confirms deletion of that attempt without a prompt. Check the ID and session name with `./bgc status` first.
 
@@ -137,7 +156,7 @@ Keep session links and reports private. Use synthetic data only. The lab runs wi
 ### More ways to practice
 
 - Use `./bgc list` to see lab IDs and `./bgc start uploads` to practice another incident.
-- To preview the labs without Docker, open [web/index.html](web/index.html) from your local copy to explore recorded checks for all 34 labs.
+- To preview the labs without Docker, open [web/index.html](web/index.html) from your local copy to explore recorded checks for all 35 labs.
 - To contribute a lab, read [Contributing](CONTRIBUTING.md) and [Verification](docs/VERIFY.md). The maintainer tests include solutions.
 
 [MIT License](LICENSE) © 2026 sudokuprod · [Third-party notices](docs/PROVENANCE.md)

@@ -11,7 +11,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from engine import Engine, BASE, DYNAMIC
+from engine import Engine, BASE, DYNAMIC, container_names
+from lab import pulse
 import advanced_fixtures
 import aiops_fixtures
 from replay import capture, capture_restored
@@ -121,6 +122,37 @@ def intervene(client, cid, command):
     time.sleep(.2)
 
 
+def checkout_wave(client, cid, *, healthy):
+    """Drive the learner alias and verify both sides of the live observation boundary."""
+    def state():
+        return json.loads(run(client, cid, "python", "-Bs", "/opt/bf/shift.py", "state"))
+
+    before = state()
+    require(before["pulse"].get("wave") is None, "A fresh checkout inherited an earlier wave")
+    result = client.exec(cid, ["bash", "-O", "expand_aliases", "-c", "source /opt/bf/bashrc >/dev/null\nwave"],
+                         timeout=40)
+    expected = 12 if healthy else 0
+    require(result.returncode == (0 if healthy else 1)
+            and f"{expected}/12 orders verified" in result.stdout.splitlines(), "Unexpected wave outcome")
+    after = state()
+    require(after["latest"] == before["latest"] and after["status"] == before["status"]
+            and after["timeline"][-1]["kind"] == "probe", "A wave must not replace the recovery verdict")
+    sample = after["pulse"]
+    clean = pulse.public("checkout", sample)
+    require(clean and "wave" in clean and clean["wave"] == sample["wave"], "Wave lost or unsafe in transit")
+    wave = clean["wave"]
+    require(set(wave) == {"at", "state", "passed", "p95", "rows"} and wave["state"] == 1
+            and wave["passed"] == expected, "Invalid wave summary")
+    rows = wave["rows"]
+    require([row["phase"] for row in rows] == [0] * 2 + [1] * 8 + [2] * 2, "Incomplete load profile")
+    statuses = (201, 200) if healthy else (502, 502)
+    for row in rows:
+        require(set(row) == {"phase", "post", "get", "postUs", "getUs", "ack", "match"}
+                and (row["post"], row["get"]) == statuses
+                and row["ack"] is healthy and row["match"] is healthy, "Unexpected checkout order trace")
+    return wave
+
+
 def acceptance(client, case, evidence, *, alternate=False):
     session = (case, "--session", SESSION)
     codes = []
@@ -136,6 +168,7 @@ def acceptance(client, case, evidence, *, alternate=False):
         seed = ["--seed", "trial-a" if alternate else "trial-c"] if case in DYNAMIC else []
         brief = cli("start", *session, "--detach", *seed)
         elapsed = time.monotonic() - before
+        require(listed(client, case, SESSION) == [f"bgc-{case}-{SESSION}"], "Expected one new bgc container")
         cid = client.get(case, SESSION)
         guide = run(client, cid, *D, "guide")
         route = "orders" if case in ("checkout", "returns") else case
@@ -187,6 +220,8 @@ def acceptance(client, case, evidence, *, alternate=False):
                 echo 'do not export' >other.log
             """)
             cli("start", *session, expected=2)
+            require(listed(client, case, SESSION) == [f"bgc-{case}-{SESSION}"] and client.identity(case, SESSION) == cid,
+                    "Duplicate start replaced or duplicated the attempt")
             cli("shell", *session, expected=2)
             cli("reset", *session, expected=2)
             cli("stop", *session, expected=2)
@@ -198,7 +233,7 @@ def acceptance(client, case, evidence, *, alternate=False):
                 run(client, second, "bash", "-ec", "echo other >notes.md")
                 require(run(client, cid, "cat", "notes.md") == "synthetic 502\n", "Note leaked")
             finally:
-                if f"breakfix-{case}-{parallel[-1]} " in client.sessions().replace("\t", " "):
+                if listed(client, case, parallel[-1]):
                     cli("stop", *parallel, "--yes")
             location = cli("export", *session, expected=1, cwd=OUT).split()[1]
             record = json.loads((OUT / location).read_text())
@@ -299,6 +334,9 @@ def acceptance(client, case, evidence, *, alternate=False):
         if case == "checkout":
             replay["restored"] = capture_restored(client, cid)
             evidence.setdefault("replays", []).append(replay)
+            if not alternate:
+                # The recorded demo and ordinary verification sequence must stay independent of load.
+                evidence["checkoutWave"] = {"restored": checkout_wave(client, cid, healthy=True)}
         if case == "stock":
             # A silent listener accepts TCP and never sends HTTP. Only kernel state counts.
             run(client, cid, "bash", "-ec",
@@ -315,6 +353,8 @@ def acceptance(client, case, evidence, *, alternate=False):
         if case == "checkout":
             original_config = replay["config"]["output"].split("==> proxy.conf <==\n")[1].split("\n\n")[0]
             require(run(client, replacement, "cat", "proxy.conf").strip() == original_config, "Draw drift")
+            if not alternate:
+                evidence["checkoutWave"]["reset"] = checkout_wave(client, replacement, healthy=False)
             cli("reset", *session, "--yes", "--shuffle")
             other = client.get(case, SESSION)
             require(run(client, other, "cat", "proxy.conf").strip() != original_config, "Shuffle repeated")
@@ -331,11 +371,16 @@ def acceptance(client, case, evidence, *, alternate=False):
         evidence["cases"][key] = dict(codes=codes, initial=base, rejected=rejected, restored=restored,
                                       repeated=repeated, reset=after)
     finally:
-        if f"breakfix-{case}-{SESSION} " in client.sessions().replace("\t", " "):
+        if listed(client, case, SESSION):
             cli("stop", *session, "--yes")
-    require(f"breakfix-{case}-{SESSION}" not in client.sessions(), "Session still listed")
+    require(not listed(client, case, SESSION), "Session still listed")
     cli("check", *session, expected=2)
     print(f"PASS  {key:12} {symptom['detail']} · {codes} · removed", flush=True)
+
+
+def listed(client, case, session):
+    names = container_names(case, session)
+    return [fields[0] for line in client.sessions().splitlines() if (fields := line.split()) and fields[0] in names]
 
 
 def main():

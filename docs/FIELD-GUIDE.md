@@ -4,7 +4,7 @@
 
 ## Your first investigation
 
-Leave the launcher open. In the [catalogue](catalogue.png), select **Checkout returns 502** and choose **Start lab**. Choose **Resume lab** to continue a running attempt. On a new attempt the launcher confirms the initial symptom before it hands you a shell. Use the arrow keys to move between incidents and Enter to preview a selection. Only the launch button opens Bash.
+Leave the launcher open. In the [catalogue](catalogue.png), select **Checkout returns 502** and choose **Start lab**. Choose **Resume lab** to continue a running or paused attempt. On a new attempt the launcher confirms the initial symptom before it hands you a shell. Use the arrow keys to move between incidents and Enter to preview a selection without changing shells.
 
 **Guided** gives you four observations to make and a fifth step to test your explanation. Click **Look closer** for a question about the current output. You can step back, skip ahead or switch to **Independent** without losing the shell. Only a service check can mark the incident as restored. Use **I’m stuck** on the last step for help with a tool, an unchanged symptom or an open check. **Keep open in Bash** pins the explanation. The title collapses the step so you can read more output.
 
@@ -42,7 +42,7 @@ For checkout, five different orders must survive creation and readback. After th
 
 ### Work in the browser
 
-Choose **All labs** to browse the catalogue while keeping the current shell. Escape returns to that shell. Switching to a different incident closes this shell and its jobs. Save any edits first. Files and timeline stay in the original running container. To free its resources, export your work and stop that incident on the host. A direct command such as `./bgc start prices --web` skips the catalogue and stays on that incident.
+Choose **All labs** to browse the catalogue while keeping the current shell. Escape returns to that shell. Save edits before switching incidents. The catalogue closes the previous shell and its jobs, then pauses the container. Choose **Containers → Resume** to open a new shell with the same files and timeline. If another terminal prevents a pause, close it and use **Containers → Pause**. A direct command such as `./bgc start prices --web` skips the catalogue and stays on that incident.
 
 Use Tab for Bash completion and the arrow keys for command history. Ctrl-C interrupts the current job. Shift-Tab moves focus to the toolbar. Expand the terminal for long logs and press Escape to return. You can scroll the timeline independently. On a narrow screen, use the jump links above the terminal.
 
@@ -68,7 +68,7 @@ Only one tab can control this terminal. Refreshing the page rejoins the same she
 | `./bgc --web` | [Choose a lab](catalogue.png), then use [Bash, timeline and checks](workspace.png) in one tab. |
 | `./bgc` | [Terminal workspace](checkout.png) with pinned activity and [automatic checks](restored.png). |
 | `./bgc --watch` | Type in the host terminal and follow the [read-only desk](live.png) alongside it. |
-| `./bgc shell checkout --plain` | Rejoin a running attempt with classic Bash and manual checks. |
+| `./bgc shell checkout --plain` | Rejoin a running or paused attempt with classic Bash and manual checks. |
 
 In the terminal workspace, use Ctrl-L to redraw the screen. Below 64 columns or 20 rows, in a dumb terminal or with `NO_COLOR=1`, you get a scrolling brief with automatic checks. The browser modes work on a local desktop. Never forward the port to another machine.
 
@@ -115,11 +115,12 @@ Run `./bgc list` on the host. Use `./bgc start prices --web` to investigate stal
 | `rollback` | Updates vanish after rollback | Both API versions read each saved name. Preferences survive concurrent edits and rollback. |
 | `inference` | AI summaries exceed budget | Retain the measured signal and source within 800 ms and 12 credits per summary. |
 | `evals` | A weaker model passed review | Require four distinct examples and 75% success per language. Allow qualifying releases. |
+| `modelgate` | A model rollout hurt one language | Protect requests across the switch. [Inspect the canary](#inspect-a-model-canary) and keep healthy candidates moving. |
 | `copilot` | AI suggests an unsupported action | Withhold unsupported advice, allow verified diagnostics and require human approval for justified changes. |
 
-`checkout`, `delivery`, `probes`, `retries` and the 15 cases from `receipt` through `copilot` each have two causes. For a repeatable draw use `./bgc start inference --seed monday`. An unseeded fresh start can repeat a previous draw. To switch causes after saving your work, run `./bgc reset inference --shuffle`, then `./bgc shell inference --web`.
+`checkout`, `delivery`, `probes`, `retries` and the last 16 cases in the table (starting with `receipt`) each have two possible causes. For a repeatable draw use `./bgc start inference --seed monday`. An unseeded fresh start can repeat a previous draw. To switch causes after saving your work, run `./bgc reset inference --shuffle`, then `./bgc shell inference --web`.
 
-Each new `latency` or `ledger` attempt draws fresh data. You may recognise the incident and still need to measure it again. The [interview guide](INTERVIEW.md) suggests follow-up questions for On-call signals and Safe releases. See [learning design](LEARNING.md) for all 34.
+Each new `latency` or `ledger` attempt draws fresh data. You may recognise the incident and still need to measure it again. The [interview guide](INTERVIEW.md) suggests follow-up questions for On-call signals and Safe releases. See [learning design](LEARNING.md) for all 35 incidents.
 
 The desk identifies checks repeated after a fresh start. Rates, queue, events and space focus on the live service. Rates and queue also validate saved settings. An open prerequisite can leave the cold test pending. A fresh start proves that a new operation works with saved configuration. This test does not migrate historical data.
 
@@ -127,13 +128,19 @@ The desk identifies checks repeated after a fresh start. Rates, queue, events an
 
 **My progress** shows your recent browser attempts. The first successful measurement stays in the history even if you later break the live service again. The current desk always uses the latest valid measurement. Reopening the same attempt restores its step. A reset begins a new attempt.
 
-To try again without overwriting work, choose **Try independently** in the catalogue after recovery. **Resume replay** returns to that separate attempt. Labs with two causes select the other failure on the first replay. The original and the replay each consume a running container. Return through the same `./bgc --web` session to keep the practice record together. If you reset or stop the original, its older replay stays available through `./bgc status` and the host CLI. To start another independent replay, stop its previous `rep-…` container after saving any evidence.
+**Containers** shows the four slots in this catalogue session. For the active lab, **Pause** closes your shell and freezes the container. A paused lab still occupies its slot and uses RAM. **Temporary files are lost when Docker shuts down, even on pause.** To free a slot, save your evidence, choose **Delete**, confirm, close the panel and retry the launch.
+
+After recovery, **Try independently** creates a replay in a second slot. **Resume replay** returns to it. Labs with two causes use the other failure on the first replay. The panel requires you to delete the replay before the original. For host commands, use the replay’s exact `--session rep-…` from the launcher. If you reset or stop the original from the host, look up its earlier replay with `./bgc status`.
+
+By default, the panel controls only the current session. Start `./bgc --web --all-sessions` to manage other local sessions too. To open another session’s shell, launch its own catalogue with `./bgc --web --session night`, replacing `night` with its name. To change the prefix of an idle container from `breakfix-` to `bgc-`, select **Use bgc-** or run `./bgc rename checkout`.
 
 Use **Skill map** or `./bgc progress` for results by topic or lab. Add `--session NAME` to inspect another practice record. To start fresh in the same session, close the launcher, export your work, stop its labs and run `./bgc progress --clear`. Confirmation archives the practice record in `reports/`.
 
-An **Older build** message means that the running lab was created with different source files. Use the matching project copy to export it. Start in a different session to keep it intact.
+An **Older build** message means that the lab was created with different source files. Use the matching project copy to export it. Start in a different session to keep it intact.
 
-`exit` leaves the container running. From the host, use `./bgc status` to list sessions and `./bgc shell checkout --web` to rejoin one. You can also run `./bgc logs checkout` or `./bgc timeline checkout --follow` in another terminal. Ctrl-C stops the feed.
+When you type `exit` in Bash, `./bgc --web` tries to pause the active lab as the catalogue closes. A direct launch such as `./bgc start checkout --web` leaves it running. Check `./bgc status` on the host. Use `./bgc pause checkout` once the shell closes, or `./bgc shell checkout --web` to resume and open Bash.
+
+For a paused lab, run `./bgc unpause checkout` before exporting, checking or reading logs. This resumes the service without opening Bash. Use `./bgc logs checkout` or `./bgc timeline checkout --follow` in another terminal. Ctrl-C stops the feed.
 
 **Export before reset, stop or Docker shutdown. Temporary files will be lost.** Export runs a new check and saves a JSON report in `./reports/` even when the incident remains open. Reports include notes and log tails. Use synthetic data and keep them local.
 
@@ -156,6 +163,24 @@ Run these checks on the host without Docker. The first example qualifies. The se
 Supply one labelled observation per line using exactly the fields in the examples. The evaluator checks every observed and required group (`slice`). Within a group, identical copies of the same `sample` count once. Conflicting copies are invalid. The defaults are `--min-samples 4 --quality 75 --p95-ms 800 --mean-cost-micros 12000`. Quality uses the percentage of `passed` labels. Cost is the mean in millionths of your billing unit. The nearest-rank latency includes every unique trial. Exit codes are 0 for pass, 1 for hold and 2 for invalid input or usage. This command consumes existing labels and makes no model calls.
 
 For [paired release evaluation](EVALUATION.md), add `--baseline examples/baseline.jsonl`. Both sides must contain identical sample IDs per group. Policy applies to each group even if overall quality stays constant.
+
+## Replay checkout traffic
+
+In the `checkout` Bash session, run `wave`. This sends 12 sequential pairs through the local proxy on port 8080. Two orders arrive 600 ms apart, followed by another 600 ms wait, eight immediate pairs, a 1.2 second pause and two final orders 600 ms apart. Every order gets an independent read, including writes without a confirmed response. Select a bar in **Load** to compare HTTP codes and elapsed times. A matching body is required for each operation. The p95 is the nearest-rank duration across complete pairs including failed attempts. With only 12 observations it is the slowest pair.
+
+A slow machine may report a higher p95. The timing never awards credit. Use `check` for the independent recovery test. Ctrl-C interrupts the run and preserves its partial sample. Each new run replaces the previous chart.
+
+## Inspect a model canary
+
+Start `./bgc start modelgate --web`. **Rollout** displays your most recent replay. Choose a scenario, insert the command at an empty prompt and press Enter. The evaluation uses synthetic labels and costs. The service keeps track of actual requests across the three phases of the replay. Use the same ID and state to advance one run.
+
+```sh
+http POST 8080/modelgate '{"id":"batch-1","state":"burst","phase":"open"}'
+http POST 8080/modelgate '{"id":"batch-1","state":"burst","phase":"decide"}'
+http POST 8080/modelgate '{"id":"batch-1","state":"burst","phase":"finish"}'
+```
+
+In an interactive terminal each column shows correct answers out of the total and the mean cost per request in millionths. Append `| cat` for the original JSON body. Count distinct completions. Which requests were already served, which were in flight and which arrived after the decision? Repeat the final command to check for duplicate delivery. Start another replay with a fresh ID. The service retains up to 64 staged runs in memory and evicts finished ones first. A full single-command replay leaves these runs alone. The button above the panel returns to the service verification. A check does not overwrite your experiment.
 
 ## Create an HTTP admission lab
 
