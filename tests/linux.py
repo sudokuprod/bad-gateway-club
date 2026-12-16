@@ -132,7 +132,7 @@ def main():
         env = {k: os.environ[k] for k in ("PATH", "HOME", "USER", "LANG", "TERM", "TMPDIR") if k in os.environ}
         env.update(DOCKER_HOST=client.endpoint, PYTHONNOUSERSITE="1", PYTHONDONTWRITEBYTECODE="1")
         for argv in (["-m", "unittest", "discover", "-s", "tests"], ["tests/verify.py"],
-                     ["tests/terminal.py"], ["tests/attached.py"], ["tests/desk.py"], ["tests/catalogue.py"]):
+                     ["tests/regressions.py"], ["tests/terminal.py"], ["tests/attached.py"], ["tests/desk.py"], ["tests/catalogue.py"]):
             before = time.monotonic()
             result = subprocess.run([sys.executable, "-B", *argv], cwd=ROOT, env=env)
             report["runs"].append(dict(command="python3 -B " + " ".join(argv), exit=result.returncode,

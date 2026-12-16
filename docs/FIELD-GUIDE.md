@@ -6,7 +6,7 @@
 
 Leave the launcher open. In the [catalogue](catalogue.png), select **Checkout returns 502** and choose **Start lab**. Choose **Resume lab** to continue a running attempt. On a new attempt Breakfix confirms the initial symptom before it hands you a shell.
 
-**Guided** gives you four observations to make and a fifth step to test your explanation. Click **Look closer** for a question about the current output. You can step back, skip ahead or switch to **Independent** without losing the shell. Only a service check can mark the incident as restored.
+**Guided** gives you four observations to make and a fifth step to test your explanation. Click **Look closer** for a question about the current output. You can step back, skip ahead or switch to **Independent** without losing the shell. Only a service check can mark the incident as restored. Use **I’m stuck** on the last step for help with a tool, an unchanged symptom or an open check. **Keep open in Bash** pins the explanation. The title collapses the step so you can read more output.
 
 At the `bf /work $` prompt, compare what a shopper sees with the service's own health signal. Click **Insert** for the suggested request or type it yourself. Press Enter to run each command.
 
@@ -79,10 +79,21 @@ Run `./breakfix list` on the host. Use `./breakfix start prices --web` to invest
 | `queue` | A label printer refuses new jobs | Earlier work survives, new jobs queue and access stays private. |
 | `prices` | The storefront shows yesterday's price with HTTP 200 | The next read is fresh and repeated reads still use the cache. |
 | `returns` | Support gets a 502 registering returns | A third cause. Explain which observation rules out the previous two. |
+| `rollout` | Every fourth order fails | Each of four replicas handles two orders. Check creation and readback after a fresh start too. |
+| `papers` | An invoice is missing | Accepted invoices arrive once with the correct page count even after worker interruptions. |
+| `coupon` | A discount ends an hour early | Both stores honor the advertised local date through the last second of the day. |
+
+The desk identifies checks repeated after a fresh start. Rates, queue, events and space focus on the live service. Rates and queue also validate saved settings. An open prerequisite can leave the cold test pending. A fresh start proves that a new operation works with saved configuration. This test does not migrate historical data.
 
 For a repeatable checkout draw, start with `./breakfix start checkout --seed monday`. An unseeded fresh start can repeat a previous draw. The checker measures service behavior. Your explanation of the evidence is part of the debrief.
 
 ## Save, resume or start over
+
+**My progress** shows your recent browser attempts. The first successful measurement stays in the history even if you later break the live service again. The current desk always uses the latest valid measurement. Reopening the same attempt restores its step. A reset begins a new attempt.
+
+To try again without overwriting work, choose **Try independently** in the catalogue after recovery. **Resume replay** returns to that separate attempt. Checkout selects the other failure on the first replay. The original and the replay each consume a running container. Return through the same `./breakfix --web` session to keep the practice record together. If you reset or stop the original, its older replay stays available through `./breakfix status` and the host CLI. To start another independent replay, stop its previous `rep-…` container after saving any evidence.
+
+An **Older build** message means that the running lab was created with different source files. Use the matching project copy to export it. Start in a different session to keep it intact.
 
 `exit` leaves the container running. From the host, use `./breakfix status` to list sessions and `./breakfix shell checkout --web` to rejoin one. You can also run `./breakfix logs checkout` or `./breakfix timeline checkout --follow` in another terminal. Ctrl-C stops the feed.
 

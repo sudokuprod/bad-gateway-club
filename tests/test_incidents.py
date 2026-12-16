@@ -11,6 +11,8 @@ from unittest.mock import Mock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lab"))
 import audit
 import desk
+import evidence
+import scenarios
 import service
 import tools
 
@@ -137,7 +139,76 @@ class Incidents(unittest.TestCase):
             return original(name, flags, *args, **kwargs)
         return guarded
 
+    def test_rollout_moves_the_fault_and_rejects_non_deployment_ports(self):
+        for slot in range(4):
+            with patch.object(scenarios.secrets, "randbelow", return_value=slot):
+                service.initialize("rollout")
+                ports = scenarios.pool(service.config("rollout"))
+            live = set(scenarios.REPLICAS.values())
+            self.assertNotIn(ports[slot], live)
+            self.assertEqual(len(set(ports) & live), 3)
+        for setting in ("", "0", "9141,8080", "9149", "9141,9141,9141,9141,9141"):
+            self.assertRaises(ValueError, service.validate_policy, "rollout", {"pool": setting})
+
+    def test_rollout_rejects_echoes_missing_work_and_duplicate_owners(self):
+        records = {}
+
+        def check(ports, duplicate=False):
+            def ask(port, path, item=None):
+                if item:
+                    records[item["id"]] = (item, ports[len(records) % len(ports)])
+                    return 201, item
+                order, owner = records[path.split("/")[-1]]
+                if duplicate or port in (8080, owner):
+                    return 200, order
+                return 404, {}
+            records.clear()
+            return [ok for _, ok, _ in evidence.rollout(ask, Path("."))]
+
+        ports = list(scenarios.REPLICAS.values())
+        self.assertEqual(check(ports[::-1]), [True, True])
+        self.assertEqual(check(ports[:3]), [True, False])
+        self.assertEqual(check(ports, duplicate=True), [True, False])
+        self.assertEqual(check([None]), [True, False])
+
+    def test_papers_requires_real_effects_after_both_interruption_points(self):
+        service.initialize("papers")
+        self.live = self.worker("papers")
+        self.assertTrue(audit.ready("papers"))
+        self.assertEqual(self.request(8080, "/papers")[1]["pending"], 0)
+
+        def probe(setting):
+            Path("papers.conf").write_text("listen=8080\n" + setting)
+            self.live.apply()
+            return [ok for _, ok, _ in evidence.papers(self.request, Path("."))]
+
+        self.assertEqual(probe("ack=commit\nsink=append"), [True, False, True])
+        self.assertEqual(probe("ack=commit\nsink=unique"), [True, True, True])
+        # Fresh checks cannot reuse records from the successful attempt.
+        def pretend(port, path, item=None):
+            if item is None:
+                return 200, {"pending": 0}
+            return 202, {"id": item["id"], "attempts": 1 if item["interrupt"] == "none" else 2}
+
+        self.assertFalse(any(ok for _, ok, _ in evidence.papers(pretend, Path("."))))
+        Path("delivered.ndjson").rename("archive")
+        Path("delivered.ndjson").symlink_to("archive")
+        self.assertFalse(any(ok for _, ok, _ in evidence.papers(self.request, Path("."))))
+
+    def test_coupon_measures_each_side_of_local_midnight_and_rejects_bad_dates(self):
+        self.start("coupon")
+        self.recover("clock=utc", "East cutoff", "clock=store")
+        for store, before, midnight in (
+                ("east", "2028-02-29T21:59:59Z", "2028-02-29T22:00:00Z"),
+                ("west", "2028-03-01T04:59:59Z", "2028-03-01T05:00:00Z")):
+            item = dict(id=store, day="2028-02-29")
+            self.assertIs(self.request(8080, "/coupon", dict(item, at=before))[1]["applied"], True)
+            self.assertIs(self.request(8080, "/coupon", dict(item, at=midnight))[1]["applied"], False)
+        for invalid in (dict(day="2027-02-29"), dict(id="nowhere"), dict(day="9999-12-31"),
+                        dict(at="2028-02-29T21:59:59"), dict(at=0)):
+            self.assertEqual(self.request(8080, "/coupon", dict(scenarios.TRIAL, **invalid))[0], 400)
+
     def test_new_routes_exclude_identifiers_from_timeline(self):
-        for case in ("queue", "delivery", "uploads", "prices"):
+        for case in ("queue", "delivery", "uploads", "prices", "rollout", "papers", "coupon"):
             self.assertEqual(tools.observe("GET", 8080, f"/{case}/example?mode=test", "HTTP 200"),
                              f"GET :8080/{case} · HTTP 200")

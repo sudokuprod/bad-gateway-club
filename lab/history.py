@@ -1,5 +1,6 @@
 """Bounded activity and last measurement for the current /work directory."""
 import fcntl
+import hashlib
 import json
 import os
 import stat
@@ -10,6 +11,72 @@ from pathlib import Path
 STATE = Path(".breakfix-history.json")
 LIMIT = 128 * 1024
 KINDS = {"start", "check", "restored", "hint", "note", "reload", "review", "probe", "edit", "error"}
+
+
+def watched(case):
+    if case in ("checkout", "returns"):
+        return ("proxy.conf", "orders.conf")
+    if case == "rates":
+        return ("rates.conf", "zone.ini")
+    if case == "space":
+        return ("space.conf", "audit.log")
+    if case == "papers":
+        return ("papers.conf", "accepted.ndjson", "delivered.ndjson")
+    if case == "queue":
+        return ("queue.conf", "spool", "spool/pending.json")
+    return (case + ".conf",)
+
+
+def fingerprint(case):
+    """Detect permission changes and atomic replacement without reading files."""
+    result = []
+    for name in watched(case):
+        try:
+            s = os.lstat(name)
+            # New jobs and appends from a check change timestamps. Watch
+            # identity, permissions and existence without a feedback loop.
+            if name in {"spool", "audit.log", "accepted.ndjson", "delivered.ndjson"}:
+                result.append((s.st_ino, s.st_mode))
+            else:
+                result.append((s.st_ino, s.st_mode, s.st_size, s.st_ctime_ns, s.st_mtime_ns))
+        except OSError:
+            result.append(None)
+    return result
+
+
+def _stamp(files):
+    return hashlib.sha256(repr(files).encode()).hexdigest()
+
+
+def changed(case, data, files):
+    if data["validity"] != "measured":
+        return data["validity"] == "changed"
+    last = data["latest"]
+    return not last or last["case"] != case or data.get("stamp") != _stamp(files)
+
+
+def state(case, data=None):
+    """Use one freshness rule for the live desk, terminal panel and debrief."""
+    fd = os.open("/tmp", os.O_DIRECTORY | os.O_RDONLY)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            busy = False
+        except BlockingIOError:
+            busy = True
+        if data is None:
+            data = _read()
+        last, status = None, "open"
+        if busy:
+            status = "checking"
+        elif data["validity"] == "error":
+            status = "error"
+        elif data["validity"] == "measured" and not changed(case, data, fingerprint(case)):
+            last = data["latest"]
+            status = "restored" if last["passed"] else "open"
+        return dict(case=case, latest=last, timeline=data["events"], status=status)
+    finally:
+        os.close(fd)
 
 
 def _utc(value):
@@ -46,7 +113,8 @@ def _read():
     try:
         data = json.loads(raw.decode("utf-8"))
         items = data["events"]
-        if (len(raw) == info.st_size and set(data) == {"events", "latest", "repeats", "validity"}
+        if (len(raw) == info.st_size and set(data) - {"stamp"} == {"events", "latest", "repeats", "validity"}
+                and ("stamp" not in data or (isinstance(data["stamp"], str) and len(data["stamp"]) == 64))
                 and data["validity"] in ("new", "changed", "error", "measured")
                 and isinstance(items, list) and len(items) <= 60
                 and all(set(e) == {"at", "kind", "text"} and _utc(e["at"]) and e["kind"] in KINDS
@@ -63,7 +131,7 @@ def _failures(report):
     return [(row["name"], row["detail"]) for row in report["checks"] if not row["ok"]]
 
 
-def record(kind, text, *, report=None):
+def record(kind, text, *, report=None, inputs=None):
     """Append one public summary and return the streak of matching failed checks."""
     if kind not in KINDS or not isinstance(text, str):
         raise ValueError("Invalid activity")
@@ -80,6 +148,8 @@ def record(kind, text, *, report=None):
             data["repeats"] = 0 if current["passed"] else data["repeats"] + 1
             data["latest"] = current
             data["validity"] = "measured"
+            # Retain no paths or file contents in history or exported reports.
+            data["stamp"] = _stamp(inputs)
         elif kind in ("edit", "reload", "error"):
             # Keep the last measurement readable with --details, even if stale.
             # Do not let the 60-event retention window turn it green again.

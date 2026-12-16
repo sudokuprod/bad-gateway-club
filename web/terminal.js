@@ -30,6 +30,8 @@ window.createTerminal = function createTerminal(token, disconnect) {
   rail.className = "rail";
   $("main").append(rail);
   rail.append($(".report"), $("#feed"));
+  // Keep the debrief reachable above the scrollable list of successful probes.
+  $("#check-help").after($("#review"));
   $("#review").ontoggle = () => {
     if ($("#review").open) $("#review").scrollIntoView({block: "nearest"});
   };
@@ -64,6 +66,34 @@ window.createTerminal = function createTerminal(token, disconnect) {
       sizeLabel();
     }
   });
+
+  // Only lesson position and a one-way assistance flag leave the page as metadata.
+  let progress;
+  function notify() {
+    if (ready && progress && ws?.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({step:progress.step, assisted:progress.help}));
+    }
+  }
+  window.breakfixPractice = {
+    read(data) {
+      if (!data.practice) return;
+      if (!progress) progress = {...data.practice};
+      else Object.assign(progress, data.practice, {step:progress.step, help:progress.help || data.practice.help});
+    },
+    step(id) { return progress?.case === id ? progress.step : 0; },
+    saveStep(id, index) {
+      if (progress?.case === id && progress.step !== index) {
+        progress.step = index;
+        notify();
+      }
+    },
+    assisted(id) {
+      if (progress?.case === id && !progress.help && !progress.passed) {
+        progress.help = true;
+        notify();
+      }
+    }
+  };
 
   function send(bytes) {
     if (!ready || ws?.readyState !== WebSocket.OPEN) return;
@@ -105,9 +135,14 @@ window.createTerminal = function createTerminal(token, disconnect) {
   $("#expand").onclick = () => expand(!panel.classList.contains("wide"));
   $("#clear").onclick = () => { term.clear(); term.focus(); };
   $("#interrupt").onclick = () => { send(new Uint8Array([3])); term.focus(); };
+  let lastInsert = "", insertedAt = 0;
   function insert(text) {
     if (!ready) return;
+    if (lastInsert === text && performance.now() - insertedAt < 400) return;
+    lastInsert = text;
+    insertedAt = performance.now();
     term.paste(text);
+    panel.scrollIntoView({block: "nearest"});
     term.focus();
   }
   for (const button of panel.querySelectorAll("#insert-probe, [data-insert]")) {
@@ -153,6 +188,7 @@ window.createTerminal = function createTerminal(token, disconnect) {
         if (event.data !== "ready") return disconnect(event.data);
         term.reset();
         enabled(true);
+        notify();
         sizeLabel();
         if (!matchMedia("(pointer: coarse)").matches) term.focus();
       } else {

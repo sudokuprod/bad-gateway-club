@@ -56,10 +56,16 @@ def outcome(rows):
     return " · ".join(parts)
 
 
-def render(rows, *, details=False, streak=0, saved=False):
+def render(rows, *, details=False, streak=0, saved=False, case=None, historical=False):
+    skipped = False
+    if case and not any(row["name"] == "Cold start" for row in rows):
+        import audit
+        skipped = case in audit.PROXY or case == "stock" or case in audit.POLICIES
     if not details and not all(row["ok"] for row in rows):
         line("OPEN  /  Recovery is incomplete", "1;33")
         line(outcome(rows))
+        if skipped:
+            line("Cold start not run. Earlier checks must pass first.")
         line("Check sends GET and POST probes. They may appear in the service logs.")
         if rows[0]["ok"]:
             for row in rows[1:]:
@@ -74,7 +80,11 @@ def render(rows, *, details=False, streak=0, saved=False):
     for row in rows:
         line(row["name"], "32" if row["ok"] else "33", "  OK  " if row["ok"] else "FAIL  ")
         line(row["detail"], prefix="      ")
-    if all(r["ok"] for r in rows):
+    if skipped:
+        line("Cold start not run. Earlier checks must pass first.")
+    if historical:
+        line("Previous measurement only. Run check for a current result.", "36")
+    elif all(r["ok"] for r in rows):
         line("RESTORED  /  Service checks passed. Type review to discuss the evidence.", "1;32")
     else:
         line("OPEN  /  Recovery is incomplete. Compare the failed probes.", "1;33")
@@ -114,6 +124,7 @@ def note(words):
             raise ValueError("Expected a regular notes.md up to 64 KiB")
         stream.write(data)
     history.record("note", text)
+    line("Saved to notes.md")
 
 
 def read_file(path, tail=False):
@@ -136,14 +147,17 @@ def logs(case):
 def measure(case):
     import audit
     try:
+        inputs = history.fingerprint(case)
         rows = audit.check(case)
+        if inputs != history.fingerprint(case):
+            raise ValueError("Files changed during verification. Run check again.")
     except (OSError, ValueError, KeyError, KeyboardInterrupt):
         history.record("error", "Check unavailable")
         raise
     passed = all(row["ok"] for row in rows)
     report = dict(case=case, checks=rows, passed=passed,
                   checkedAt=datetime.now(timezone.utc).isoformat(timespec="seconds"))
-    streak = history.record("restored" if passed else "check", outcome(rows), report=report)
+    streak = history.record("restored" if passed else "check", outcome(rows), report=report, inputs=inputs)
     return report, streak
 
 
@@ -165,6 +179,8 @@ def main(args):
         example = {
             "delivery": '{"id":"trial","attempt":"r1","sku":"tea"}',
             "prices": '{"id":"trial","cents":450}',
+            "papers": '{"id":"trial","interrupt":"before"}',
+            "coupon": '{"id":"east","day":"2028-02-29","at":"2028-02-29T21:59:59Z"}',
         }.get(case, '{"id":"trial"}')
         line("Investigate  /  /work", "1;36")
         for text in (
@@ -174,10 +190,13 @@ def main(args):
             "http 8080/health",
             f"http POST 8080/{route} '{example}'",
             "ls · cat · tail · grep · sed · edit FILE",
+            "ls -ld PATH · read owner, group and other permissions. Try id to identify yourself.",
+            "chmod u+x demo.sh · example only. Add execute permission for a sample script's owner.",
+            "Use u/g/o for owner/group/others and r/w/x for read/write/execute. On a directory x allows traversal.",
             "Wait for edit> before typing. For one command use edit FILE --replace LINE TEXT.",
             "reload SERVICE · send SIGHUP to a named service. See procs for names.",
             "check · send test traffic and verify recovery",
-            "check --details · read the last diagnostic results without sending traffic",
+            "check --details · after your first check, inspect the result without sending traffic",
             "hint [1-3] · review after recovery · timeline [--follow] for shift history",
             "note TEXT · append to notes.md. Use quotes for shell punctuation.",
             "exit · leave running. Use the host CLI to export, reset or stop.",
@@ -198,7 +217,7 @@ def main(args):
             raise ValueError("Use timeline [--follow]")
         timeline(len(args) == 2)
     elif cmd == "review":
-        if not (history.latest() or {}).get("passed"):
+        if history.state(case)["status"] != "restored":
             line("The debrief opens after recovery. Try hint for a clue or check to test your change.")
             return 1
         history.record("review", "Opened the debrief")
@@ -245,7 +264,7 @@ def main(args):
         if cmd == "check":
             if cached:
                 line("Last check  /  " + report["checkedAt"])
-            render(rows, details=cached, streak=streak)
+            render(rows, details=cached, streak=streak, case=case, historical=cached)
         else:
             report.update(timeline=history.events(), streak=streak)
             if cmd == "export":

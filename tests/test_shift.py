@@ -73,7 +73,9 @@ class LearningTools(unittest.TestCase):
     def run_tool(self, command, latest=None):
         output = io.StringIO()
         with patch.object(Path, "read_bytes", return_value=b"checkout"), patch("os.chdir"), \
-                patch.object(history, "latest", return_value=latest), patch.object(history, "record"), \
+                patch.object(history, "state", return_value={
+                    "status": "restored" if latest and latest["passed"] else "open",
+                    "latest": latest}), patch.object(history, "record"), \
                 patch.object(shift.desk, "checkout_draw", return_value=0) as draw, \
                 contextlib.redirect_stdout(output):
             status = shift.desk.main([command])
@@ -83,6 +85,9 @@ class LearningTools(unittest.TestCase):
         _, text, _ = self.run_tool("guide")
         self.assertIn("logs ·", text)
         self.assertIn("review after recovery", text)
+        self.assertIn("ls -ld PATH", text)
+        self.assertIn("chmod u+x demo.sh", text)
+        self.assertNotIn("zone.ini", text)
 
     def test_review_withholds_diagnosis_until_recovery(self):
         for latest in (None, {"passed": False}):
@@ -186,6 +191,71 @@ class Refresh(unittest.TestCase):
         self.assertTrue(history.latest()["passed"])
         self.assertEqual(shift.state("checkout")["status"], "error")
         self.assertIsNone(shift.state("checkout")["latest"])
+
+    def test_live_and_historical_results_diverge_after_an_unrecorded_edit(self):
+        config = Path("rates.conf")
+        config.write_text("listen=8080")
+        first, _ = shift.desk.measure("rates")
+        config.write_text("listen=8081")
+        self.assertEqual(history.latest(), first)
+        self.assertEqual(history.state("rates")["status"], "open")
+        self.assertIsNone(history.state("rates")["latest"])
+        self.assertNotIn("stamp", first)
+        self.assertNotIn("rates.conf", history.STATE.read_text())
+        view = shift.Shift("rates", "unit")
+        view.refresh()
+        view.refresh()
+        self.assertEqual(self.audit.call_count, 2)
+
+    def test_reject_concurrent_edit_without_promoting_a_stale_check(self):
+        def change_during_measurement(case):
+            Path("rates.conf").write_text("listen=8081")
+            return [dict(name="Customer request", ok=True, detail="HTTP 200")]
+        self.audit.side_effect = change_during_measurement
+        self.assertRaisesRegex(ValueError, "changed", shift.desk.measure, "rates")
+        self.assertEqual(history.state("rates")["status"], "error")
+        self.assertIsNone(history.latest())
+
+    def test_rotation_invalidates_before_the_prompt_and_checks_once(self):
+        for case, name in (("space", "audit.log"), ("papers", "delivered.ndjson")):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as d, contextlib.chdir(d):
+                path = Path(name)
+                path.touch()
+                shift.desk.measure(case)
+                view = shift.Shift(case, "unit")
+                self.audit.reset_mock()
+                path.write_text("append")
+                view.refresh()
+                self.audit.assert_not_called()
+                path.rename(name + ".1")
+                self.assertEqual(history.state(case)["status"], "open")
+                view.refresh()
+                view.refresh()
+                self.audit.assert_called_once_with(case)
+                path.touch()
+                view.refresh()
+                self.assertEqual(self.audit.call_count, 2)
+                Path("another").touch()
+                Path("another").replace(path)
+                view.refresh()
+                self.assertEqual(self.audit.call_count, 3)
+
+    def test_debrief_rechecks_freshness_even_without_a_prompt(self):
+        shift.desk.measure("checkout")
+        with (patch.object(Path, "read_bytes", return_value=b"checkout"), patch("os.chdir"),
+              patch.object(shift.desk, "checkout_draw", return_value=0) as draw):
+            self.assertEqual(shift.desk.main(["review"]), 0)
+            for event in ("reload", "edit", "error"):
+                history.record(event, "changed")
+                self.assertEqual(shift.desk.main(["review"]), 1)
+                shift.desk.measure("checkout")
+            Path("proxy.conf").touch()
+            self.assertEqual(shift.desk.main(["review"]), 1)
+            draw.assert_called_once_with()
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(shift.desk.main(["check", "--details"]), 0)
+                self.assertIn("Previous measurement", out.getvalue())
+                self.assertNotIn("RESTORED", out.getvalue())
 
     def test_queue_writes_do_not_trigger_further_checks(self):
         Path("spool").mkdir()

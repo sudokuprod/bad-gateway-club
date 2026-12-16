@@ -7,7 +7,8 @@ const menu = $("#menu");
 const services = {
   checkout: "Checkout", rates: "Shipping quotes", stock: "Stock reservations", space: "Export storage",
   events: "Event collection", delivery: "Order delivery", uploads: "Uploads", queue: "Print queue",
-  prices: "Store prices", returns: "Returns"
+  prices: "Store prices", returns: "Returns", rollout: "Service rollout",
+  papers: "Document processing", coupon: "Coupon validation"
 };
 const activityKinds = {
   start: ["Shift started", "play"], probe: ["Probe", "shell"], hint: ["Hint", "bulb"],
@@ -84,6 +85,10 @@ function renderTicket(report, stale = false) {
 
 function renderChecks(report, reveal = false) {
   $("table").hidden = !report;
+  const cold = ["checkout","returns","stock","uploads","prices","delivery","papers","rollout","coupon"].includes(now.id);
+  const skipped = cold && report && !report.passed && !report.checks.some(c => c.name === "Cold start");
+  $("#cold-note").hidden = !skipped;
+  label("#cold-note", skipped ? "Cold start has not run yet. Resolve the open checks first." : "");
   const toggle = $("#evidence");
   toggle.hidden = !report || report.passed || report.checks.length <= 1;
   toggle.setAttribute("aria-expanded", String(!toggle.hidden && reveal));
@@ -152,7 +157,8 @@ function renderReport() {
       expand.setAttribute("aria-expanded", String(open));
     };
   }
-  $("#review").hidden = !imported && !now.phase;
+  $("#review").open = false;
+  $("#review").hidden = !report.passed;
   label("#review p", $("#review").hidden ? "" : INCIDENTS[now.id].review);
   $("#export").textContent = "./breakfix export " + now.id +
     (imported && report.session !== "main" ? " --session " + report.session : "");
@@ -607,8 +613,17 @@ function liveChecks(data, disconnected = false, reveal = $("#evidence").getAttri
   $("#check-help").hidden = disconnected || status === "checking" || status === "restored" ||
     (status === "error" && !data.timeline.length) || (document.body.classList.contains("workspace") && !!latest);
   const restored = !stale && latest?.passed;
+  if (!restored) $("#review").open = false;
   $("#review").hidden = !restored;
-  label("#review p", restored ? INCIDENTS[now.id].review : "");
+  const compare = restored && now.id === "checkout" && data.practice?.repeat;
+  label("#review p", compare ? "Both checkouts returned 502. Match each log entry to a shift. Which request reached the application?" :
+    restored ? INCIDENTS[now.id].review : "");
+  const pair = $("#compare-checkouts");
+  pair.hidden = !compare;
+  if (compare) {
+    label("#compare-refused", "The proxy could not open a connection.");
+    label("#compare-closed", "Orders accepted the connection, then closed it before replying.");
+  }
   label("#probe-title", restored ? "Review in Bash" : "First probe in Bash");
   $("#probe").textContent = restored ? "review" : INCIDENTS[now.id].probe;
   $("#insert-probe code").textContent = $("#probe").textContent;
@@ -638,7 +653,7 @@ function initLive(savedKey) {
   if (interactive) {
     // Reload can rejoin this history entry without leaving a capability in
     // copied links or placing it in localStorage or cookies.
-    history.replaceState({desk: address[1]}, "", "/");
+    history.replaceState({desk: address[1], track: history.state?.track, questions: history.state?.questions}, "", "/");
     terminal = window.createTerminal(address[1], detach);
     steps = window.walkthrough?.mount(terminal);
     label(".edition", "Incident desk");
@@ -646,6 +661,7 @@ function initLive(savedKey) {
     label("#feed .feed-help", "Latest first. Type timeline for the full shift.");
   }
   function show(data) {
+    window.breakfixPractice?.read(data);
     if (!last) {
       now.id = data.case;
       label("#goal", INCIDENTS[data.case].goal);
@@ -660,6 +676,7 @@ function initLive(savedKey) {
     if (changed || (activity && !data.latest)) {
       const unavailable = data.status === "error" && !data.timeline.length;
       $("#offline").hidden = true;
+      $("#offline").classList.remove("ended");
       label(connection, unavailable ? "Lab unavailable" : "Live");
       connection.className = unavailable ? "fail" : "pass";
       label("#empty", unavailable ? "No current timeline. Check the lab terminal."
@@ -702,10 +719,28 @@ function initLive(savedKey) {
       const ended = reason === "exit";
       if (ended) history.replaceState(null, "", "/");
       const busy = reason === "busy";
+      $("#offline").classList.toggle("ended", ended);
+      $("#back-catalogue").hidden = busy || !last || !!window.replaying;
+      if (window.replaying && window.catalogueSession) {
+        $("#resume").textContent = "./breakfix --web --session " + window.catalogueSession;
+      }
+      if (ended || busy) {
+        const status = busy ? "Terminal in use" : "Shell closed";
+        label(connection, status);
+        label("#shell-status", status);
+        label("#verdict", status);
+        connection.className = "";
+      }
+      if (last) {
+        const session = window.catalogueSession || last.session;
+        $("#reopen").textContent = "./breakfix --web" + (session === "main" ? "" : " --session " + session);
+        label("#reopen-label", "Or open all labs and your practice history.");
+      }
       label("#issue", ended ? "Bash closed. Your lab is still running." :
         busy ? "Another tab is using this terminal." : "The terminal disconnected.");
       label("#recovery", busy ? "Return to the first tab or close it and reconnect here." :
-        ended ? "To rejoin, run this command on the host." :
+          ended && window.replaying ? "Open the catalogue, select this lab and choose Resume replay." :
+        ended ? "Rejoin this lab from your computer’s terminal." :
           "Reconnect within 45 seconds to keep this shell, or reopen the lab from the host.");
       reconnect.hidden = ended;
       $("#resume-action").hidden = busy || !last;
@@ -749,7 +784,10 @@ function initLive(savedKey) {
     poll();
   }
   reconnect.onclick = connect;
-  $("#evidence").onclick = () => liveChecks(last, !connected, $("#evidence").getAttribute("aria-expanded") !== "true");
+  $("#evidence").onclick = () => {
+    window.breakfixPractice?.assisted(now.id);
+    liveChecks(last, !connected, $("#evidence").getAttribute("aria-expanded") !== "true");
+  };
   $("#activity").onscroll = event => { $("#latest").hidden = event.currentTarget.scrollTop <= 1; };
   $("#latest").onclick = () => {
     $("#activity").scrollTop = 0;
@@ -782,14 +820,33 @@ function init() {
     $("#theme").setAttribute("aria-pressed", String(dark));
     $("#theme use").setAttribute("href", dark ? "#sun" : "#moon");
   }
-  applyTheme(theme.matches);
-  theme.onchange = event => applyTheme(event.matches);
-  $("#theme").onclick = () => applyTheme(document.documentElement.dataset.theme !== "dark");
+  let choice;
+  try {
+    choice = (location.hostname === "127.0.0.1" &&
+      document.cookie.match(/(?:^|;\s*)breakfix_theme=(light|dark)(?:;|$)/)?.[1]) || localStorage.getItem("breakfix_theme");
+  } catch {}
+  if (!["light","dark"].includes(choice)) choice = "";
+  applyTheme(choice ? choice === "dark" : theme.matches);
+  theme.onchange = event => { if (!choice) applyTheme(event.matches); };
+  $("#theme").onclick = () => {
+    // When the switch returns to the OS appearance, follow system changes again.
+    const dark = document.documentElement.dataset.theme !== "dark";
+    choice = dark === theme.matches ? "" : dark ? "dark" : "light";
+    applyTheme(dark);
+    try {
+      if (choice) localStorage.setItem("breakfix_theme", choice);
+      else localStorage.removeItem("breakfix_theme");
+      if (location.hostname === "127.0.0.1") {
+        document.cookie = "breakfix_theme=" + choice + "; SameSite=Strict; Path=/; Max-Age=" + (choice ? 31536000 : 0);
+      }
+    } catch {}
+  };
   $("#hint").onclick = () => {
     const block = $(".guidance");
     block.hidden = !block.hidden;
     $("#hint").setAttribute("aria-expanded", String(!block.hidden));
     label("#hint", block.hidden ? "Show hints" : "Hide hints");
+    if (!block.hidden) window.breakfixPractice?.assisted(now.id);
     if (!block.hidden && !$("#hints").children.length) nextHint();
   };
   $("#more").onclick = nextHint;
@@ -798,6 +855,12 @@ function init() {
   }
   window.addEventListener("hashchange", () => {
     if (/^#(desk|live)/.test(location.hash)) location.reload();
+  });
+  window.addEventListener("practicechange", () => {
+    if (!window.walkthrough?.guided()) return;
+    $(".guidance").hidden = true;
+    $("#hint").setAttribute("aria-expanded", "false");
+    label("#hint", $("#hints").children.length ? "Show hints" : "Show a hint");
   });
   if (window.startChooser?.()) return;
   const savedKey = !location.hash && window.createTerminal && history.state?.desk;

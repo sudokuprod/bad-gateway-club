@@ -11,7 +11,7 @@ Add a regression test for the behavior you changed. Run `make check` locally. Fo
 ## Adding an incident
 
 1. Write a ticket in `lab/catalog.py`. Describe the customer impact, a measurable recovery goal and a safe first command. Keep the diagnosis out of the ticket and the initial verdict.
-2. Reproduce the failure in `lab/`. Add the service and its logs, then register files that trigger automatic checks in `lab/shift.py`. In `lab/audit.py`, measure the customer operation and check for a plausible regression. Accept any repair that meets the stated goal.
+2. Reproduce the failure in `lab/`. Add the service and its logs, then register files that trigger automatic checks in `lab/history.py`. In `lab/audit.py`, measure the customer operation and check for a plausible regression. Accept any repair that meets the stated goal.
 3. Add a case to `tests/verify.py`. Show that a fresh attempt fails, a superficial repair still fails, a working repair passes twice and reset brings the failure back.
 4. Update the catalogue in `web/chooser.js`. In `web/lessons.js`, explain what to look for in the output and how to choose the next probe. Update Russian ticket text in `web/ru.js`. Check both languages in the browser. Keep commands and terminal output unchanged.
 

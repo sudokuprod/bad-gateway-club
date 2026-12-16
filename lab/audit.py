@@ -10,6 +10,7 @@ import time
 from functools import partial
 from pathlib import Path
 
+import evidence
 from restart import cold_start
 from service import HOST, header_budget, parse_config, validate_policy
 from tools import PROC, handles
@@ -66,11 +67,19 @@ def owns(role, port):
     return len(matches) == 1 and matches[0] in links
 
 
-def journey(route, direct, count, request=None):
+RETURN_SIZES = (99, 100, 999, 1000, 4096)
+
+
+def journey(route, direct, count, request=None, *, sizes=None):
     request = request or fetch
     for index in range(count):
         key = secrets.token_hex(6)
         payload = {"id": key, "units": index + 2, "sku": secrets.token_hex(3)}
+        if sizes is not None:
+            # Crossing a digit boundary changes the wire size of Content-Length.
+            # Exercise each side and the service limit in both real processes.
+            payload["comment"] = ""
+            payload["comment"] = "x" * (sizes[index] - len(json.dumps(payload).encode()))
         code, data = request(8080, route, payload)
         if code != 201 or data != payload:
             return False, f"{index}/{count} complete · POST {route} returned {code}"
@@ -230,7 +239,8 @@ def print_jobs():
     ]
 
 
-POLICIES = {"delivery": delivery, "uploads": uploads, "prices": prices}
+POLICIES = {"delivery": delivery, "uploads": uploads, "prices": prices,
+            "rollout": evidence.rollout, "papers": evidence.papers, "coupon": evidence.coupon}
 
 
 def ready(case):
@@ -255,6 +265,8 @@ def ready(case):
                 and fd_count() > before)
     if code != 200 or data.get("service") != case:
         return False
+    if case in ("rollout", "papers", "coupon"):
+        return evidence.ready(case, fetch, owns)
     if case == "delivery":
         order = {"id": "parcel-7", "attempt": "a", "sku": "tea"}
         retry = dict(order, attempt="b")
@@ -334,7 +346,9 @@ def replay(case, copies):
         return True, f"Fresh {case} process passed the same checks with new requests"
     with cold_start(case, copies) as address:
         route, direct = ("/orders", 9120) if case in PROXY else ("/stock", 8080)
-        ok, _ = journey(route, direct, 1, partial(fetch, host=address))
+        sizes = RETURN_SIZES if case == "returns" else None
+        ok, _ = journey(route, direct, len(sizes) if sizes else 1,
+                        partial(fetch, host=address), sizes=sizes)
     if not ok:
         return False, "New write or read failed with the saved settings"
     if case in PROXY:
@@ -387,12 +401,17 @@ def measure(case):
             f"Direct read · {app_code} · both original listeners required")
         proxy, copies["proxy"] = snapshot("proxy")
         orders, copies["orders"] = snapshot("orders")
+        # Checkout permits a name agreed by both services. Returns explicitly
+        # preserves the host contract, including after a fresh start.
+        name = proxy.get("host", "")
         persisted = (proxy.get("listen") == "8080" and proxy.get("upstream") == "9120"
                      and orders.get("listen") == "9120"
-                     and proxy.get("host") == orders.get("host") == "orders.local")
+                     and name and name == orders.get("host") and name.isascii() and name.isprintable()
+                     and " " not in name and (case != "returns" or name == "orders.local"))
         add("Saved route", persisted, "Route matches the service" if persisted
             else "Saved settings cannot restore the required route on a fresh start")
-        add("Order integrity", *journey("/orders", 9120, 5))
+        sizes = RETURN_SIZES if case == "returns" else None
+        add("Order integrity", *journey("/orders", 9120, 5, sizes=sizes))
     elif case in ("rates", "stock"):
         code, data = fetch(8080, "/" + case)
         ok = code == 200 and data.get("service") == case
@@ -408,6 +427,8 @@ def measure(case):
             except OSError:
                 private = False
             add("Region policy", private, "Original north settings, owner-only read or read/write required")
+            settings, _ = snapshot(case)
+            add("Saved settings", settings.get("listen") == "8080", "Valid settings for :8080 required")
         else:
             ports = [port for port, _ in listeners()]
             observed = f"{len(ports)} TCP listener(s) · client endpoint absent"
@@ -450,6 +471,9 @@ def measure(case):
         for row in probes:
             add(*row)
         add("Service continuity", owns(case, 8080), "Original process must serve requests on :8080")
+        if case == "rollout":
+            add("Replica continuity", all(owns(role, port) for role, port in evidence.REPLICAS.items()),
+                "All four original replicas must keep serving")
         settings, data = snapshot(case)
         add("Saved settings", settings.get("listen") == "8080", "Valid settings for :8080 required")
         if case in POLICIES:

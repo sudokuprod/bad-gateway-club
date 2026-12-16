@@ -81,6 +81,16 @@ class Contracts(unittest.TestCase):
                 self.assertRaises(engine.EngineError, CLI["measured"], engine.Engine.__new__(engine.Engine),
                                   "trial", args)
 
+    def test_probe_errors_do_not_report_export_requirements_or_leak_stderr(self):
+        failure = subprocess.CompletedProcess([], 2, "", "private fixture")
+        with patch.object(engine.Engine, "exec", return_value=failure):
+            for action in ("check", "export"):
+                args = type("Args", (), dict(action=action))
+                with self.assertRaises(engine.EngineError) as error:
+                    CLI["measured"](engine.Engine.__new__(engine.Engine), "trial", args)
+                self.assertNotIn("private fixture", str(error.exception))
+                self.assertEqual("notes.md" in str(error.exception), action == "export")
+
     def test_export_rejects_symlink_and_never_replaces(self):
         with tempfile.TemporaryDirectory() as d, contextlib.chdir(d):
             report = dict(case="checkout", session="main")

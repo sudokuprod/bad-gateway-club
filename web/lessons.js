@@ -546,5 +546,167 @@ window.LESSONS = {
         "Кэш хранит копию для следующих чтений. В какой момент сервису пора перестать доверять этой копии? Когда её стоит использовать снова?"
       ]
     }
+  ],
+  rollout: [
+    {
+      command: INCIDENTS.rollout.probe,
+      en: [
+        "Look for a pattern",
+        "Find the POST lines with peer numbers. Compare one failed write with the successful writes around it.",
+        "If the service were briefly overloaded, would you expect failures to follow the same peer across two rotations?"
+      ],
+      ru: [
+        "Поищите закономерность",
+        "Найдите строки POST с номером peer. Сравните одну неудачную запись с успешными по соседству.",
+        "Если дело в кратковременной перегрузке, будут ли сбои связаны с одним и тем же peer два круга подряд?"
+      ]
+    },
+    {
+      command: "procs",
+      en: [
+        "Identify the processes",
+        "Look for service.py and compare the last words on its lines. Which processes handle orders and which one receives customer traffic?",
+        "A running process may have opened a different socket than its callers expect. How would you see that?"
+      ],
+      ru: [
+        "Найдите процессы",
+        "Посмотрите на последние слова в строках с service.py. Какие процессы обрабатывают заказы, а какой принимает запрос клиента?",
+        "Работающий процесс мог открыть другой сокет. Как узнать, куда на самом деле можно подключиться?"
+      ]
+    },
+    {
+      command: "sockets",
+      en: [
+        "Match listeners to workers",
+        "Join the PID column to your process list. For each of the four replicas, note the port after the colon.",
+        "Which ports in the traffic log have a matching listener? Did every listener appear in the log?"
+      ],
+      ru: [
+        "Сопоставьте порты и процессы",
+        "Сверьте столбец PID со списком процессов. Для каждого из четырёх экземпляров выпишите порт после двоеточия.",
+        "Каким портам из журнала соответствуют слушающие сокеты? Все ли такие сокеты встречались в журнале?"
+      ]
+    },
+    {
+      command: "cat rollout.conf",
+      en: [
+        "Reconstruct one rotation",
+        "Follow the list in order. Predict which attempts will succeed and compare your prediction with the log.",
+        "How could you detect a change that removed the symptom but quietly reduced capacity?"
+      ],
+      ru: [
+        "Проследите один круг",
+        "Пройдите по списку по порядку. Предскажите, какие попытки пройдут, и сверьтесь с журналом.",
+        "Какая проверка покажет, что ошибка исчезла, но часть мощности потеряна?"
+      ]
+    }
+  ],
+  papers: [
+    {
+      command: INCIDENTS.papers.probe,
+      en: [
+        "Read the queue depth",
+        "Find pending in the response. It counts jobs still waiting for acknowledgement. What does it say about the archive?",
+        "Think of the path from acceptance through processing to storage. Which stages can you prove independently?"
+      ],
+      ru: [
+        "Проверьте длину очереди",
+        "Найдите pending в ответе. Это число заданий, для которых ещё нет подтверждения. Что оно говорит об архиве?",
+        "Проследите путь от приёма через обработку до записи. Для каких этапов есть независимые подтверждения?"
+      ]
+    },
+    {
+      command: "head -n 2 accepted.ndjson delivered.ndjson",
+      en: [
+        "Compare the two ledgers",
+        "Read the first invoices under each filename. Match id and pages one document at a time.",
+        "Two documents can have the same number of pages. Why would comparing only page counts hide some failures?"
+      ],
+      ru: [
+        "Сравните два журнала",
+        "Посмотрите на первые счета под каждым именем файла. Сопоставьте id и pages для каждого документа.",
+        "У двух документов может быть поровну страниц. Какие ошибки ускользнут, если сравнивать только число страниц?"
+      ]
+    },
+    {
+      command: "head -n 12 papers.log",
+      en: [
+        "Follow the interrupted job",
+        "Compare invoice-7 and invoice-8. Find the attempt number, interrupt point, process exit status and acknowledgement.",
+        "A nonzero exit means processing stopped unexpectedly. Which event would cause the queue to try this job again?"
+      ],
+      ru: [
+        "Проследите прерванное задание",
+        "Сопоставьте invoice-7 и invoice-8. Найдите номер попытки, момент остановки, код выхода процесса и подтверждение.",
+        "Ненулевой код выхода означает, что обработка прервалась. При каком условии очередь вернёт задание в работу?"
+      ]
+    },
+    {
+      command: "cat papers.conf",
+      en: [
+        "Consider both failure windows",
+        "Look at the broker and archive policies. Predict the number of copies if the worker stops just before a write, then just after one.",
+        "Try fresh IDs with interrupt set to before and after. Compare both journals after each request. What would one uninterrupted job prove?"
+      ],
+      ru: [
+        "Разберите два момента сбоя",
+        "Посмотрите на правила очереди и архива. Сколько копий получится, если обработчик остановится прямо перед записью? А если сразу после неё?",
+        "Попробуйте новые ID с полем interrupt, сначала before, затем after. Сверьте оба журнала. Что показало бы одно непрерывное задание?"
+      ]
+    }
+  ],
+  coupon: [
+    {
+      command: INCIDENTS.coupon.probe,
+      en: [
+        "Read the cashier’s decision",
+        "Compare the HTTP status with applied. A successful request can still leave the shopper paying full price.",
+        "How could you tell a rejected coupon from an unavailable checkout?"
+      ],
+      ru: [
+        "Прочитайте решение кассы",
+        "Сопоставьте статус HTTP со значением applied. Покупатель может получить успешный ответ и заплатить полную цену.",
+        "Как отличить отклонённый купон от недоступной кассы?"
+      ]
+    },
+    {
+      command: "cat trial.json",
+      en: [
+        "Reconstruct the purchase",
+        "Read day and at. The final Z means UTC. Add the east store’s two-hour offset and compare the result with local midnight.",
+        "What local date would a shopper in the west store see at the same instant?"
+      ],
+      ru: [
+        "Восстановите время покупки",
+        "Найдите day и at. Буква Z в конце означает UTC. Прибавьте два часа для магазина east и сравните результат с местной полуночью.",
+        "Какая дата в этот же момент будет на часах в магазине west?"
+      ]
+    },
+    {
+      command: "logs",
+      en: [
+        "Read the cutoff",
+        "Compare at and expires in the latest coupon.log entry. The +00:00 suffix means both instants use UTC.",
+        "Which local time does this cutoff represent? Would a request one second earlier be enough to distinguish the causes?"
+      ],
+      ru: [
+        "Найдите время окончания",
+        "Сравните at и expires в последней записи coupon.log. Окончание +00:00 означает, что оба момента указаны в UTC.",
+        "Какому местному времени соответствует граница? Хватит ли одного запроса секундой раньше, чтобы различить причины?"
+      ]
+    },
+    {
+      command: "cat coupon.conf",
+      en: [
+        "Make a prediction for each store",
+        "Look at the available clocks. Calculate when the discount should disappear in each store using the same calendar day.",
+        "Test a second before, exactly at and a second after midnight. Which bug would an afternoon purchase miss?"
+      ],
+      ru: [
+        "Сделайте прогноз для двух магазинов",
+        "Посмотрите, какие часы доступны. Для одной календарной даты рассчитайте момент окончания скидки в каждом магазине.",
+        "Проверьте секунду до полуночи, саму полночь и секунду после. Какую ошибку не покажет дневная покупка?"
+      ]
+    }
   ]
 };

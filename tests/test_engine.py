@@ -95,7 +95,7 @@ class EnvironmentTests(unittest.TestCase):
         lab = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.enterContext(patch.object(engine, "LAB", lab))
         files = {"Dockerfile", "service.py", "audit.py", "desk.py", "tools.py", "catalog.py",
-                 "history.py", "restart.py", "panel.py", "shift.py", "bashrc"}
+                 "history.py", "restart.py", "panel.py", "shift.py", "bashrc", "scenarios.py", "evidence.py"}
         for name in files:
             (lab / name).write_text(name)
         (lab / "unrelated").write_text("excluded")
@@ -147,6 +147,28 @@ class EngineTests(unittest.TestCase):
             for action in (self.client.start, self.client.get, self.client.remove):
                 self.assertRaises(engine.EngineError, action, case, session)
         self.invoke.assert_not_called()
+
+    def test_compatibility_is_inspection_only_even_for_a_current_build(self):
+        self.assertEqual(self.client.compatibility("checkout", "night"), "")
+        self.assertEqual(self.client.compatibility("checkout", "night", identify=True), ("", CID))
+        self.assertRaises(engine.EngineError, self.client.exec, CID, ["bash"])
+        self.row["HostConfig"]["NetworkMode"] = "bridge"
+        self.invoke.return_value = self.inspect()
+        self.assertRaises(engine.EngineError, self.client.compatibility, "checkout", "night")
+        self.assertTrue(all("inspect" in x.args[0] for x in self.invoke.call_args_list))
+
+    def test_older_build_exposes_only_its_short_version(self):
+        version = "f" * 64
+        self.row["Config"]["Labels"]["org.breakfix.source"] = version
+        self.invoke.return_value = self.inspect()
+        self.assertEqual(self.client.compatibility("checkout", "night"), version[:12])
+        self.assertEqual(self.client.compatibility("checkout", "night", identify=True), (version[:12], None))
+        self.assertRaises(engine.EngineError, self.client.get, "checkout", "night")
+        self.assertRaises(engine.EngineError, self.client.exec, CID, ["bash"])
+        self.row["Config"]["Labels"]["org.breakfix.owner"] = "other"
+        self.invoke.return_value = self.inspect()
+        self.assertRaises(engine.EngineError, self.client.compatibility, "checkout", "night")
+        self.assertTrue(all("inspect" in x.args[0] for x in self.invoke.call_args_list))
 
     def test_start_profile_and_pinned_exec(self):
         self.invoke.side_effect = [self.image, result(CID), self.inspect(), result("ok", code=1)]

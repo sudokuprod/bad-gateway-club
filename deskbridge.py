@@ -61,6 +61,7 @@ class Bridge:
     """The CLI owns the worker. There is no operation for choosing a target over the wire."""
     def __init__(self, process):
         self.process = process
+        self.attempt = None
         self.owner = threading.Lock()
         self.finished = threading.Event()
         self.deadline = time.monotonic() + 90
@@ -172,7 +173,12 @@ class Bridge:
                 self._queue(struct.pack("!cI", b"i", len(raw)) + raw)
             elif opcode == 1:
                 fields = _control(raw)
-                if flow and set(fields) == {"ack"}:
+                if flow and self.attempt is not None and set(fields) == {"step", "assisted"}:
+                    step, aid = fields["step"], fields["assisted"]
+                    if type(step) is not int or not 0 <= step <= 4 or type(aid) is not bool:
+                        raise ValueError
+                    self.attempt.lesson(step, aid)
+                elif flow and set(fields) == {"ack"}:
                     ack = fields["ack"]
                     if type(ack) is not int or not 1 <= ack <= outstanding:
                         raise ValueError

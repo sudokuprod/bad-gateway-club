@@ -24,7 +24,7 @@ def observe(method, port, path, result):
     """Keep only a known route and status. Exclude IDs, query strings and payloads."""
     route = path.split("?", 1)[0].split("/")[1]
     if route not in ("health", "orders", "rates", "stock", "space", "events",
-                     "delivery", "uploads", "queue", "prices"):
+                     "delivery", "uploads", "queue", "prices", "rollout", "papers", "coupon"):
         route = "…"
     return f"{method} :{port}/{route} · {result}"
 
@@ -197,7 +197,7 @@ def edit(path, replace=None):
                 print(f"Saved {len(lines)} lines.")
                 known = {"orders.conf", "proxy.conf", "zone.ini", "rates.conf",
                          "events.conf", "space.conf", "stock.conf", "delivery.conf",
-                         "uploads.conf", "queue.conf", "prices.conf"}
+                         "uploads.conf", "queue.conf", "prices.conf", "rollout.conf", "papers.conf", "coupon.conf"}
                 if path.name in known and path.absolute().parent == Path("/work"):
                     remember("Saved " + path.name, "edit")
                 return

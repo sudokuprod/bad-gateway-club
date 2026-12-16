@@ -49,9 +49,12 @@ body.workspace {
 #console button:hover { color: var(--milk); background: var(--trace-edge) }
 #console button:disabled { cursor: default; opacity: .66 }
 #console :focus-visible { outline-color: var(--success) }
-#terminal {
+.terminal-inset {
   min-width: 0; min-height: 0; flex: 1;
   padding: 1rem .7rem .75rem 1.2rem; overflow: hidden;
+}
+#terminal {
+  height: 100%; width: 100%; min-width: 0; overflow: hidden;
   scrollbar-color: var(--trace-muted) var(--screen);
 }
 #terminal .xterm { height: 100%; font-variant-ligatures: none; overflow-wrap: normal }
@@ -94,7 +97,10 @@ body:has(#console.wide) { overflow: hidden }
 .workspace table,.workspace tbody { display: block }
 .workspace thead { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden }
 .workspace tr { display: grid; grid-template-columns: 1fr auto; gap: .15rem .5rem; padding: .5rem 0; border-top: 1px solid var(--line) }
-.workspace #review summary { padding-block: .5rem }
+#compare-checkouts dt { font-size: .9rem; overflow-wrap: anywhere; color: var(--good) }
+#compare-checkouts dd { margin: .25rem 0 1rem; line-height: 1.45 }
+.workspace #review summary { padding-block: .65rem; color: var(--good) }
+.workspace #review p { padding-bottom: 1rem }
 .workspace #review[open] { scroll-margin-block: .5rem }
 .workspace td { display: block; padding: 0; width: auto; border: 0; font-size: .94rem }
 .workspace td:first-child { grid-column: 2; grid-row: 1; font-size: .83rem }
@@ -154,7 +160,7 @@ body:has(#console.wide) { overflow: hidden }
   .workspace .jumps button { font-size: .86rem; min-height: 2.5rem }
   .workspace .shell-bar,.workspace .shell-actions,.workspace .shell-keys { padding: .3rem .45rem; gap: .2rem }
   #shell-status,.workspace .shell-actions [data-insert=guide] { display: none }
-  #terminal { padding: .6rem .25rem .5rem .55rem }
+  .terminal-inset { padding: .6rem .25rem .5rem .55rem }
   #console .shell-bar button,#console .shell-actions button { min-height: 2.55rem }
   .workspace .shell-actions code { font-size: .8rem }
 }
@@ -162,3 +168,11 @@ body:has(#console.wide) { overflow: hidden }
   .shell-keys { display: flex; justify-content: space-around }
   .workspace #console button { min-height: 2.75rem }
 }
+
+.workspace #insert-probe:not([hidden]) { max-width: 100% }
+.workspace:not(.restored) #insert-probe { display: none }
+.workspace:not(.guided) .shell-hints { display: flex; flex-wrap: wrap }
+.workspace #cold-note { color: var(--soft); font-size: .9rem; margin-top: .55rem }
+.live #offline.ended { border-color: var(--line); background: var(--quiet); color: var(--ink) }
+#back-catalogue { margin-top: .7rem }
+#terminal .xterm-viewport, #terminal .xterm { background-color: var(--screen) }

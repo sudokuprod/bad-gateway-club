@@ -24,8 +24,8 @@ DESK = ["python", "-Bs", "/opt/bf/desk.py"]
 BASH = ["bash", "--noprofile", "--norc", "-O", "expand_aliases", "-c"]
 INIT = "BF_PANEL_FD=3 TERM=dumb\nsource /opt/bf/bashrc || exit 2\n"
 DIAGNOSTIC = re.compile(r"(?:http|logs|files|procs|sockets|df|du|ls|cat|head|tail|wc)(?: [\w ./:'\",{}-]+)?")
-REPAIR = re.compile(r"\b(?:chmod\s+\S+|sed\s+-i|reload\s+(?:proxy|stock|space|events|delivery|uploads|prices)"
-                    r"|(?:listen|upstream|host|header_budget|pool_size|dedupe_by|max_body|cache)\s*=\s*\w+)"
+REPAIR = re.compile(r"\b(?:chmod\s+\S+|sed\s+-i|reload\s+(?:proxy|stock|space|events|delivery|uploads|prices|rollout|papers|coupon)"
+                    r"|(?:listen|upstream|host|header_budget|pool_size|dedupe_by|max_body|cache|sink|ack|clock|pool)\s*=\s*\w+)"
                     r"|--replace\b", re.I)
 
 # Match evidence visible in the terminal, independent of PIDs, dates and whitespace.
@@ -48,6 +48,12 @@ SIGNALS = {
                 (0, "rejected body of 1024 bytes.*limit=")],
     "queue": [(1, "HTTP 503"), (0, "spool/.*Permission denied"), (0, "Avail.*/work"),
               (0, r"dr-x------.*spool/pending\.json")],
+    "rollout": [(0, r"POST /rollout peer=.*ConnectionRefusedError"), (0, "service.py rollout blue"),
+                (0, r"127\.0\.0\.1:914[1-4]"), (0, "pool=")],
+    "papers": [(0, r'HTTP 200.*"pending": 0'), (0, r"invoice-7.*invoice-8.*delivered.ndjson.*invoice-7"),
+               (0, "invoice-8.*interrupt=before.*exit=75"), (0, "ack=.*sink=")],
+    "coupon": [(0, r'HTTP 200.*"applied": false'), (0, "2028-02-29.*21:59:59Z"),
+               (0, "store=east.*expires=.*applied=False"), (0, "clock=")],
     "prices": [(0, 'HTTP 200.*"cents": *400'), (0, 'HTTP 201.*"cents": *520'),
                (0, 'HTTP 200.*"cents": *400'), (0, "catalog write.*520.*source=cache")],
 }

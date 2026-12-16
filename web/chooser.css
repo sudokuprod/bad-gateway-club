@@ -118,3 +118,61 @@ body:not(.browsing):has(#offline:not([hidden])) #all-labs { display: none }
   .live header #connection { order: 2; margin-left: auto }
   .live header #language { margin-left: auto }
 }
+
+.shelf, #tracks, #open-history, #attempts li { display: flex; align-items: center; flex-wrap: wrap }
+.shelf { gap: .45rem 1rem; margin-bottom: 1.15rem; justify-content: space-between }
+#tracks { gap: .35rem 1.35rem }
+#tracks button, #open-history, #repeat-lab {
+  font-size: .965rem; min-height: 2.65rem; font-weight: 580;
+  color: var(--soft); border-bottom: 2px solid transparent;
+}
+#tracks button[aria-pressed=true] { border-color: var(--signal); color: var(--signal) }
+#tracks button:hover, #open-history:hover { color: var(--ink); border-color: var(--ink) }
+#open-history { gap: .55rem; margin-left: auto; color: var(--good) }
+#open-history[aria-expanded=true] { border-color: var(--good) }
+#attempts { padding: 1.15rem 0; border-top: 1px solid var(--line); margin-bottom: 1rem }
+#attempts h2 { font: bold 1.4rem/1.2 var(--serif) }
+#history-help, #track-desc { color: var(--soft); line-height: 1.5 }
+#history-help { margin-top: .5rem; font-size: .92rem }
+#track-desc { margin: -.25rem 0 1.2rem; max-width: 80ch }
+#attempts ol { max-height: 17rem; margin: .55rem 0 0; padding: 0; overflow-y: auto }
+#attempts li { gap: .35rem 1rem; padding: .72rem .5rem .72rem 0; border-bottom: 1px solid var(--line); font-size: .925rem }
+#attempts time { font: .85rem var(--mono); color: var(--soft) }
+#attempts strong { margin-right: auto }
+#attempts li span { color: var(--soft) }
+#attempts .done { color: var(--good); font-weight: 600 }
+#lab-rows { display: flex; flex-direction: column }
+#lab-rows button { flex-wrap: wrap; row-gap: .3rem }
+#lab-rows strong { flex: 1 1 11rem; min-width: 0 }
+#selected-lab #preview-scope { font-size: .88rem; color: var(--success); margin-top: .65rem }
+#selected-lab #solo-plan { margin-top: 1.25rem; padding-top: 1.05rem; border-top: 1px solid var(--trace-edge) }
+#repeat-lab { color: var(--success); display: flex; width: 100%; margin-top: .65rem; border-radius: .35rem; border: 1px solid var(--command-edge) }
+#repeat-lab:hover:not(:disabled) { background: var(--trace-surface); border-color: var(--success) }
+#repeat-note { font-size: .9rem; color: var(--trace-muted) }
+#selected-lab :focus-visible { outline-color: var(--success) }
+@media (min-width: 62.01rem) {
+  .catalog-head { padding-block: 1.55rem 1rem }
+  #selected-lab { padding-block: 1.65rem }
+  #selected-lab h3, .preview-footer { margin-top: 1.18rem }
+  #selected-lab #target-title { padding-top: 1.18rem }
+}
+@media (min-width: 62.01rem) and (max-height: 51rem) {
+  .catalog-head { padding-block: .9rem .65rem }
+  .shelf { margin-bottom: .65rem }
+  #selected-lab { padding-block: 1.25rem }
+  #selected-lab h3, .preview-footer { margin-top: .85rem }
+  #selected-lab #target-title { padding-top: .85rem }
+}
+@media (max-width: 55rem) {
+  #tracks { gap: .35rem 1rem }
+  #open-history { margin-left: 0 }
+  #tracks button, #open-history { min-height: 44px }
+  #attempts li { align-items: flex-start; flex-direction: column }
+}
+@media (max-width: 38rem) {
+  #tracks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100% }
+  #tracks button { text-align: left; justify-content: start; font-size: .925rem }
+  #lab-rows button { grid-template-columns: auto minmax(0,1fr) }
+  #lab-rows small { grid-area: 3 / 2; justify-self: start; white-space: normal }
+  #lab-rows .level { grid-area: 2 / 2 }
+}

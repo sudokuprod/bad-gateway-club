@@ -144,7 +144,7 @@ async function run(browser) {
   await page.keyboard.press("ArrowDown");
   assert.equal(await page.evaluate(() => document.activeElement.dataset.id), "rates");
   const cases = await page.evaluate(() => Object.keys(INCIDENTS).filter(id => id !== "checkout"));
-  assert.deepEqual(cases.sort(), ["delivery","events","prices","queue","rates","returns","space","stock","uploads"]);
+  assert.deepEqual(cases.sort(), ["coupon","delivery","events","papers","prices","queue","rates","returns","rollout","space","stock","uploads"]);
   for (const caseId of cases) {
     await click("[data-id=" + caseId + "]");
     assert.equal(await text("#start"), "./breakfix start " + caseId + " --web");
@@ -161,6 +161,11 @@ async function run(browser) {
     buffer: Buffer.from(JSON.stringify(value))});
   const sample = await page.evaluate(() => SAMPLES.checkout[0]);
   const report = {...sample, session:"night", notes: "<img src=x> synthetic", logs:"some-log".repeat(900)};
+  await send(report);
+  await page.waitForFunction(() => document.querySelector("#source").textContent.includes("night"));
+  assert(!await page.locator("#review").isVisible());
+  assert.equal(await text("#review p"), "");
+  await click("#reset");
   await send({...report, timeline:[{kind:"check",at:"bad",text:"invalid"}]});
   await page.locator("#error").waitFor();
   await send({...report, ...await page.evaluate(() => SAMPLES.checkout[1])});
@@ -222,7 +227,7 @@ async function run(browser) {
     assert.equal((await page.request.post(source)).status(),501);
   }
   assert.deepEqual(errors,[]);
-  console.log("PASS 10 cases, replay branches, recovery, hints, keyboard, imports, 320–1366, large text, file access");
+  console.log("PASS 13 cases, replay branches, recovery, hints, keyboard, imports, 320–1366, large text, file access");
   await page.close();
 }
 

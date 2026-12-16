@@ -12,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 from catalog import checkout_draw
+import scenarios
 
 HOST = "127.0.0.1"
 RETURN_RULES = ", ".join(f"rule-{n:03}" for n in range(100))
@@ -42,6 +43,7 @@ def header_budget(opts):
 
 
 def validate_policy(role, opts):
+    scenarios.validate(role, opts)
     if role == "delivery" and opts.get("dedupe_by") not in ("attempt", "id", "sku"):
         raise ValueError("use dedupe_by attempt, id or sku")
     if role == "prices" and opts.get("cache") not in ("manual", "off", "invalidate", "write_through"):
@@ -73,6 +75,8 @@ def enqueue(item):
 
 def initialize(case):
     Path("notes.md").touch()
+    if case in ("rollout", "papers", "coupon"):
+        return scenarios.initialize(case)
     if case in ("checkout", "returns"):
         if case == "returns":
             settings = "upstream=9120\nhost=orders.local\nheader_budget=512\n"
@@ -124,7 +128,9 @@ def supervise(case):
 class Service:
     def __init__(self, case, role):
         self.case, self.role = case, role
-        self.route = "/" + role
+        self.route = "/rollout" if role in scenarios.REPLICAS else "/" + role
+        self.turn = 0
+        self.inflight = {}
         self.records = {}
         self.cache = {}
         self.hits = 0
@@ -141,7 +147,8 @@ class Service:
         self.pending = True
 
     def apply(self):
-        opts = config(self.role)
+        opts = ({"listen": scenarios.REPLICAS[self.role]} if self.role in scenarios.REPLICAS
+                else config(self.role))
         validate_policy(self.role, opts)
         port = int(opts["listen"])
         if not 1024 <= port <= 65535:
@@ -277,6 +284,12 @@ class Service:
             log(f"rejected virtual host {host!r}, closing before response")
             return None
         status = {"service": self.role, "count": len(self.records)}
+        if self.role == "rollout" and (method == "POST" or path != self.route):
+            return scenarios.route(self, method, path, body, HOST, log)
+        if self.role == "papers":
+            status["pending"] = len(self.inflight)
+        if self.role == "coupon":
+            status["offset_hours"] = scenarios.STORES
         if self.role == "prices":
             status["cache_hits"] = self.hits
         if self.role == "queue" and method == "GET" and path == self.route:
@@ -308,6 +321,10 @@ class Service:
             except ValueError:
                 return 400, {"error": "Supply a JSON object with a string id"}
             key = item["id"]
+            if self.role == "papers":
+                return scenarios.documents(item, self, log)
+            if self.role == "coupon":
+                return scenarios.discount(item, self.opts, log)
             if self.role == "delivery":
                 result = self.dispatch(item)
                 if result[0] != 201:

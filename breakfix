@@ -95,7 +95,9 @@ def measured(engine, cid, args):
     if result.returncode not in (0, 1):
         if details:
             raise EngineError("Previous check unavailable. Run check first.")
-        raise EngineError("Probe unavailable. Check status and logs. Export requires a regular notes.md up to 64 KiB.")
+        if export:
+            raise EngineError("Export unavailable. Check status and logs. Use a regular notes.md up to 64 KiB.")
+        raise EngineError("Probe unavailable. Run ./breakfix status and retry the check. No result recorded.")
     try:
         report = json.loads(result.stdout)
         rows = report["checks"]
@@ -114,7 +116,7 @@ def measured(engine, cid, args):
     else:
         if details:
             line("Last check  /  " + report["checkedAt"])
-        render(rows, details=details, streak=report.get("streak", 0))
+        render(rows, details=details, streak=report.get("streak", 0), case=args.case, historical=details)
     return result.returncode
 
 
@@ -227,7 +229,14 @@ def main():
             original = engine.identity(case, session)
         if not args.yes:
             line(f"{cmd.upper()} discards all temporary files in {case}/{session}.", "33", file=sys.stderr)
-            line(f"Save first with ./breakfix export {target}", file=sys.stderr)
+            line("An export saves evidence only. Temporary files cannot be restored from it.", file=sys.stderr)
+            compatible = False
+            with contextlib.suppress(EngineError):
+                compatible = cmd == "reset" or not engine.compatibility(case, session)
+            if compatible:
+                line(f"Save first with ./breakfix export {target}", file=sys.stderr)
+            else:
+                line("Use the matching build and original profile to export before removal.", file=sys.stderr)
             if not tty or input(f"Type {cmd} to confirm: ") != cmd:
                 line("Unchanged. For automation, pass --yes to confirm data loss.", file=sys.stderr)
                 return 2

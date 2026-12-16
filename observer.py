@@ -9,6 +9,7 @@ import threading
 from engine import EngineError
 from lab import history
 from preview import ASSETS, WEB
+from progress import Attempt, Journal
 
 HOST = "127.0.0.1"
 LIBRARY_ASSETS = {"chooser.js": "text/javascript", "chooser.css": "text/css"}
@@ -21,11 +22,12 @@ DESK_ASSETS = {
     "vendor/xterm.js": "text/javascript", "vendor/addon-fit.js": "text/javascript",
     "vendor/xterm.css": "text/css",
 }
-TERMINAL_HEAD = b"""<link rel="stylesheet" href="vendor/xterm.css">
-  <link rel="stylesheet" href="terminal.css">
-  <link rel="stylesheet" href="walkthrough.css">
-  <script defer src="lessons.js"></script>
+GUIDE_HEAD = b"""<link rel="stylesheet" href="walkthrough.css">
   <script defer src="walkthrough.js"></script>
+  """
+TERMINAL_HEAD = GUIDE_HEAD + b"""<link rel="stylesheet" href="vendor/xterm.css">
+  <link rel="stylesheet" href="terminal.css">
+  <script defer src="lessons.js"></script>
   <script defer src="vendor/xterm.js"></script>
   <script defer src="vendor/addon-fit.js"></script>
   <script defer src="terminal.js"></script>
@@ -71,7 +73,10 @@ def _unavailable(case, session):
 def _poll(server, engine, cid, case, session):
     # Publish one immutable response at a time, independently of HTTP traffic.
     while not server.stopped.is_set():
-        server.snapshot = json.dumps(_snapshot(engine, cid, case, session)).encode()
+        state = _snapshot(engine, cid, case, session)
+        if server.bridge is not None and server.bridge.attempt is not None:
+            state = server.bridge.attempt.update(state)
+        server.snapshot = json.dumps(state).encode()
         server.stopped.wait(.75)
 
 
@@ -137,7 +142,13 @@ class _Reader(BaseHTTPRequestHandler):
                 return self._reply(200, "application/json", view.listing)
             if library is not None and bridge is None:
                 return self.send_error(404)
-            return self._reply(200, "application/json", view.snapshot)
+            body = view.snapshot
+            if bridge is not None and isinstance(bridge.attempt, Attempt):
+                # A lesson can advance just before reload, between two Docker polls.
+                state = json.loads(body)
+                state["practice"] = bridge.attempt.public()
+                body = json.dumps(state).encode()
+            return self._reply(200, "application/json", body)
         name = "index.html" if self.path == "/" else self.path.removeprefix("/")
         assets = ASSETS if bridge is None else ASSETS | DESK_ASSETS
         if library is not None:
@@ -151,7 +162,8 @@ class _Reader(BaseHTTPRequestHandler):
         if (library is not None or bridge is not None) and name == "index.html":
             marker = b'<script defer src="desk.js">'
             extra = LIBRARY_HEAD if library is not None else b""
-            content = content.replace(marker, TERMINAL_HEAD + extra + marker, 1)
+            scripts = TERMINAL_HEAD if bridge is not None else GUIDE_HEAD
+            content = content.replace(marker, scripts + extra + marker, 1)
         self._reply(200, assets[name] + "; charset=utf-8", content)
 
     do_HEAD = do_GET
@@ -166,6 +178,8 @@ def observe(engine, cid, case, session, *, port=0, bridge=None):
     with ThreadingHTTPServer((HOST, port), _Reader) as server:
         server.library = None
         server.bridge = bridge
+        if bridge is not None:
+            bridge.attempt = Attempt(Journal(session), case, cid)
         server.authorization = ("Bearer " + token).encode()
         server.snapshot = json.dumps(_unavailable(case, session)).encode()
         server.stopped = threading.Event()
@@ -182,3 +196,5 @@ def observe(engine, cid, case, session, *, port=0, bridge=None):
             http.join()
             if poll.ident is not None:
                 poll.join()
+                if bridge is not None:
+                    bridge.attempt.update(_snapshot(engine, cid, case, session))

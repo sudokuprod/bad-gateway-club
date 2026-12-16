@@ -33,15 +33,24 @@ CASES = {
     "uploads": ("sed -i s/max_body=512/max_body=2048/ uploads.conf && reload uploads",
                 "sed -i s/max_body=2048/max_body=1024/ uploads.conf && reload uploads"),
     "queue": ("chmod 777 spool", "chmod 700 spool"),
+    "rollout": ("sed -i 's/^pool=.*/pool=9141,9142,9143/' rollout.conf && reload rollout",
+                "sed -i 's/^pool=.*/pool=9144,9143,9142,9141/' rollout.conf && reload rollout"),
+    "papers": ("sed -i s/ack=claim/ack=commit/ papers.conf && reload papers",
+               "sed -i s/sink=append/sink=unique/ papers.conf && reload papers"),
+    "coupon": ("sed -i s/clock=warehouse/clock=utc/ coupon.conf && reload coupon",
+               "sed -i s/clock=utc/clock=store/ coupon.conf && reload coupon"),
     "prices": ("sed -i s/cache=manual/cache=off/ prices.conf && reload prices",
                "sed -i s/cache=off/cache=invalidate/ prices.conf && reload prices"),
 }
 EXPECTED = dict(checkout="502", rates="503", stock="ConnectionRefusedError",
                 space="MiB available", events="open descriptors", returns="502",
-                delivery="2 shipment", uploads="HTTP 413", queue="HTTP 503", prices="HTTP 200 · 400 cents")
+                delivery="2 shipment", uploads="HTTP 413", queue="HTTP 503", prices="HTTP 200 · 400 cents",
+                rollout="6/8 orders read back · HTTP 502 × 2", papers="2/3 documents delivered",
+                coupon="missing discount at 23:59:59")
 COUNTEREXAMPLES = {
     "delivery": "Independent orders", "uploads": "Oversized forms",
     "queue": "Spool access", "prices": "Repeat read",
+    "rollout": "Replica coverage", "papers": "Unique output", "coupon": "East cutoff",
 }
 
 
@@ -98,6 +107,11 @@ def acceptance(client, case, evidence, *, alternate=False):
             require("Saved route" in details and before_logs == run(client, cid, "wc", "-l", "proxy.log"),
                     "Reading details changed traffic")
             require("Type hint" in cli("check", *session, expected=1), "Missing hint invitation")
+            # The replay debrief compares these two observations, in either order.
+            for target, signal, expected in (("orders.log", "rejected virtual host", alternate),
+                                             ("proxy.log", "ConnectionRefusedError", not alternate)):
+                require((signal in run(client, cid, "cat", target)) == expected,
+                        f"Unexpected Checkout evidence for {target}")
             if alternate:
                 require([brief, plain] == evidence["opening"], "Variant leaked to the initial display")
             else:
@@ -190,7 +204,7 @@ def acceptance(client, case, evidence, *, alternate=False):
         intervene(client, cid, repair)
         restored = measure(0)
         repeated = measure(0)
-        if case in ("delivery", "uploads", "prices"):
+        if case in COUNTEREXAMPLES and case != "queue":
             require(restored["checks"][-1]["name"] == "Cold start", "Fresh service missing")
             target = case + ".conf"
             run(client, cid, "cp", target, "/tmp/repaired.conf")

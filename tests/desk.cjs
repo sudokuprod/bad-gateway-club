@@ -95,7 +95,7 @@ async function investigate(browser) {
   const guided = page.locator("#guide-toggle");
   const insert = page.locator("#step-command");
   const next = page.locator("#step-next");
-  assert(await page.locator("#insert-probe").isVisible());
+  assert(!await page.locator("#insert-probe").isVisible());
   await guided.click();
   await waitText("#step-position", "Step 1 of 5");
   assert(await page.locator("#step-back").isDisabled());

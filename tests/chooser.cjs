@@ -98,7 +98,12 @@ async function exercise(browser) {
   await catalog.waitFor();
   await item("stock").waitFor();
   const ids = await catalog.locator("[data-case]").evaluateAll(nodes => nodes.map(n => n.dataset.case));
-  assert.equal(new Set(ids).size, 10);
+  assert.equal(new Set(ids).size, 14);
+  assert.equal(await catalog.locator("[data-case]:visible").count(), 13);
+  assert(await page.evaluate(() => performance.getEntriesByType("resource").every(r => !r.name.includes("xterm"))));
+  await page.locator('[data-track="first"]').click();
+  assert.equal(await catalog.locator("[data-case]:visible").count(), 3);
+  await page.locator('[data-track="all"]').click();
   assert.equal(await page.locator("html").getAttribute("lang"), "en");
   assert.equal(await language("en").getAttribute("aria-pressed"), "true");
   assert.doesNotMatch(await item("stock").innerText(), cyrillic);
@@ -106,6 +111,8 @@ async function exercise(browser) {
   await shot("en");
   await page.locator("#on-my-own").click();
   await setLanguage("ru");
+  assert(!await page.locator("#first-help").isVisible());
+  assert.equal(await page.locator("#preview-command").textContent(), "");
   await page.reload();
   await item("stock").waitFor();
   assert.equal(await page.locator("#on-my-own").getAttribute("aria-pressed"), "true");
@@ -114,6 +121,9 @@ async function exercise(browser) {
   await shot("ru");
   await page.locator("#theme").click();
   await shot("dark");
+  await page.reload();
+  await catalog.waitFor();
+  assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
   for (const width of [820, 390, 320]) {
     step = "resizing to " + width;
     await page.setViewportSize({width, height: 844});
@@ -186,10 +196,24 @@ async function exercise(browser) {
   assert.match(await page.locator("#step-position").innerText(), /1 из 5/);
   assert.equal(await insert.locator("code").innerText(), "http 8080/prices/tea");
   await shot("prices");
+  await require("./mentor.cjs")(page);
+  await page.locator("#step-next").click();
+  await page.locator("#step-next").click();
+  await page.locator("#step-next").click();
+  await page.locator("#step-next").click();
+  await page.locator("#step-explain").click();
+  await shot("mentor");
+  await page.locator("#all-labs").click();
+  await page.locator("#open-history").click();
+  await page.waitForFunction(() => document.querySelectorAll("#attempts li").length === 2);
+  await shot("history");
+  await page.keyboard.press("Escape");
   await enter("exit 0");
   await page.locator("#offline").waitFor();
+  assert.match(await page.locator("#reopen").textContent(), /^\.\/breakfix --web --session choose-/);
+  assert.match(await page.locator("#connection").innerText(), /закрыта/);
   assert.deepEqual(errors, []);
-  console.log("PASS ", browser.version(), "ten labs, default EN, persistent RU, keyboard, 320–1440, " +
+  console.log("PASS ", browser.version(), "thirteen labs, default EN, persistent RU, keyboard, 320–1440, " +
     "unchanged Bash and input, translated timeline, switch to another lab");
 }
 

@@ -27,46 +27,71 @@
 #guide-toggle[aria-checked=true] i::after { transform: translateX(calc(1.16rem - 6px)) }
 #bench { grid-area: console; align-self: stretch; min-width: 0; display: flex; flex-direction: column; min-height: 0 }
 #bench #console:not(.wide) { flex: 1; min-height: 0; height: auto }
-body.guided { --workspace-height: clamp(36rem, 100dvh - 16rem, 69rem) }
-.guided #check-help, .guided #console:not(.wide) #insert-probe { display: none }
+body.workspace.guided { --workspace-height: clamp(34rem, 100dvh - 16rem, 69rem) }
+/* Let the step grow the workspace without measuring the terminal by its own
+   last resize or growing the page with every new item in the timeline. */
+.workspace.guided main { grid-template-rows: auto minmax(var(--workspace-height), max-content) }
+.guided #bench #console:not(.wide) { contain: size; min-height: calc(268px + 9rem) }
+.guided #check-help, .guided #hint, .guided .guidance,
+.guided #console:not(.wide) #insert-probe { display: none }
 .guided:has(#offline:not([hidden])) #walkthrough { display: none }
 #walkthrough {
-  flex: none; padding: .95rem 1.18rem 1.1rem; background: var(--study);
+  flex: none; padding: .65rem 1.18rem .8rem; background: var(--study);
   border-radius: .6rem .6rem 0 0; color: var(--ink); --study: #e6f0eb;
 }
 :root[data-theme=dark] #walkthrough { --study: #233531 }
 .guided #console:not(.wide) { border-radius: 0 0 .6rem .6rem }
-.step-nav, .step-controls, .step-action { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap }
-.step-nav { flex-wrap: nowrap; gap: 1rem }
+.step-nav, .step-controls, .step-action, #step-topics { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap }
+.step-nav { flex-wrap: nowrap; gap: .9rem }
 #step-position { font-size: .9rem; font-weight: 650; color: var(--good); flex: none }
-#step-title { font-weight: 650; font-size: 1.16rem; line-height: 1.23; text-wrap: pretty }
+#step-title { min-width: 0 }
 .step-controls { margin-left: auto; gap: .4rem; flex: none }
-#walkthrough button { min-height: 2.15rem; font-size: .9125rem; font-weight: 600; gap: .45rem }
+#walkthrough button { min-height: 2.15rem; font-size: .9125rem; font-weight: 600; gap: .45rem; border-radius: .35rem }
 #walkthrough button:not(:disabled):hover { background-color: var(--paper) }
+#walkthrough #step-fold {
+  font-size: 1.125rem; line-height: 1.23; text-wrap: pretty; text-align: left;
+  letter-spacing: -.015em; max-width: 100%; padding: .15rem .25rem;
+}
+#step-fold svg { color: var(--good) }
 #step-back,#step-next {
-  padding: .28rem .6rem; border: 1px solid var(--line); border-radius: .35rem;
+  padding: .28rem .6rem; border: 1px solid var(--line); min-width: 2.65rem;
 }
 #step-back svg { transform: rotate(180deg) }
 #step-back:disabled { visibility: hidden }
-#step-watch,#step-clue { margin-top: .4rem; font-size: 1rem; max-width: 81ch; line-height: 1.45; text-wrap: pretty }
-.step-action { margin-top: .9rem; gap: .35rem .8rem }
+#step-watch,#step-clue { margin-top: .32rem; font-size: 1rem; max-width: 76ch; line-height: 1.425; text-wrap: pretty }
+.step-action { margin-top: .675rem; gap: .3rem .8rem }
 #walkthrough #step-command {
   border-radius: .33rem; padding: .42rem .75rem; color: var(--milk); background: var(--screen);
   text-align: left; min-width: 0; max-width: 100%; gap: .65rem;
 }
-#walkthrough #step-command:not(:disabled):hover { background: #25443d }
+#walkthrough #step-command:not(:disabled):hover { background: var(--trace-edge) }
 #step-command:disabled { opacity: .7 }
-#step-command code { font-size: .92rem; font-weight: 500; user-select: none }
+#step-command code { font-size: .92rem; font-weight: 500; user-select: none; min-width: 0 }
 #step-command span,#step-command svg { color: var(--success) }
-#step-command span { border-left: 1px solid var(--trace-edge); padding-left: .65rem; font-size: .83rem }
+#step-command span { flex: none; border-left: 1px solid var(--trace-edge); padding-left: .65rem; font-size: .85rem }
 #step-response { font-size: .875rem; color: var(--soft) }
-#walkthrough #step-explain { margin-left: auto; border-radius: .25rem; padding-inline: .35rem; color: var(--good) }
-#step-explain[aria-expanded=true] svg { transform: rotate(180deg) }
-#walkthrough #step-clue { padding-top: .75rem; border-top: 1px solid var(--line); font-size: .95rem }
+#walkthrough #step-explain { margin-left: auto; padding-inline: .35rem; color: var(--good) }
+:is(#step-explain, #step-fold)[aria-expanded=true] svg { transform: rotate(180deg) }
+#step-support { display: flow-root; margin-top: .575rem; padding-top: .25rem; border-top: 1px solid var(--line) }
+#step-pin {
+  display: inline-flex; align-items: center; gap: .4rem; float: right;
+  font-size: .88rem; font-weight: 600; min-height: 2.15rem; color: var(--good);
+  cursor: pointer; margin: .175rem 0 0 .75rem;
+}
+#step-pin input { accent-color: var(--good); width: 1.05rem; height: 1.05rem; margin: 0; cursor: pointer }
+#step-topics { gap: .15rem .35rem; margin-top: .175rem }
+#step-topics button { padding: .25rem .675rem; color: var(--good) }
+#step-topics button[aria-pressed=true] { color: var(--paper); background: var(--ink) }
+#walkthrough #step-topics button[aria-pressed=true]:hover { color: var(--paper); background: var(--ink) }
+#step-clue { font-size: .95rem }
+#step-clue code { background: var(--paper); color: var(--ink); padding: .1rem .25rem; border-radius: .25rem }
+@media (width > 58rem) {
+  .workspace.guided .rail { contain: size }
+}
 @media (max-width: 76rem) {
   .workspace header { gap: .6rem .9rem }
   #guide-toggle svg { display: none }
-  #step-response { font-size: .82rem }
+  #step-response { font-size: .85rem }
   .step-nav { gap: .5rem }
 }
 @media (max-width: 62rem) {
@@ -77,26 +102,37 @@ body.guided { --workspace-height: clamp(36rem, 100dvh - 16rem, 69rem) }
 }
 @media (max-width: 58rem) {
   #bench #console:not(.wide) { flex: none; height: clamp(21rem, 57dvh, 37rem) }
-  #walkthrough { padding: .85rem 1rem }
+  #walkthrough { padding: .7rem 1rem }
   #guide-toggle { order: 1 }
   #step-watch { font-size: .96rem }
 }
 @media (max-width: 38rem) {
   #guide-toggle { margin-left: 0 }
   #practice-options { width: 100%; flex-wrap: wrap }
-  #practice-options button { flex: 1 1 auto; padding: .4rem; min-height: 2.5rem; font-size: .88rem }
+  #practice-options button { flex: 1 1 auto; padding: .4rem; font-size: .88rem }
   .step-nav { flex-wrap: wrap; row-gap: .3rem }
-  #step-title { order: 2; flex-basis: 100%; font-size: 1.075rem }
+  #step-title { order: 2; flex-basis: 100% }
+  #walkthrough #step-fold { font-size: 1.075rem; padding-inline: 0 }
   .step-action { margin-top: .65rem }
   #walkthrough #step-command { justify-content: start; width: 100%; padding: .5rem .65rem }
   #step-command span { margin-left: auto }
   #step-command code { font-size: .82rem }
   #walkthrough #step-explain { margin-left: 0; padding: 0 }
+  #step-pin { float: none; margin-left: 0; min-height: 44px }
+  #step-topics { align-items: stretch }
+  #step-topics button { justify-content: start }
   #step-response { font-size: .85rem }
-  #walkthrough button { min-height: 2.4rem }
 }
 @media (max-width: 23rem) {
   #practice-options svg, #step-command svg { display: none }
   #walkthrough { padding: .75rem }
   #step-back,#step-next { padding-inline: .38rem }
 }
+@media (max-width: 38rem), (pointer: coarse) {
+  #guide-toggle, #step-pin, #walkthrough button, #practice-options button { min-height: max(44px, 2.75rem); min-width: 44px }
+}
+@media (pointer: coarse) {
+  .guided #bench #console:not(.wide) { min-height: calc(268px + 14rem) }
+}
+
+#show-command { padding-inline: .75rem; border: 1px solid var(--soft); color: var(--good) }

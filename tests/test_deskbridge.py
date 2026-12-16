@@ -199,6 +199,30 @@ class Bridge(unittest.TestCase):
                 self.assertRaises(ValueError, self.bridge._stream, self.conn, None, SIZE, True)
             self.assertEqual(self.bridge.pending, SIZE)
 
+    def test_lesson_metadata_only_reaches_the_current_attempt(self):
+        self.bridge.attempt = Mock()
+        packets = [(1, b'{"step":0,"assisted":false}'), (1, b'{"step":4,"assisted":true}'), (8, b"")]
+        with patch.object(deskbridge.select, "select", side_effect=[([self.conn], [], [])] * len(packets)), \
+                patch.object(deskbridge, "read_frame", side_effect=packets):
+            self.bridge._stream(self.conn, None, SIZE, True)
+        self.assertEqual(self.bridge.attempt.lesson.call_args_list, [call(0, False), call(4, True)])
+        self.assertEqual(self.bridge.pending, SIZE)
+
+    def test_lesson_metadata_cannot_change_target_pass_or_inject_input(self):
+        lesson = dict(step=0, assisted=False)
+        self.bridge.attempt = Mock()
+        invalid = [dict(lesson, step=n) for n in (True, -1, 5, "1", 2.0, None)]
+        invalid += [dict(lesson, assisted=a) for a in (0, 1, None, "true")]
+        invalid += [dict(lesson, passed=True), dict(lesson, case="rates"),
+                    dict(lesson, command="help"), dict(step=1), dict(assisted=True)]
+        for flow, message in [(True, value) for value in invalid] + [(False, lesson)]:
+            self.bridge.pending.clear()
+            with patch.object(deskbridge.select, "select", side_effect=[([self.conn], [], [])]), \
+                    patch.object(deskbridge, "read_frame", return_value=(1, json.dumps(message).encode())):
+                self.assertRaises(ValueError, self.bridge._stream, self.conn, None, SIZE, flow)
+            self.assertEqual(self.bridge.pending, SIZE)
+        self.bridge.attempt.lesson.assert_not_called()
+
     def test_limit_covers_reconnect_resize_and_binary_record_header(self):
         with patch.object(deskbridge, "WINDOW", len(SIZE) + 5), \
                 patch.object(deskbridge.select, "select", side_effect=[([self.conn], [], [])] * 2):

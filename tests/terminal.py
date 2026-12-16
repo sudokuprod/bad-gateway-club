@@ -115,7 +115,7 @@ def exercise(columns):
         shell.read(timeout=4)
         shell.command("echo $?", "\n130\n")
         shell.command("hint", "1/3")
-        shell.command("note 'Proxy returned 502'")
+        shell.command("note 'Proxy returned 502'", "Saved to notes.md")
         shell.command("note", "Proxy returned 502")
         initial = shell.command("check", "OPEN  /")
         require("Saved route" not in initial and "Direct read" not in initial and "0/5" in initial,

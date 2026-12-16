@@ -16,16 +16,27 @@ In either mode, change one thing, run `check` and test a reason the failure coul
 
 | Ticket | Competing explanations | Observation that separates them | Evidence after a change |
 | --- | --- | --- | --- |
-| Checkout | No connection, or an exchange interrupted after connection | Compare the proxy log for one request to the listener table and the application log | Five distinct orders reach the application and come back through the proxy. A new order survives a cold start |
+| Checkout | No connection, or an exchange interrupted after connection | Compare the proxy log for one request to the listener table and the application log | Five distinct orders reach the application and come back through the proxy. A new order can be created and read after a cold start |
 | Rates | Bad region data, an absent file or an access failure | Compare a health request with a quote and the service error | Original data remains private and the running service handles writes and reads |
 | Stock | No running worker, an unreachable address or an HTTP error | Compare the expected endpoint, the process and the kernel listener table | One listener serves reservations and configuration retains the endpoint |
 | Space | Ordinary visible files, a different filesystem or blocks still owned by a process | Reconcile allocated space, directory usage and open files on the same filesystem | Space returns and new export IDs reach the visible audit file |
 | Events | A busier workload, retention after work completes or stalled delivery | Compare descriptors across batches with the IDs actually written | Three batches of ten produce thirty new IDs and a bounded descriptor count |
-| Returns | An earlier 502 mechanism, or failure after the application has committed the order | Compare the two services’ status codes for one POST before retrying | Read each new return by both paths. Repeat a write after starting from disk |
+| Returns | An earlier 502 mechanism, or failure after the application has committed the order | Compare the two services’ status codes for one POST before retrying | Read each new return by both paths. Repeat the size boundaries with saved settings in fresh processes |
 | Delivery | Two distinct purchases or one purchase sent twice | Compare order IDs, attempt IDs and SKUs on the warehouse instructions | Retry two orders for one SKU. Each has one matching instruction and retains the original receipt |
 | Uploads | Invalid JSON, a request limit or a response limit | Send one small form and the supplied sample. Compare the body lengths and the service log | Read back forms of 128, 1023 and 1024 bytes. Confirm that forms of 1025 and 2048 bytes receive 413 and leave no stored record |
 | Queue | Storage pressure, bad job data or access to the destination | Compare free space, creation errors and access to the existing job and its parent directory | Four new private files match the jobs submitted. The original job remains intact and access stays private |
 | Prices | An unsuccessful write or a stale read after a successful write | Compare the catalog write, the source of the next price and a repeated read | Two products show the changed amount immediately. An unchanged read increments the cache hit counter |
+| Rollout | Missing replica, partial routing or all traffic sent to a single worker | Compare an entire rotation with the live listeners and per-replica observations | Eight orders round-trip through the public endpoint. Each of four replicas accounts for two orders and serves its own records |
+| Papers | Backlog, dropped job or a duplicate hiding another loss | Compare accepted and delivered IDs, page counts and worker lifecycle | Three unique invoices arrive exactly once across two controlled interruptions and one normal job |
+| Coupon | Invalid campaign or wrong interpretation of the end of the local day | Compare the time in the request with local midnight in each store | Two regions, two calendar boundaries and three instants per boundary give twelve correct decisions |
+
+## Paths and transfer
+
+**First shift** introduces a probe and a way to interpret it. The next exercise asks learners to choose their own command first. The replay starts without suggested probes. In the two other paths, the end of the sequence changes the business operation while keeping the diagnostic question. Each path is optional.
+
+If the learner needs help, start with the actual obstacle. The fifth step distinguishes using the tool, seeing no effect and getting a partial recovery. A saved file or a rejected reload leads to a question about application of the change. A failed check leads to another observation. Diagnostic questions never submit commands. Identical route labels can describe different bodies, so the desk leaves ambiguous responses in Bash and the timeline.
+
+**My progress** counts distinct cases with a recorded recovery across the retained attempts. The path counter uses the current attempts. The final replay of First shift requires an independent success. Opening guidance, a hint or the diagnostic table before recovery counts as help. This is a local practice record. It cannot determine whether a learner consulted a book or received outside help. Ask which observation ruled out the closest alternative.
 
 ## Transfer and review
 
@@ -47,7 +58,9 @@ The processes, loopback HTTP, permissions, socket table, open files and allocate
 
 The delivery client simulates a lost reply by sending another attempt. Each line in `dispatch.ndjson` represents one warehouse instruction. The service remembers up to 1024 recent order IDs in memory. The queue writes files to a private directory on tmpfs. There is no physical printer or delivery provider. Prices come from an in-memory catalog with a separate cache. Upload sizes count the encoded JSON body in bytes. The HTTP server caps incoming bodies at 4096 bytes.
 
-The cold checks for delivery, uploads and prices replay the same probes with fresh IDs in a separate process and directory. This exercises the saved settings. Earlier receipts, files and cached entries stay with the original service. Each live check adds its own synthetic requests and leaves their effects available for inspection.
+The cold checks for delivery, uploads, prices, rollout, papers and coupon replay the same probes with fresh IDs in a separate process and directory. This exercises the saved settings. Earlier receipts, files and cached entries stay with the original service. Each live check adds its own synthetic requests and leaves their effects available for inspection.
+
+In rollout the router distributes requests across four actual processes. The starting fault varies. Papers uses a local broker with an in-memory queue and synthetic document files. The check interrupts workers before and after the output write. It does not test the loss of the broker itself. Coupon uses fixed UTC offsets and deterministic instants around a leap day and a year boundary. Daylight saving transitions are outside its scope.
 
 ## Coding exercises under consideration
 

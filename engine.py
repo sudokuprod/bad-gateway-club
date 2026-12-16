@@ -16,9 +16,9 @@ from pathlib import Path
 BASE = "python:3.13-slim-bookworm@sha256:73aa5faee130c60da030e105ec971ccf57473fbd22ce73bd6fc9ba99a40b838d"
 LAB = Path(__file__).resolve().parent / "lab"
 FILES = ("Dockerfile", "service.py", "audit.py", "desk.py", "tools.py", "catalog.py",
-         "history.py", "restart.py", "shift.py", "panel.py", "bashrc")
+         "history.py", "restart.py", "shift.py", "panel.py", "bashrc", "scenarios.py", "evidence.py")
 CASES = ("checkout", "returns", "rates", "stock", "space", "events",
-         "delivery", "uploads", "queue", "prices")
+         "delivery", "uploads", "queue", "prices", "rollout", "papers", "coupon")
 USER = "10001:10001"
 ENTRY = ["python", "-B", "-s", "/opt/bf/service.py"]
 OWNER = "org.breakfix.owner=breakfix-v1"
@@ -287,6 +287,16 @@ class Engine:
                       f"Cannot find {case}/{session}. Check ./breakfix status or start the incident.")
         _owned(row, case, session)
         return row
+
+    def compatibility(self, case, session, *, identify=False):
+        """Inspect, but never activate, a candidate for the catalogue."""
+        row = self._inspect(case, session)
+        source = hashlib.sha256(_archive()).hexdigest()
+        previous = row["Config"]["Labels"].get("org.breakfix.source", "")
+        if isinstance(previous, str) and re.fullmatch(r"[a-f0-9]{64}", previous) and source != previous:
+            return (previous[:12], None) if identify else previous[:12]
+        _profile(row, case, source)
+        return ("", row["Id"]) if identify else ""
 
     def info(self, case: str, session: str) -> dict:
         row = self._inspect(case, session)

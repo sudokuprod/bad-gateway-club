@@ -4,6 +4,7 @@ import errno
 import http.client
 import io
 import ipaddress
+import json
 import os
 from pathlib import Path
 import sys
@@ -92,7 +93,7 @@ class ColdContracts(unittest.TestCase):
             return 200, {"service": path[1:]}
         return 200, self.records.get((host, path.split("/")[-1]))
 
-    def test_sixth_payload_on_separate_loopback(self):
+    def test_cold_traffic_on_separate_loopback(self):
         for case in ("checkout", "returns", "stock"):
             self.calls.clear()
             self.records.clear()
@@ -101,11 +102,48 @@ class ColdContracts(unittest.TestCase):
             self.assertEqual(rows[-1]["name"], "Cold start")
             copies = {"stock": STOCK} if case == "stock" else {"proxy": PROXY, "orders": ORDERS}
             self.cold.assert_called_with(case, copies)
-            self.assertEqual(len(self.records), 6)
+            count = 5 if case == "returns" else 1
+            self.assertEqual(len(self.records), 5 + count)
             calls = [call for call in self.calls if call[0] == self.address]
-            self.assertEqual([port for _, port, _, _ in calls],
-                             [8080, 8080] if case == "stock" else [8080, 8080, 9120])
-            self.assertNotIn((audit.HOST, calls[0][-1]["id"]), self.records)
+            ports = [8080, 8080] if case == "stock" else [8080, 8080, 9120]
+            self.assertEqual([port for _, port, _, _ in calls], ports * count)
+            for _, _, _, item in calls:
+                if item:
+                    self.assertNotIn((audit.HOST, item["id"]), self.records)
+            if case == "returns":
+                for address in (audit.HOST, self.address):
+                    sizes = [len(json.dumps(item).encode()) for host, _, _, item in self.calls
+                             if host == address and item]
+                    self.assertEqual(sizes, [99, 100, 999, 1000, 4096])
+
+    def test_return_boundary_must_work_in_both_processes(self):
+        for target in (audit.HOST, self.address):
+            for threshold in (100, 1000, 4096):
+                def lose_response(port, path, item=None, *, host=audit.HOST):
+                    result = self.request(port, path, item, host=host)
+                    if host == target and item and len(json.dumps(item).encode()) >= threshold:
+                        return 502, {}
+                    return result
+
+                with (self.subTest(target=target, threshold=threshold),
+                      patch.object(audit, "fetch", side_effect=lose_response)):
+                    failures = [r["name"] for r in audit.measure("returns") if not r["ok"]]
+                    self.assertEqual(failures, ["Order integrity" if target == audit.HOST else "Cold start"])
+
+    def test_checkout_accepts_consistent_hostnames_without_relaxing_returns(self):
+        for name in (b"archive.local", b"internal.test"):
+            Path("orders.conf").write_bytes(ORDERS.replace(b"orders.local", name))
+            Path("proxy.conf").write_bytes(PROXY.replace(b"orders.local", name))
+            rows = audit.measure("checkout")
+            self.assertTrue(all(row["ok"] for row in rows))
+            self.assertEqual(rows[-1]["name"], "Cold start")
+            self.assertFalse(audit.measure("returns")[2]["ok"])
+        self.cold.reset_mock()
+        for orders, proxy in [(b"", b""), (b"one", b"two"), (b"sp ace", b"sp ace")]:
+            Path("orders.conf").write_bytes(ORDERS.replace(b"orders.local", orders))
+            Path("proxy.conf").write_bytes(PROXY.replace(b"orders.local", proxy))
+            self.assertFalse(audit.measure("checkout")[2]["ok"])
+        self.cold.assert_not_called()
 
     def test_live_success_cannot_hide_a_lost_edit(self):
         Path("proxy.conf").write_bytes(PROXY.replace(b"9120", b"9210"))
@@ -193,6 +231,13 @@ class WorkerLifecycle(unittest.TestCase):
                 self.assertEqual((self.folder / "proxy.conf").read_bytes(), PROXY)
                 raise KeyboardInterrupt
         self.assertEqual(len(self.children), 2)
+        self.assert_reaped()
+
+    def test_rollout_workers_share_one_bounded_startup_window(self):
+        with patch.object(restart.time, "monotonic", side_effect=[10, 10, 11, 12, 13, 14]):
+            with restart.cold_start("rollout", {"rollout": b"listen=8080\n"}):
+                self.assertEqual(len(self.children), 5)
+                self.assertEqual([c.args[-1] for c in self.select.call_args_list], [5, 4, 3, 2, 1])
         self.assert_reaped()
 
     def test_startup_timeout_is_an_environment_error(self):

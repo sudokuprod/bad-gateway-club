@@ -12,15 +12,22 @@ from contextlib import contextmanager, ExitStack
 from pathlib import Path
 
 
+# One shared deadline per batch. Rollout starts five interpreters on one CPU.
+STARTUP_SECONDS = {"rollout": 5}
+DEFAULT_STARTUP = 3
+
+
 def _worker(case, role, address):
     # Isolated Python deliberately excludes both the working and script folders.
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import service
 
     if not ipaddress.IPv4Address(address).is_loopback or role not in (
-            "proxy", "orders", "stock", "delivery", "uploads", "prices"):
+            "proxy", "orders", "stock", "delivery", "uploads", "prices",
+            "rollout", "papers", "coupon", *service.scenarios.REPLICAS):
         raise ValueError("Invalid cold start target")
-    signal.alarm(7)  # Bound a worker even if the invoking check disappears.
+    # Bound orphaned workers but leave time for traffic after all listeners bind.
+    signal.alarm(STARTUP_SECONDS.get(case, DEFAULT_STARTUP) + 4)
     service.HOST = address
     service.log = lambda *_: None
     app = service.Service(case, role)
@@ -45,7 +52,13 @@ def cold_start(case, copies, *, include_folder=False):
     address = "127." + ".".join(str(1 + secrets.randbelow(254)) for _ in range(3))
     children = []
     with tempfile.TemporaryDirectory(dir="/tmp") as folder, ExitStack() as stack:
-        deadline = time.monotonic() + 3
+        deadline = time.monotonic() + STARTUP_SECONDS.get(case, DEFAULT_STARTUP)
+        if case == "papers":
+            for name in ("accepted.ndjson", "delivered.ndjson"):
+                (Path(folder) / name).touch()
+        if case == "rollout":
+            from scenarios import REPLICAS
+            copies = {**{role: b"" for role in REPLICAS}, **copies}
         for role, data in copies.items():
             path = Path(folder) / (role + ".conf")
             with path.open("xb") as stream:
@@ -60,7 +73,9 @@ def cold_start(case, copies, *, include_folder=False):
         for child in children:
             remaining = max(0, deadline - time.monotonic())
             readable, _, _ = select.select([child.stdout], [], [], remaining)
-            if not readable or child.stdout.read(1) != b"R":
+            if not readable:
+                raise OSError("Cold start timed out")
+            if child.stdout.read(1) != b"R":
                 raise OSError("Cold start worker unavailable")
         yield (address, Path(folder)) if include_folder else address
         if any(child.poll() is not None for child in children):

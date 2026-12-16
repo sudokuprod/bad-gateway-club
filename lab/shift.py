@@ -18,53 +18,8 @@ import termios
 
 import desk
 import history
+from history import fingerprint, state, watched
 from panel import Panel
-
-
-def watched(case):
-    if case in ("checkout", "returns"):
-        return ("proxy.conf", "orders.conf")
-    if case == "rates":
-        return ("zone.ini",)
-    if case == "queue":
-        return ("queue.conf", "spool", "spool/pending.json")
-    return (case + ".conf",)
-
-
-def fingerprint(case):
-    """Detect permission changes and atomic replacement without reading files."""
-    result = []
-    for name in watched(case):
-        try:
-            s = os.lstat(name)
-            # A successful job creates a file, changing the directory times.
-            if name == "spool":
-                result.append((s.st_ino, s.st_mode))
-            else:
-                result.append((s.st_ino, s.st_mode, s.st_size, s.st_ctime_ns, s.st_mtime_ns))
-        except OSError:
-            result.append(None)
-    return result
-
-
-def state(case, data=None):
-    if data is None:
-        data = history._read()
-    events = data["events"]
-    last = data["latest"] if data["validity"] == "measured" else None
-    status = "restored" if last and last["passed"] else "open"
-    if data["validity"] == "error":
-        status = "error"
-    # A shared, non-blocking read of the existing verifier lock has no side effects.
-    fd = os.open("/tmp", os.O_DIRECTORY | os.O_RDONLY)
-    try:
-        try:
-            fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
-        except BlockingIOError:
-            status, last = "checking", None
-    finally:
-        os.close(fd)
-    return dict(case=case, latest=last, timeline=events, status=status)
 
 
 class Shift:
@@ -78,7 +33,7 @@ class Shift:
         data = history._read()
         snapshot = state(self.case, data) if self.panel else None
         files = fingerprint(self.case)
-        changed = files != self.files or data["validity"] == "changed"
+        changed = files != self.files or history.changed(self.case, data, files)
         if self.panel and not self.started and not self.panel.draw(snapshot):
             desk.brief(self.case)
             desk.line("Auto-check after changes. Probes send traffic.", "36")
@@ -90,7 +45,7 @@ class Shift:
                 report, streak = desk.measure(self.case)
                 saved = any(name.endswith(".conf") and before != after
                             for name, before, after in zip(watched(self.case), self.files, files))
-                desk.render(report["checks"], streak=streak, saved=saved)
+                desk.render(report["checks"], streak=streak, saved=saved, case=self.case)
             except (OSError, ValueError, KeyError) as error:
                 desk.line(f"Check unavailable. {error} Run check to retry.", "33")
             if self.panel:
@@ -274,8 +229,6 @@ if __name__ == "__main__":
             sys.exit(2)
     elif sys.argv[1] == "browser-shell":
         fcntl.ioctl(0, termios.TIOCSCTTY, 0)
-        from catalog import CASES
-        desk.line("Start with " + CASES[ticket]["probe"], "36")
         desk.line("Type guide for tools. Use exit to leave the lab.")
         desk.line()
         sys.exit(run(ticket, sys.argv[2], browser=True))

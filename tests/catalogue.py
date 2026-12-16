@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+from pathlib import Path
 import pty
 import re
 import secrets
@@ -13,6 +14,9 @@ import termios
 import time
 from urllib.parse import urlsplit
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from chooser import retry_name, key
+from engine import Engine
 from attached import LAUNCH
 from desk import host_output, request, snapshot, terminal, upgrade
 from terminal import OUT, ROOT, require
@@ -108,7 +112,7 @@ def exercise(url, session):
     print("PASS  lab chooser · no automatic start, selection, key rotation, one owner, isolated files, resume")
 
 
-def launch(port, *, chrome=False):
+def launch(port, *, chrome=False, practice=False):
     session = "choose-" + secrets.token_hex(6)
     require(not containers(session), "Test session already exists")
     master, slave = pty.openpty()
@@ -119,7 +123,7 @@ def launch(port, *, chrome=False):
     child = None
     try:
         try:
-            child = subprocess.Popen([sys.executable, "-B", "-c", LAUNCH, "--web", "--session", session,
+            child = subprocess.Popen([sys.executable, "-B", "-c", LAUNCH, "--web", "--session", session, "--seed", "trial-c",
                                       "--web-port", str(port)], cwd=ROOT, env=env, stdin=slave, stdout=slave,
                                      stderr=slave, pass_fds=(send,), start_new_session=True)
         finally:
@@ -131,14 +135,19 @@ def launch(port, *, chrome=False):
         # Use the same key representation as the shared desk HTTP and WebSocket helpers.
         url = urlsplit(link.replace("#choose=", "#desk="))
         require(not port or url.port == port, "Chooser ignored its port")
-        if chrome:
+        if chrome or practice:
             OUT.mkdir(exist_ok=True)
-            subprocess.run(["node", "tests/chooser.cjs"], cwd=ROOT, input=link, text=True, timeout=150, check=True)
+            test = "tests/practice.cjs" if practice else "tests/chooser.cjs"
+            subprocess.run(["node", test], cwd=ROOT, input=link, text=True, timeout=150, check=True)
         else:
             exercise(url, session)
         require(child.wait(timeout=20) == 0, "Chooser did not exit with Bash")
         require(not re.search(rb"[a-f0-9]{32}", host_output(master)), "Possible key in launcher output")
-        require(containers(session) == {"stock", "prices"}, "Unexpected set of retained attempts")
+        expected = {"checkout", "uploads"} if practice else {"stock", "prices"}
+        require(containers(session) == expected, "Unexpected set of retained attempts")
+        if practice:
+            identity = key(Engine().identity("checkout", session))
+            require(containers(retry_name(session, identity)) == {"checkout"}, "Missing separate replay")
         try:
             request(url, path="/library")
         except OSError:
@@ -156,6 +165,12 @@ def launch(port, *, chrome=False):
                 except subprocess.TimeoutExpired:
                     child.kill()
                     child.wait(timeout=5)
+            if practice and "checkout" in containers(session):
+                replay = retry_name(session, key(Engine().identity("checkout", session)))
+                if "checkout" in containers(replay):
+                    subprocess.run(["./breakfix", "stop", "checkout", "--session", replay, "--yes"],
+                                   cwd=ROOT, stdout=subprocess.DEVNULL, check=True, timeout=30)
+                    require(not containers(replay), "Replay was not cleaned up")
             for case in sorted(containers(session)):
                 subprocess.run(["./breakfix", "stop", case, "--session", session, "--yes"],
                                cwd=ROOT, stdout=subprocess.DEVNULL, check=True, timeout=30)
@@ -167,7 +182,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=0)
     parser.add_argument("--chrome", action="store_true")
+    parser.add_argument("--practice", action="store_true", help="Standalone Chrome transfer and layout checks")
     args = parser.parse_args()
-    launch(args.port)
+    launch(args.port, practice=args.practice)
     if args.chrome:
         launch(args.port, chrome=True)
+        launch(args.port, practice=True)

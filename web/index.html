@@ -63,6 +63,9 @@
     <symbol id="prices" viewBox="0 0 24 24">
       <circle cx="12" cy="12" r="9.5"/><path d="M15.5 8H11a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4H8.5M12 6v2m0 8v2"/>
     </symbol>
+    <symbol id="rollout" viewBox="0 0 24 24"><path d="M4 3h16v6H4zM4 15h16v6H4zM12 9v6M7 6h2m-2 12h2"/></symbol>
+    <symbol id="papers" viewBox="0 0 24 24"><path d="M8 3h9l4 4v11H8zM3 7v14h13M12 10h5m-5 4h3"/></symbol>
+    <symbol id="coupon" viewBox="0 0 24 24"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM15 5v3m0 3v2m0 3v3"/></symbol>
     <symbol id="edit" viewBox="0 0 24 24"><path d="m4 15 13-13 5 5L9 20l-6 1zM14 5l5 5"/></symbol>
     <symbol id="bulb" viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM10 21h4"/></symbol>
   </svg>
@@ -104,6 +107,23 @@
           <p id="mode-help"></p>
         </div>
       </div>
+      <div class="shelf">
+        <div id="tracks" role="group">
+          <button data-track="all"></button>
+          <button data-track="first"></button>
+          <button data-track="reply"></button>
+          <button data-track="edge"></button>
+        </div>
+        <button id="open-history" aria-controls="attempts" aria-expanded="false">
+          <svg aria-hidden="true"><use href="#log"/></svg><span></span>
+        </button>
+      </div>
+      <section id="attempts" aria-labelledby="history-title" hidden>
+        <h2 id="history-title"></h2>
+        <p id="history-help"></p>
+        <ol></ol>
+      </section>
+      <p id="track-desc" hidden></p>
       <div class="catalog-columns">
         <section id="choices" aria-labelledby="choices-title">
           <div class="list-head"><h2 id="choices-title"></h2><span id="level-title"></span></div>
@@ -116,15 +136,21 @@
             <p id="preview-impact"></p>
             <h3 id="target-title"></h3>
             <p id="preview-target"></p>
+            <p id="preview-scope"></p>
+            <div id="first-help">
             <h3 id="first-title"></h3>
             <div class="first-command"><svg aria-hidden="true"><use href="#shell"/></svg><code id="preview-command"></code></div>
             <p id="preview-action"></p>
+            </div>
+            <p id="solo-plan" hidden></p>
           </div>
           <div class="preview-footer">
             <p id="switch-warning" hidden></p>
             <button type="button" id="begin-lab" disabled>
               <span></span><svg aria-hidden="true"><use href="#arrow"/></svg>
             </button>
+            <button type="button" id="repeat-lab" hidden></button>
+            <p id="repeat-note" hidden></p>
             <p id="launch-error" role="alert" hidden></p>
           </div>
         </section>
@@ -146,6 +172,15 @@
         <button type="button" class="copy" data-copy="resume" aria-label="Copy resume command">
           <svg aria-hidden="true"><use href="#copy"/></svg>
         </button>
+      </div>
+      <div id="back-catalogue" hidden>
+        <p id="reopen-label"></p>
+        <div class="probe">
+          <code id="reopen"></code>
+          <button type="button" class="copy" data-copy="reopen" aria-label="Copy catalogue command">
+            <svg aria-hidden="true"><use href="#copy"/></svg>
+          </button>
+        </div>
       </div>
     </div>
     <button class="outline" id="reconnect"><svg aria-hidden="true"><use href="#again"/></svg>Reconnect</button>
@@ -284,23 +319,37 @@
         <section id="walkthrough" aria-labelledby="step-title" hidden>
           <div class="step-nav">
             <span id="step-position"></span>
-            <h2 id="step-title" aria-live="polite"></h2>
+            <h2 id="step-title" aria-live="polite">
+              <button id="step-fold" aria-expanded="true" aria-controls="step-details">
+                <span></span><svg aria-hidden="true"><use href="#down"/></svg>
+              </button>
+            </h2>
             <div class="step-controls">
               <button id="step-back"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
               <button id="step-next"><span></span><svg aria-hidden="true"><use href="#arrow"/></svg></button>
             </div>
           </div>
-          <p id="step-watch"></p>
-          <div class="step-action">
-            <button id="step-command" type="button" disabled>
-              <svg aria-hidden="true"><use href="#shell"/></svg><code></code><span></span>
-            </button>
-            <span id="step-response" role="status"></span>
-            <button id="step-explain" aria-expanded="false" aria-controls="step-clue">
-              <span></span><svg aria-hidden="true"><use href="#down"/></svg>
-            </button>
+          <div id="step-details">
+            <p id="step-watch"></p>
+            <div class="step-action">
+              <button id="step-command" type="button" disabled>
+                <svg aria-hidden="true"><use href="#shell"/></svg><code></code><span></span>
+              </button>
+              <span id="step-response" role="status"></span>
+              <button id="step-explain" aria-expanded="false" aria-controls="step-support">
+                <span></span><svg aria-hidden="true"><use href="#down"/></svg>
+              </button>
+            </div>
+            <div id="step-support" hidden>
+              <label id="step-pin"><input type="checkbox"><span></span></label>
+              <div id="step-topics" role="group" hidden>
+                <button data-topic="tool" aria-controls="step-clue"></button>
+                <button data-topic="change" aria-controls="step-clue"></button>
+                <button data-topic="check" aria-controls="step-clue"></button>
+              </div>
+              <p id="step-clue" aria-live="polite"></p>
+            </div>
           </div>
-          <p id="step-clue" hidden></p>
         </section>
       </template>
       <section id="console" aria-labelledby="shell-title" hidden>
@@ -313,7 +362,7 @@
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
           </button>
         </div>
-        <div id="terminal" aria-label="Interactive Linux terminal" role="group"></div>
+        <div class="terminal-inset"><div id="terminal" aria-label="Interactive Linux terminal" role="group"></div></div>
         <div class="shell-actions">
           <span id="insert-label">Insert</span>
           <button id="insert-probe" aria-describedby="insert-label" title="Insert at the cursor. Press Enter to run."><code></code></button>
@@ -358,6 +407,7 @@
           <thead><tr><th>Result</th><th>Check</th><th>Evidence</th></tr></thead>
           <tbody id="checks"></tbody>
         </table>
+        <p id="cold-note" hidden></p>
         <button id="evidence" hidden aria-expanded="false" aria-controls="checks">
           <span></span><svg aria-hidden="true"><use href="#down"/></svg>
         </button>
@@ -379,6 +429,12 @@
           <details id="review">
             <summary>Debrief <svg aria-hidden="true"><use href="#down"/></svg></summary>
             <p></p>
+            <dl id="compare-checkouts" hidden>
+              <dt><code>proxy.log · ConnectionRefusedError</code></dt>
+              <dd id="compare-refused"></dd>
+              <dt><code>orders.log · rejected virtual host</code></dt>
+              <dd id="compare-closed"></dd>
+            </dl>
           </details>
         </div>
         <button class="return" data-jump="title">Back to ticket<svg aria-hidden="true"><use href="#down"/></svg></button>
