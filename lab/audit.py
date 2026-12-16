@@ -70,8 +70,9 @@ def owns(role, port):
 RETURN_SIZES = (99, 100, 999, 1000, 4096)
 
 
-def journey(route, direct, count, request=None, *, sizes=None):
+def journey(route, direct, count, request=None, *, sizes=None, revisit=False):
     request = request or fetch
+    records = []
     for index in range(count):
         key = secrets.token_hex(6)
         payload = {"id": key, "units": index + 2, "sku": secrets.token_hex(3)}
@@ -87,6 +88,18 @@ def journey(route, direct, count, request=None, *, sizes=None):
             code, data = request(port, f"{route}/{key}")
             if code != 200 or data != payload:
                 return False, f"{index}/{count} complete · read-back on :{port} returned {code}"
+        records.append(payload)
+    if revisit:
+        # A service that remembers only its last write passes immediate readback.
+        # Re-read earlier operations after the entire batch, from three independent clients.
+        from concurrent.futures import ThreadPoolExecutor
+
+        def reread(expected):
+            return request(8080, route + "/" + expected["id"]) == (200, expected)
+
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            matched = sum(pool.map(reread, reversed(records)))
+        return matched == count, f"{matched}/{count} records retained under concurrent reads"
     return True, f"{count}/{count} created and read back with distinct payloads"
 
 
@@ -416,7 +429,7 @@ def measure(case):
         add("Saved route", persisted, "Route matches the service" if persisted
             else "Saved settings cannot restore the required route on a fresh start")
         sizes = RETURN_SIZES if case == "returns" else None
-        add("Order integrity", *journey("/orders", 9120, 5, sizes=sizes))
+        add("Order integrity", *journey("/orders", 9120, 5, sizes=sizes, revisit=True))
     elif case in ("rates", "stock"):
         code, data = fetch(8080, "/" + case)
         ok = code == 200 and data.get("service") == case
@@ -445,7 +458,7 @@ def measure(case):
             add("Saved endpoint", persisted, "Client contract · :8080" if persisted
                 else "Saved settings cannot restore :8080 on a fresh start")
         add("Service continuity", owns(case, 8080), "Original process must serve requests")
-        add("Write and read", *journey("/" + case, 8080, 5))
+        add("Write and read", *journey("/" + case, 8080, 5, revisit=True))
     elif case == "space":
         available = free()
         add("Export headroom", available >= 110 * MIB, f"{available // MIB} MiB available · need 110 MiB")

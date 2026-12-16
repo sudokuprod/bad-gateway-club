@@ -5,6 +5,7 @@ const narrow = matchMedia("(max-width: 51rem)");
 const picker = $("#file");
 const menu = $("#menu");
 const services = {
+  ...(typeof MATERIALS === "undefined" ? {} : Object.fromEntries(Object.keys(MATERIALS.OPENER).map(id => [id, INCIDENTS[id].title]))),
   checkout: "Checkout", rates: "Shipping quotes", stock: "Stock reservations", space: "Export storage",
   events: "Event collection", delivery: "Order delivery", uploads: "Uploads", queue: "Print queue",
   prices: "Store prices", returns: "Returns", rollout: "Service rollout",
@@ -501,6 +502,7 @@ function initReader() {
   };
   $("#with-web").onchange = startCommand;
   for (const id of Object.keys(INCIDENTS)) {
+    if (!Object.hasOwn(SAMPLES, id)) continue; // Custom live packs have no recorded shift.
     const button = caption("button", services[id]);
     button.dataset.id = id;
     button.prepend(icon(id));
@@ -688,6 +690,10 @@ function initLive(savedKey) {
     }
     if (activity) updateActivity(data.timeline, last?.timeline || []);
     if (activity || changed) steps?.update(data);
+    if (interactive) {
+      window.bgcModes?.observe(data);
+      window.bgcPulse?.update(data);
+    }
     if (changed || activity) {
       const event = data.timeline.at(-1);
       announce($("#verdict").textContent + (activity && event ? ". " + eventText(event.text) : ""));
@@ -711,6 +717,7 @@ function initLive(savedKey) {
     connection.className = "fail";
     label("#empty", "No activity received.");
     if (last) liveChecks(last, true);
+    if (interactive) window.bgcPulse?.disconnect();
     label("#issue", last ? "Updates stopped. The timeline and checks may be out of date."
       : "Could not reach this lab.");
     label("#recovery", last ? "Reconnect if Bash is still open. To resume a detached shift, run this on the host."

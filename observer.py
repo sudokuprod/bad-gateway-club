@@ -1,14 +1,14 @@
 """Local incident snapshots. Only --web attaches a separate PTY channel."""
 from contextlib import contextmanager
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 import json
 import secrets
 import sys
 import threading
 
 from engine import EngineError
-from lab import history
-from preview import ASSETS, WEB, read_asset
+from lab import history, pulse
+from preview import ASSETS, WEB, LocalServer, read_asset
 from progress import Attempt, Journal
 
 HOST = "127.0.0.1"
@@ -17,12 +17,16 @@ LIBRARY_HEAD = b"""<link rel="stylesheet" href="chooser.css">
   <script defer src="chooser.js"></script>
   """
 DESK_ASSETS = {
+    "pulse.js": "text/javascript", "pulse.css": "text/css",
+    "modes.js": "text/javascript", "modes.css": "text/css",
     "lessons.js": "text/javascript", "walkthrough.js": "text/javascript", "walkthrough.css": "text/css",
     "terminal.js": "text/javascript", "terminal.css": "text/css",
     "vendor/xterm.js": "text/javascript", "vendor/addon-fit.js": "text/javascript",
     "vendor/xterm.css": "text/css",
 }
-GUIDE_HEAD = b"""<link rel="stylesheet" href="walkthrough.css">
+GUIDE_HEAD = b"""<link rel="stylesheet" href="modes.css">
+  <script defer src="modes.js"></script>
+  <link rel="stylesheet" href="walkthrough.css">
   <script defer src="walkthrough.js"></script>
   """
 TERMINAL_HEAD = GUIDE_HEAD + b"""<link rel="stylesheet" href="vendor/xterm.css">
@@ -31,6 +35,8 @@ TERMINAL_HEAD = GUIDE_HEAD + b"""<link rel="stylesheet" href="vendor/xterm.css">
   <script defer src="vendor/xterm.js"></script>
   <script defer src="vendor/addon-fit.js"></script>
   <script defer src="terminal.js"></script>
+  <link rel="stylesheet" href="pulse.css">
+  <script defer src="pulse.js"></script>
   """
 PUBLIC_EVENTS = {"start", "probe", "edit", "reload", "check", "restored", "hint", "note", "review"}
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; "
@@ -60,8 +66,11 @@ def _snapshot(engine, cid, case, session):
                 raise ValueError
         if status == "restored" and not (latest and latest["passed"]):
             raise ValueError
-        return dict(case=case, session=session, status=status, latest=latest,
-                    timeline=[_event(item) for item in timeline])
+        state = dict(case=case, session=session, status=status, latest=latest,
+                     timeline=[_event(item) for item in timeline])
+        if (sample := pulse.public(case, data.get("pulse"))) is not None:
+            state["pulse"] = sample
+        return state
     except (EngineError, OSError, TypeError, KeyError, ValueError, RecursionError):
         return _unavailable(case, session)
 
@@ -74,7 +83,9 @@ def _poll(server, engine, cid, case, session):
     # Publish one immutable response at a time, independently of HTTP traffic.
     while not server.stopped.is_set():
         state = _snapshot(engine, cid, case, session)
-        if server.bridge is not None and server.bridge.attempt is not None:
+        if server.bridge is None:
+            state.pop("pulse", None)
+        elif server.bridge.attempt is not None:
             state = server.bridge.attempt.update(state)
         server.snapshot = json.dumps(state).encode()
         server.stopped.wait(.75)
@@ -172,7 +183,7 @@ def observe(engine, cid, case, session, *, port=0, bridge=None):
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
         raise EngineError("The live desk requires an interactive terminal.")
     token = secrets.token_hex(16)
-    with ThreadingHTTPServer((HOST, port), _Reader) as server:
+    with LocalServer((HOST, port), _Reader) as server:
         server.library = None
         server.bridge = bridge
         if bridge is not None:

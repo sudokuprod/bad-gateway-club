@@ -1,4 +1,4 @@
-"""Exercise the browser shortcut, its restricted case chooser and two real labs."""
+"""Exercise the browser shortcut, its restricted case chooser and live Linux labs."""
 import argparse
 import json
 import os
@@ -112,7 +112,7 @@ def exercise(url, session):
     print("PASS  lab chooser · no automatic start, selection, key rotation, one owner, isolated files, resume")
 
 
-def launch(port, *, chrome=False, practice=False):
+def launch(port, *, chrome=False, practice=False, on_call=False):
     session = "choose-" + secrets.token_hex(6)
     require(not containers(session), "Test session already exists")
     master, slave = pty.openpty()
@@ -135,16 +135,19 @@ def launch(port, *, chrome=False, practice=False):
         # Use the same key representation as the shared desk HTTP and WebSocket helpers.
         url = urlsplit(link.replace("#choose=", "#desk="))
         require(not port or url.port == port, "Chooser ignored its port")
-        if chrome or practice:
+        if chrome or practice or on_call:
             OUT.mkdir(exist_ok=True)
-            test = "tests/practice.cjs" if practice else "tests/chooser.cjs"
+            test = ("tests/modes-live.cjs" if on_call else
+                    "tests/practice.cjs" if practice else "tests/chooser.cjs")
             subprocess.run(["node", test], cwd=ROOT, input=link, text=True, timeout=150, check=True)
         else:
             exercise(url, session)
         require(child.wait(timeout=20) == 0, "Chooser did not exit with Bash")
         require(not re.search(rb"[a-f0-9]{32}", host_output(master)), "Possible key in launcher output")
         expected = {"checkout", "uploads"} if practice else {"stock", "prices"}
-        if chrome and not practice:
+        if on_call:
+            expected = {"rollout", "drain", "backlog"}
+        elif chrome and not practice:
             expected.update({"alerts", "ledger"})
         require(containers(session) == expected, "Unexpected set of retained attempts")
         if practice:
@@ -184,9 +187,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=0)
     parser.add_argument("--chrome", action="store_true")
-    parser.add_argument("--practice", action="store_true", help="Standalone Chrome transfer and layout checks")
+    standalone = parser.add_mutually_exclusive_group()
+    standalone.add_argument("--practice", action="store_true", help="Standalone Chrome transfer and layout checks")
+    standalone.add_argument("--on-call", action="store_true", help="Chrome, three real recoveries and incident report")
     args = parser.parse_args()
-    launch(args.port, practice=args.practice)
+    launch(args.port, practice=args.practice, on_call=args.on_call)
     if args.chrome:
         launch(args.port, chrome=True)
         launch(args.port, practice=True)

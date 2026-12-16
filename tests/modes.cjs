@@ -1,0 +1,187 @@
+// UI contract checks using isolated synthetic state. No Docker or external traffic.
+// The real PTY and recovery matrix run separately in catalogue.py and verify.py.
+"use strict";
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const {execFileSync} = require("node:child_process");
+const {chromium} = require("playwright");
+const root = path.join(__dirname, "..");
+const read = file => fs.readFileSync(path.join(root,"web",file));
+const setup = JSON.parse(execFileSync("python3",["-B","-c",
+  "from observer import *; print(json.dumps([GUIDE_HEAD.decode(), TERMINAL_HEAD.decode(), LIBRARY_HEAD.decode(), ASSETS | DESK_ASSETS | LIBRARY_ASSETS]))"
+],{cwd:root}));
+const [guide,terminal,catalogue,types] = setup;
+const at = "2026-10-01T04:02:12Z";
+const host = "http://127.0.0.1:4899/";
+const shotDir = process.env.BGC_MODES_OUT;
+
+async function scenario(browser) {
+  const page = await browser.newPage({viewport:{width:1440,height:940},reducedMotion:"reduce",colorScheme:"light"});
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.stack));
+  page.setDefaultTimeout(4500);
+  let current = null, passed = false, probe = false;
+  await page.exposeFunction("selectLab", id => {current = id; passed = probe = false;});
+  if (process.env.BREAKFIX_AXE === "1") await page.addInitScript({path:require.resolve("axe-core/axe.min.js")});
+  await page.addInitScript(() => {
+    window.WebSocket = class {
+      static OPEN = 1;
+      constructor(url) {
+        this.url = url;
+        this.readyState = 1;
+        setTimeout(() => this.onopen(), 10);
+      }
+      async send(raw) {
+        if (typeof raw !== "string") return;
+        const message = JSON.parse(raw);
+        if (this.url.endsWith("/choose")) {
+          await window.selectLab(message.case);
+          this.onmessage({data:JSON.stringify({desk:"a".repeat(32)})});
+        } else if (message.token) this.onmessage({data:"ready"});
+      }
+      close() {this.readyState = 3;}
+    };
+  });
+  await page.route("**/*",route => {
+    const url = route.request().url();
+    assert(url.startsWith(host));
+    const file = url.slice(host.length);
+    if (!file) return route.fulfill({contentType:"text/html",body:read("index.html").toString().replace(
+      '<script defer src="desk.js">',(current ? terminal : guide) + catalogue + '<script defer src="desk.js">')});
+    if (file === "library") return route.fulfill({json:{session:"main",active:current,repeat:false,older:{},blocked:[],
+      running:current ? [current] : [],identities:{},saved:true,attempts:[],skills:{checkout:["recovered","solo","firstSolo"]}}});
+    if (file === "state") {
+      const timeline = [{at,kind:"start",text:"Synthetic marker must be absent"},
+        {at,kind:"note",text:"Private note must be absent"}];
+      if (probe) timeline.push({at,kind:"probe",text:"GET :8080/health · HTTP 200"});
+      if (passed) timeline.push({at,kind:"restored",text:"Verified"});
+      return route.fulfill({json:{session:"main",case:current,timeline,status:passed ? "restored" : "open",
+        latest:passed ? {case:current,checkedAt:at,passed:true,checks:[{name:"Cold start",ok:true,detail:"Ready"}]} : null}});
+    }
+    if (Object.hasOwn(types,file)) return route.fulfill({contentType:types[file],body:read(file)});
+    return route.abort();
+  });
+  const click = q => page.locator(q).click();
+  async function check(name) {
+    await page.evaluate(() => document.fonts.ready);
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
+      [...document.querySelectorAll("dialog")].every(d => d.scrollWidth <= d.clientWidth)),name);
+    assert.deepEqual(errors,[]);
+    if (shotDir) await page.screenshot({path:path.join(shotDir,name+".png")});
+    if (process.env.BREAKFIX_AXE === "1") {
+      const issues = await page.evaluate(async () => (await axe.run()).violations.map(v =>
+        [v.id,v.nodes.map(n => n.target)]));
+      assert.deepEqual(issues,[],name);
+    }
+  }
+  async function start(mode,id) {
+    await click('[data-mode="'+mode+'"]');
+    await click("dialog .study-primary");
+    await page.locator("#session").filter({hasText:id}).waitFor();
+    await page.locator("#connection.pass").waitFor();
+  }
+  async function reset() {
+    current=null;
+    await page.goto(host + "#choose=" + "a".repeat(32));
+    await page.reload();
+    await page.locator("#begin-lab:enabled").waitFor();
+  }
+  try {
+    await reset();
+    assert.equal(await page.locator("[data-mode]").count(),6);
+    await check("catalogue");
+    await click("[data-mode=practice]");
+    assert(!await page.locator("#first-help").isVisible());
+    await click("[data-mode=academy]");
+    assert(await page.locator("#first-help").isVisible());
+    await click("[data-lang=ru]");
+    assert.deepEqual(await page.locator("[data-mode]").allTextContents(),
+      ["Обучение", "Практика", "Собеседование", "Дежурство", "Вызов", "Ревью"]);
+    await click("#open-history");
+    await click("#open-skills");
+    await check("skills");
+    await page.setViewportSize({width:320,height:680});
+    await check("skills-small");
+    await page.keyboard.press("Escape");
+    await click("#open-history");
+    await check("catalogue-small");
+    await page.selectOption("#path-compact", "ai");
+    assert.equal(await page.locator("#lab-rows button:visible").count(),3);
+    await page.locator("[data-case=inference]:visible").waitFor();
+    await check("ai-small");
+    await page.selectOption("#path-compact", "all");
+    await click("[data-mode=review]");
+    for (const step of ["A","restart","A"]) await click("[data-event="+step+"]");
+    await click("#compare-revision");
+    await page.locator(".study-review[data-found=true]").waitFor();
+    await check("review-small");
+    await click("[data-revision=B]");
+    await click("#compare-revision");
+    await page.locator(".study-review[data-found=false]").waitFor();
+    await click("[data-event=B]");
+    await click("#compare-revision");
+    await page.locator(".study-review[data-found=true]").waitFor();
+    await page.setViewportSize({width:1280,height:720});
+    await check("review");
+    await page.keyboard.press("Escape");
+    await click("[data-case=probes]");
+    await check("catalogue-ru");
+    assert(await page.locator("#begin-lab").evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
+    await start("interview","probes");
+    await click("#incident-report");
+    await check("interview");
+    await page.locator("dialog textarea").first().fill("My prediction");
+    const downloaded = page.waitForEvent("download");
+    await click("#save-incident");
+    const content = fs.readFileSync(await (await downloaded).path(),"utf8");
+    assert(content.includes("My prediction"));
+    assert(!content.includes("must be absent") && !content.includes("a".repeat(32)));
+    await page.keyboard.press("Escape");
+    await reset();
+    await start("challenge",/./);
+    assert.notEqual(current,"checkout");
+    assert(!await page.locator("#guide-toggle").isVisible());
+    await page.reload();
+    await page.locator("#connection.pass").waitFor();
+    assert(!await page.locator("#guide-toggle").isVisible());
+    await reset();
+    await start("shift","rollout");
+    for (const id of ["drain","backlog"]) {
+      passed = true;
+      await page.locator("#verdict.pass").waitFor();
+      await click("#incident-report");
+      await check("oncall-"+id);
+      await click("[data-stage="+id+"]");
+      await page.locator("#session").filter({hasText:id}).waitFor();
+    }
+    await page.locator("#connection.pass").waitFor();
+    await page.reload();
+    await page.locator("#connection.pass").waitFor();
+    assert.match(await page.locator("#incident-report").innerText(),/3\/3/);
+    await click("#guide-toggle");
+    if (await page.locator("#walkthrough").isHidden()) await click("#guide-toggle");
+    for (let i=0;i<4;i++) await click("#step-next");
+    await click("#step-explain");
+    await check("coach");
+    passed = true;
+    await page.locator("#verdict.pass").waitFor();
+    await click("#incident-report");
+    assert.match(await page.locator("dialog").innerText(),/Смена завершена/);
+    await check("handoff");
+    await page.keyboard.press("Escape");
+    await reset();
+    await click("#with-steps");
+    await click("#begin-lab");
+    await page.locator("#connection.pass").waitFor();
+    await click("#step-explain");
+    probe=true;
+    await page.locator("#step-clue").filter({hasText:/Последний запрос/}).waitFor();
+    await check("adaptive");
+    console.log("PASS six formats, transfer, private report, shift handoff, skill map, guided adaptation (synthetic browser state)");
+  } finally {if(errors.length)console.error(errors);await page.close();}
+}
+(async () => {
+  const browser = await chromium.launch({channel:"chrome",args:["--disable-sync","--disable-background-networking"]});
+  try {await scenario(browser);} finally {await browser.close();}
+})().catch(err=>{console.error(err);process.exitCode=1;});

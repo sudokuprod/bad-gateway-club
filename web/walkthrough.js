@@ -14,8 +14,12 @@ window.walkthrough = (() => {
     return Boolean(window.startChooser);
   };
   let guided;
-  function setMode(value) {
+  function setMode(value, persist = true) {
     guided = value;
+    if (!persist) {
+      window.dispatchEvent(new Event("practicechange"));
+      return;
+    }
     const mode = value ? "guided" : "solo";
     try { localStorage.setItem(preference, mode); } catch {}
     try { document.cookie = preference + "=" + mode + "; SameSite=Strict; Path=/; Max-Age=31536000"; } catch {}
@@ -240,7 +244,13 @@ window.walkthrough = (() => {
   };
 
   function coach(data, selected) {
-    const [predict, retest, compare] = prompts[data.case];
+    const lastLesson = window.LESSONS[data.case].at(-1);
+    const [predict, retest, compare] = Object.hasOwn(prompts,data.case) ? prompts[data.case] : [
+      [lastLesson.en[1], lastLesson.ru[1]],
+      ["Check logs for the last accepted settings. Repeat the same experiment and compare the effect.",
+        "Найдите в logs последнее подтверждение применения настроек. Повторите опыт и сравните результат."],
+      [lastLesson.en[2], lastLesson.ru[2]]
+    ];
     const change = data.timeline.findLast(e => e.kind === "edit" || e.kind === "reload");
     const saved = change?.kind === "edit";
     const rejected = change?.kind === "reload" && change.text.endsWith(" · rejected");
@@ -288,6 +298,42 @@ window.walkthrough = (() => {
       return local("Compare the replies in Bash", "Сравните ответы в Bash");
     }
     return local("Last ", "Последний ") + probe.text;
+  }
+
+  // Use only visible probe summaries. A route shared across steps never
+  // identifies a payload, so it cannot prove that the requested test ran.
+  function adapt(data, command, entered, clue) {
+    const probes = data.timeline.filter(e => e.kind === "probe" && !entered.some(earlier =>
+      earlier.at === e.at && earlier.text === e.text));
+    const last = probes.at(-1);
+    if (!last) return clue;
+    const goal = route(command);
+    const actual = last.text.split(" · ")[0];
+    const status = last.text.match(/ · HTTP (\d{3})$/)?.[1];
+    let question;
+    if (!status) {
+      question = local("No HTTP code came back. Check which process was listening at the destination before interpreting the response.",
+        "В ответе нет кода HTTP. Прежде чем разбирать содержимое ответа, проверьте, какой процесс слушал этот адрес.");
+    } else if (goal && !last.text.startsWith(goal)) {
+      question = local("Your latest request used " + actual + ". Compare its method and destination with the operation under investigation.",
+        "Последний запрос — " + actual + ". Сопоставьте метод и адрес с операцией, которую проверяете.");
+    } else if (goal && window.LESSONS[data.case].filter(s => route(s.command) === goal).length > 1) {
+      question = local("The same route is used in more than one test. Compare the two bodies in Bash before attributing the result.",
+        "Несколько проверок используют один путь. Сравните содержимое запросов и ответов в Bash, прежде чем делать вывод.");
+    } else if (probes.length > 1 && probes.at(-2).text === last.text) {
+      question = local("The last two requests show the same status. Vary one input or compare the corresponding log entries.",
+        "Последние два запроса вернули одинаковый код. Измените один параметр или сопоставьте записи в журнале.");
+    } else if (status.startsWith("2") && actual.endsWith("/health")) {
+      question = local("The health request succeeded. Compare the service name in the response with the operation the customer needs.",
+        "Запрос к /health успешен. Сопоставьте имя ответившего сервиса с операцией, нужной пользователю.");
+    } else if (status.startsWith("2")) {
+      question = local("HTTP " + status + " confirms an answer. Which independent observation would verify the outcome?",
+        "HTTP " + status + " подтверждает получение ответа. Какое независимое наблюдение подтвердит результат операции?");
+    } else {
+      question = local("A service returned HTTP " + status + ". Check which component handled the request first.",
+        "Один из сервисов вернул HTTP " + status + ". Проверьте, какой компонент первым обработал запрос.");
+    }
+    return question + " " + clue;
   }
 
   function mount(terminal) {
@@ -397,7 +443,7 @@ window.walkthrough = (() => {
         : coaching ? local("I’m stuck", "Нужна помощь")
         : recovered ? local("Reflect", "Разбор") : local("Look closer", "На что смотреть");
       explain.setAttribute("aria-expanded", String(expanded));
-      support(coaching, clue);
+      support(coaching, expanded && !coaching && !recovered ? adapt(last, command, entered, clue) : clue);
     }
 
     toggle.onclick = () => setMode(!guided);
@@ -423,6 +469,7 @@ window.walkthrough = (() => {
     };
     window.addEventListener("practicechange", () => { if (last) entered = last.timeline; });
     window.addEventListener("resumedesk", render);
+    window.bgcModes?.mount();
     listen(render);
     return {
       update(data) {

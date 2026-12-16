@@ -1,0 +1,140 @@
+/* Four views share the existing side rail. Keep Bash and the ticket mounted. */
+.workspace .pulse-tabs {
+  flex: none; display: flex; flex-wrap: wrap; align-items: stretch;
+  gap: .125rem; padding: .1875rem; border-radius: .4rem;
+  color: var(--ink); background: var(--quiet);
+}
+.workspace .pulse-tabs button {
+  flex: 1 1 auto; min-width: 0; min-height: 2.3rem; padding: .3rem;
+  font: 680 .9rem/1.2 var(--sans); border-radius: .28rem;
+}
+.workspace .pulse-tabs button:hover { color: var(--plum); background: var(--butter) }
+.workspace .pulse-tabs button[aria-pressed=true] { color: var(--cream); background: var(--blue) }
+.workspace .pulse-tabs button:focus-visible { outline-offset: -3px }
+.workspace .pulse-tabs button[aria-pressed=true]:focus-visible { outline-color: var(--butter) }
+.workspace .rail[data-pulse]:not([data-pulse=shift]) > :is(.report, #feed) { display: none }
+.workspace .rail[data-pulse=shift] > .report { max-height: calc(var(--workspace-height) - 16rem) }
+.workspace .rail[data-pulse=shift] #feed { margin-top: .75rem }
+.workspace .rail[data-pulse=shift] .feed-heading { padding-block: .7rem }
+.pulse-panel {
+  flex: 1; min-height: 0; padding: .9rem .35rem .4rem 0;
+  display: flex; flex-direction: column; gap: .68rem;
+  overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-color: var(--line) transparent; scrollbar-width: thin;
+}
+.pulse-panel:focus-visible { outline-offset: 0 }
+.workspace #feed .pulse-compare {
+  color: var(--accent); margin-left: auto; font-size: .88rem; font-weight: 650;
+  min-height: 1.65rem; text-decoration: underline; text-underline-offset: .22em;
+}
+.workspace #feed .pulse-compare:hover { color: var(--signal) }
+.workspace #feed #latest:not([hidden]) + .pulse-compare { display: none }
+.workspace .pulse-observations { max-height: 14rem; overflow: auto; scrollbar-width: thin }
+.workspace .pulse-observations .pulse-pin { grid-row: 1 }
+.workspace #pulse-observations .pulse-event { display: block }
+.workspace #pulse-observations .pulse-pin { gap: .28rem }
+.workspace #pulse-observations .pulse-pin strong { font-family: var(--sans); font-weight: 650 }
+.workspace #pulse-observations .pulse-pin code { font-size: .86rem; line-height: 1.45 }
+
+.pulse-panel > :not(.pulse-list) { flex: none }
+.pulse-head,.pulse-axis,.pulse-values > div,.pulse-chart figcaption {
+  display: flex; align-items: baseline; justify-content: space-between;
+  flex-wrap: wrap; gap: .2rem .7rem;
+}
+.pulse-head h2 { font: 875 1.85rem/.98 var(--display); text-transform: uppercase; letter-spacing: -.025em }
+.pulse-clock,.pulse-axis,.pulse-help,.pulse-caption,.pulse-search {
+  color: var(--soft); font: 480 .86rem/1.42 var(--sans);
+}
+.pulse-clock { font: .81rem/1.3 var(--mono) }
+.pulse-caption { background-color: var(--quiet); color: var(--ink); padding: .7rem .75rem; margin-block: .65rem }
+.pulse-help { line-height: 1.45 }
+.pulse-panel .ok { color: var(--good) }
+.pulse-panel .bad { color: var(--signal) }
+.pulse-chart {
+  margin: 0; padding: .7rem .9rem .6rem; border-radius: .4rem;
+  background: var(--screen); color: var(--milk);
+}
+.pulse-chart .pulse-ok { fill: var(--success); color: var(--success) }
+.pulse-chart .pulse-bad { fill: var(--fault); color: var(--fault) }
+.pulse-chart .pulse-rule { stroke: var(--trace-edge); stroke-width: 1 }
+.pulse-chart svg { width: 100%; display: block; margin: .4rem auto }
+.pulse-chart .pulse-axis { color: var(--trace-muted); font-size: .79rem }
+.pulse-chart figcaption { justify-content: start; font-size: .83rem }
+.pulse-chart figcaption strong { display: inline-flex; gap: .42rem; align-items: center }
+.pulse-chart figcaption strong::before { content: ""; height: .66rem; width: .44rem; background: currentColor }
+.pulse-values { margin-block: .65rem }
+.pulse-values > div { border-bottom: 1px solid var(--line); padding-block: .53rem; font-size: .93rem }
+.pulse-values dd { margin: 0; font: 650 .9rem/1.4 var(--mono) }
+
+/* The branches denote the lab's topology, not a correlation inferred from timestamps. */
+.pulse-map { padding: .2rem 0 .45rem }
+.pulse-upstream { display: flex; align-items: center; position: relative; gap: 1.35rem }
+.pulse-caller { position: relative; font-size: .88rem; font-weight: 640; padding-block: .7rem }
+.pulse-caller::after,.pulse-branch > button::after {
+  content: ""; position: absolute; top: 50%; left: 100%; width: 1.35rem; height: 1px; background: var(--soft);
+}
+.pulse-node {
+  font: 550 .89rem/1.3 var(--mono); display: grid; flex: auto;
+  grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  gap: .2rem .4rem; text-align: left; padding: .64rem .74rem;
+  min-width: 0; border: 1px solid var(--soft); border-radius: .38rem;
+}
+.pulse-node small { color: var(--soft); grid-column: 1/-1; font-size: .8rem }
+.pulse-node:disabled { cursor: default }
+.pulse-upstream .pulse-node { background: var(--quiet) }
+.pulse-node:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: var(--quiet) }
+.pulse-branch { display: grid; gap: .58rem; position: relative; padding: 1.05rem 0 0 3rem }
+.pulse-extra { margin: 1rem 0 .4rem; color: var(--soft); font: 650 .9rem/1.35 var(--sans) }
+.pulse-peers { display: grid; gap: .45rem }
+.pulse-branch::before {
+  content: ""; position: absolute; left: 1.5rem; top: .52rem; bottom: 1.95rem;
+  width: 1px; background: var(--soft);
+}
+.pulse-upstream:has(+ .pulse-branch)::after {
+  content: ""; position: absolute; bottom: -.52rem; left: 1.5rem;
+  width: 50%; height: .52rem; border-bottom: 1px solid var(--soft); border-right: 1px solid var(--soft);
+}
+.pulse-branch .pulse-node { position: relative }
+.pulse-branch > button::after { left: -1.55rem; width: 1.5rem }
+
+.pulse-search {
+  background: var(--paper); color: var(--ink); border: 1px solid var(--soft); border-radius: .34rem;
+  padding: .6rem .65rem; width: 100%; min-height: 2.6rem; font-size: .94rem;
+}
+.pulse-search::placeholder { color: var(--soft); opacity: 1 }
+.pulse-panel .pulse-search:focus-visible { outline-offset: 1px }
+.pulse-list {
+  flex: auto; min-height: 9.5rem; overflow: auto; scrollbar-color: var(--line) transparent;
+  scrollbar-width: thin; overscroll-behavior: contain; overflow-anchor: none;
+}
+.pulse-event {
+  width: 100%; display: grid; text-align: left; border-top: 1px solid var(--line);
+  padding: .56rem .45rem; grid-template-columns: minmax(0,1fr) auto;
+  gap: .15rem .5rem; align-items: baseline; font: 540 .83rem/1.4 var(--mono);
+}
+.pulse-event code { user-select: text; font-size: .85rem }
+.pulse-event span { color: var(--soft); font-size: .79rem }
+.pulse-event > :nth-child(even) { text-align: right }
+.pulse-event:hover { background: var(--quiet) }
+.pulse-event[aria-pressed=true] { background: var(--quiet); box-shadow: inset 0 0 0 2px var(--accent) }
+.pulse-event:focus-visible { outline-offset: -3px }
+.pulse-pair {
+  background: var(--quiet); padding: .5rem .65rem .7rem;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: .35rem; align-items: start; gap: .25rem .55rem;
+}
+.pulse-pair > strong { grid-row: 1; grid-column: 1 / -1; margin-right: 5rem; font-size: .88rem; align-self: center }
+.pulse-clear { grid-row: 1; grid-column: 2; justify-self: end; color: var(--accent); font-size: .85rem; min-height: 1.8rem }
+.pulse-pin { grid-row: 2; display: grid; gap: .2rem }
+.pulse-pin:only-of-type { grid-column: 1/-1 }
+.pulse-pin code { font-size: .8rem; user-select: text }
+.pulse-pin strong { font-size: .83rem; font-weight: 680 }
+@media (max-width: 58rem) {
+  .workspace .rail[data-pulse=shift] > .report { max-height: none; margin-top: .4rem }
+  .pulse-panel { flex: auto; max-height: none; padding-right: 0; overscroll-behavior: auto }
+  .pulse-chart svg { max-height: 7rem }
+  .pulse-list { max-height: 22rem }
+}
+@media (pointer: coarse) {
+  .workspace .pulse-tabs button,.pulse-clear { min-height: 2.75rem }
+}

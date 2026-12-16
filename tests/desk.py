@@ -209,7 +209,7 @@ def host_output(fd):
     return result
 
 
-def launch(port, *, chrome=False):
+def launch(port, *, chrome=False, pulse=False):
     session = ["checkout", "--session", "desk-" + secrets.token_hex(5)]
     master, slave = pty.openpty()
     receive, send = os.pipe()
@@ -231,9 +231,10 @@ def launch(port, *, chrome=False):
         require(re.fullmatch(r"http://127\.0\.0\.1:\d+/#desk=[a-f0-9]{32}", link), "Missing local desk URL")
         url = urlsplit(link)
         require(not port or url.port == port, "Desk ignored its port")
-        if chrome:
+        if chrome or pulse:
             OUT.mkdir(exist_ok=True)
-            subprocess.run(["node", "tests/desk.cjs"], cwd=ROOT, input=link, text=True, timeout=120, check=True)
+            script = "tests/pulse_check.cjs" if pulse else "tests/desk.cjs"
+            subprocess.run(["node", script], cwd=ROOT, input=link, text=True, timeout=120, check=True)
         else:
             exercise(url)
         require(child.wait(timeout=20) == 0, "Desk launcher did not exit cleanly")
@@ -264,7 +265,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=0)
     parser.add_argument("--chrome", action="store_true")
+    parser.add_argument("--pulse", action="store_true", help="test the live diagnostics in Chrome")
     args = parser.parse_args()
-    launch(args.port)
+    if not args.pulse or args.chrome:
+        launch(args.port)
     if args.chrome:
         launch(args.port, chrome=True)
+    if args.pulse:
+        launch(args.port, pulse=True)

@@ -1,0 +1,44 @@
+"""Private test interventions. These files never enter the learner image."""
+
+# Each first intervention restores the primary operation but breaks a second
+# obligation. None of the audit functions compares the submitted settings.
+TRIALS = {
+    "receipt": ("identify=sku journal=durable", "identify=order journal=durable",
+                "Order repeated at the warehouse", "Second purchase", "warehouse"),
+    "billing": ("group=route rate=event", "group=event rate=event",
+                "Invoice differs from six cents", "Independent calls", "charged"),
+    "drain": ("drain=finish join=never", "drain=finish join=ready",
+              "An accepted order stalled", "Traffic after warmup", "completed"),
+    "backlog": ("consume=always overflow=evict", "consume=always overflow=retry",
+                "Jobs remain after the burst", "Delivery accounting", "depths"),
+    "clients": ("names=wildcard chain=bridge", "names=aliases chain=bridge",
+                "Store connection failed", "Invalid peers", "sessions"),
+    "cutover": ("ttl=2 retire=abort", "ttl=2 retire=finish",
+                "Old release still serving", "Earlier request", "reused"),
+    "storage": ("keep=nothing quota=6", "keep=pending quota=6",
+                "Export write failed", "Pending exports", "free_slots"),
+    "writers": ("finish=rollback retry=once", "finish=commit retry=once",
+                "Second credit stalled", "Committed balance", "writer_b"),
+    "profile": ("read=primary marker=write", "read=session marker=write",
+                "Author saw stale data", "Replica traffic", "reads"),
+    "report": ("population=success gaps=drop", "population=success gaps=count",
+               "Unexpected p95", "Missing durations", "p95_ms"),
+    "canary": ("scope=freeze source=client", "scope=version source=client",
+               "Affected build promoted", "Healthy rollout", "decision"),
+    "rollback": ("fields=legacy stale=patch", "fields=merge stale=patch",
+                 "Saved name lost", "Concurrent preferences", "old_reader"),
+}
+
+
+def settings(case, values):
+    return f"printf '%s\\n' listen=8080 {values} > {case}.conf && reload {case}"
+
+
+CASES = {case: (settings(case, row[0]), settings(case, row[1])) for case, row in TRIALS.items()}
+EXPECTED = {case: row[2] for case, row in TRIALS.items()}
+COUNTEREXAMPLES = {case: row[3] for case, row in TRIALS.items()}
+SIGNALS = {
+    case: [(0, "HTTP 200.*incident.*" + row[4]), (0, "HTTP 200.*control.*" + row[4]),
+           (0, "id=contrast trial=control"), (0, "listen=8080.*" + row[0].split("=")[0] + "=")]
+    for case, row in TRIALS.items()
+}

@@ -98,8 +98,8 @@ async function exercise(browser) {
   await catalog.waitFor();
   await item("stock").waitFor();
   const ids = await catalog.locator("[data-case]").evaluateAll(nodes => nodes.map(n => n.dataset.case));
-  assert.equal(new Set(ids).size, 20);
-  assert.equal(await catalog.locator("[data-case]:visible").count(), 19);
+  assert.equal(new Set(ids).size, 35);
+  assert.equal(await catalog.locator("[data-case]:visible").count(), 34);
   assert(await page.evaluate(() => performance.getEntriesByType("resource").every(r => !r.name.includes("xterm"))));
   await page.locator('[data-track="first"]').click();
   assert.equal(await catalog.locator("[data-case]:visible").count(), 3);
@@ -144,7 +144,12 @@ async function exercise(browser) {
   assert(await page.locator("#begin-lab").evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
   await page.setViewportSize(desktop);
   for (const [track, names] of [["signals", ["alerts", "latency", "retries"]],
-                                ["recovery", ["probes", "deploy", "ledger"]]]) {
+                                ["recovery", ["probes", "deploy", "ledger"]],
+                                ["state", ["receipt", "billing", "writers"]],
+                                ["surge", ["drain", "backlog", "canary"]],
+                                ["edgeops", ["clients", "cutover", "storage"]],
+                                ["consistency", ["profile", "report", "rollback"]],
+                                ["ai", ["inference", "evals", "copilot"]]]) {
     await page.locator('[data-track="' + track + '"]').click();
     assert.deepEqual(await catalog.locator("[data-case]:visible").evaluateAll(
       nodes => nodes.map(n => n.dataset.case)), names);
@@ -285,7 +290,7 @@ async function exercise(browser) {
   assert.match(await page.locator("#reopen").textContent(), /^\.\/bgc --web --session choose-/);
   assert.match(await page.locator("#connection").innerText(), /закрыта/);
   assert.deepEqual(errors, []);
-  console.log("PASS ", browser.version(), "nineteen labs, default EN, persistent RU, keyboard, 320–1440, " +
+  console.log("PASS ", browser.version(), "34 labs, default EN, persistent RU, keyboard, 320–1440, " +
     "unchanged Bash and input, translated timeline, switch to another lab");
 }
 

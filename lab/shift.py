@@ -218,7 +218,9 @@ if __name__ == "__main__":
     os.chdir("/work")
     ticket = Path("/proc/1/cmdline").read_bytes().rstrip(b"\0").split(b"\0")[-1].decode()
     if sys.argv[1:] == ["state"]:
+        import pulse
         view = state(ticket)
+        view["pulse"] = pulse.snapshot(ticket)
         view["timeline"] = [e for e in view["timeline"] if e["kind"] != "error"]
         print(json.dumps(view))
     elif sys.argv[1] == "browser":

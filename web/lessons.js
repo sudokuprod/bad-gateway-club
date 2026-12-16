@@ -3,6 +3,7 @@
 // Each step names the command, a visible observation and an optional question.
 // Keep both checkout draws on the same path. The services supply the evidence.
 window.LESSONS = {
+  ...MATERIALS.LESSONS,
   checkout: [
     {
       command: INCIDENTS.checkout.probe,

@@ -1,0 +1,203 @@
+"""Exercise the reliability handlers without a Docker daemon or listening socket."""
+import contextlib
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "lab"), str(ROOT / "tests")]
+import advanced
+import advanced_cases as content
+import advanced_fixtures as fixtures
+import service
+
+
+def settings(case, intervention):
+    return dict(word.split("=") for word in fixtures.TRIALS[case][intervention].split())
+
+
+class Reliability(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(contextlib.chdir(self.enterContext(tempfile.TemporaryDirectory())))
+        self.enterContext(patch.object(service.signal, "signal"))
+        self.logs = []
+        self.enterContext(patch.object(service, "log", side_effect=self.logs.append))
+
+    def start(self, case, seed="trial-a"):
+        self.case = case
+        with patch.dict(os.environ, BF_DRAW=seed):
+            self.assertEqual(service.initialize(case), [case])
+        self.app = service.Service(case, case)
+        self.app.opts = service.config(case)
+        advanced.validate(case, self.app.opts)
+        code, result = self.fetch(8080, "/" + case)
+        self.assertEqual((code, result["service"]), (200, case))
+        self.assertTrue(advanced.ready(case, self.fetch), case)
+        return self.app.opts.copy()
+
+    def fetch(self, port, path, item=None):
+        self.assertEqual(port, 8080)
+        verb = "POST" if item is not None else "GET"
+        return self.app.handle(verb, path, json.dumps(item).encode(), "localhost")
+
+    def trial(self, role="incident", key="demo"):
+        code, data = self.fetch(8080, "/" + self.case, dict(id=key, trial=role))
+        self.assertEqual(code, 200)
+        return data
+
+    def checks(self, **changes):
+        self.app.opts.update(changes)
+        advanced.validate(self.case, self.app.opts)
+        return advanced.POLICIES[self.case](self.fetch, Path("."))
+
+    def test_both_draws_have_the_same_symptom_and_reject_superficial_repairs(self):
+        self.assertEqual(len(content.CASES), 12)
+        for group in (content.RU, content.LESSONS, content.OPENER, fixtures.TRIALS,
+                      advanced.POLICIES, advanced.RUN, advanced.FAULTS):
+            self.assertEqual(group.keys(), content.CASES.keys())
+        for case in content.CASES:
+            snapshots = []
+            for seed in ("trial-a", "trial-c"):
+                with self.subTest(case=case, seed=seed):
+                    snapshots.append(self.start(case, seed))
+                    first = self.checks()
+                    self.assertFalse(first[0][1])
+                    self.assertEqual(first[0][2], fixtures.EXPECTED[case])
+                    partial = self.checks(**settings(case, 0))
+                    self.assertTrue(partial[0][1])
+                    self.assertIn(fixtures.COUNTEREXAMPLES[case], [k for k, ok, _ in partial if not ok])
+                    final = self.checks(**settings(case, 1))
+                    self.assertTrue(all(ok for _, ok, _ in final), final)
+                    self.assertFalse(advanced.ready(case, self.fetch))
+                    for checks in (first, partial, final):
+                        for label, _, detail in checks:
+                            self.assertIn(label, content.TRANSLATIONS)
+                            self.assertIn(detail, content.TRANSLATIONS)
+            self.assertNotEqual(*snapshots)
+
+    def test_diagnostics_read_the_advertised_signals_without_repair(self):
+        for case in content.CASES:
+            with self.subTest(case=case):
+                self.start(case)
+                self.logs.clear()
+                probes = [step["command"] for step in content.LESSONS[case]]
+                self.assertEqual(probes[0], content.CASES[case]["probe"])
+                self.assertEqual(probes[0], content.RU[case]["probe"])
+                self.assertEqual(probes[2:], ["logs", f"cat {case}.conf"])
+                output = []
+                for command in probes[:2]:
+                    executable, verb, address, payload = shlex.split(command)
+                    self.assertEqual((executable, verb, address), ("http", "POST", f"8080/{case}"))
+                    code, row = self.fetch(8080, "/" + case, json.loads(payload))
+                    output.append(f"HTTP {code}\n{json.dumps(row)}")
+                output.extend(["\n".join(self.logs)[-2048:], Path(case + ".conf").read_text()])
+                for value, (status, pattern) in zip(output, fixtures.SIGNALS[case], strict=True):
+                    self.assertEqual(status, 0)
+                    self.assertRegex(value, re.compile(pattern, re.S))
+                self.assertFalse(self.checks()[0][1])
+
+    def test_bad_input_and_unavailable_service_cannot_pass(self):
+        for case in content.CASES:
+            with self.subTest(case=case):
+                self.start(case)
+                for data in ([], 1, {}, {"id": "../foo"}, {"id": "ok", "trial": []}, {"id": ["foo"]},
+                             {"id": "ok", "trial": "arbitrary"}, {"id": "x"*49}):
+                    self.assertEqual(self.fetch(8080, "/" + case, data)[0], 400)
+                self.assertEqual(self.fetch(8080, "/other", {"id": "ok"})[0], 404)
+                self.assertRaises(ValueError, advanced.validate, case, {})
+                for response in ((503, {}), (200, {}), (200, {"trial": "incident", "id": "old"})):
+                    def missing(*_, reply=response):
+                        return reply
+                    self.assertFalse(advanced.ready(case, missing))
+                    self.assertFalse(advanced.POLICIES[case](missing, Path("."))[0][1])
+
+    def test_receipt_crosses_a_real_process_boundary(self):
+        self.start("receipt")
+        self.app.opts.update(settings("receipt", 1))
+        data = self.trial("control")
+        first, second = data["workers"]
+        self.assertNotIn(os.getpid(), data["workers"])
+        self.assertNotEqual(first, second)
+        self.assertEqual(data["warehouse"], ["demo-A", "demo-B"])
+        self.assertEqual(data["receipts"], ["ack-demo-3", "ack-demo-1"])
+        self.assertTrue(data["preserved"])
+        self.assertTrue(any("reply=lost exit=75" in line for line in self.logs))
+        self.assertFalse(Path("warehouse.ndjson").exists())
+
+    def test_both_same_price_overcharges_leave_different_evidence(self):
+        trials = []
+        for seed in ("trial-a", "trial-c"):
+            self.start("billing", seed)
+            trials.append(self.trial())
+        self.assertEqual([x["cents"] for x in trials], [8, 8])
+        self.assertEqual(sorted(len(x["charged"]) for x in trials), [2, 3])
+        self.assertEqual(trials[0]["events"], trials[1]["events"])
+
+    def test_short_drain_and_unbounded_queue_only_fix_the_first_observation(self):
+        self.start("drain")
+        rows = self.checks(drain="grace", join="ready")
+        self.assertTrue(rows[0][1])
+        self.assertFalse(rows[-1][1])
+        self.start("backlog")
+        rows = self.checks(consume="always", overflow="grow")
+        self.assertTrue(rows[0][1])
+        self.assertFalse(rows[-1][1])
+
+    def test_two_sqlite_connections_resolve_contention_without_losing_a_credit(self):
+        self.start("writers")
+        self.app.opts.update(settings("writers", 1))
+        row = self.trial()
+        self.assertEqual(row["writer_b"], ["busy", "committed"])
+        self.assertEqual(row["committed"], row["increments"])
+        self.assertEqual(self.trial("control")["writer_b"], ["committed"])
+
+    def test_two_ttls_and_quotas_satisfy_the_same_goals(self):
+        self.start("cutover")
+        for ttl in ("1", "2"):
+            self.assertTrue(all(ok for _, ok, _ in self.checks(ttl=ttl, retire="finish")))
+        self.start("storage")
+        for quota in ("6", "8"):
+            self.assertTrue(all(ok for _, ok, _ in self.checks(keep="pending", quota=quota)))
+
+    def test_empty_peer_coverage_and_altered_evidence_are_rejected(self):
+        self.assertFalse(advanced._clients({"sessions": []}, True))
+        self.start("report")
+        self.app.opts.update(settings("report", 1))
+        row = self.trial()
+        self.assertTrue(all(advanced._window(row, False)))
+        row["window"] = row["window"][:-1]
+        self.assertFalse(all(advanced._window(row, False)))
+
+    def test_rollback_replays_both_write_orders_before_and_after_the_version_change(self):
+        self.start("rollback")
+        self.app.opts.update(settings("rollback", 1))
+        first = self.trial()
+        second = self.trial("control")
+        self.assertNotEqual(first["revisions"][0], second["revisions"][0])
+        for row in (first, second):
+            self.assertEqual(row["revisions"][1], ["user-demo", "user-demo", "dark"])
+            self.assertEqual(row["old_reader"], row["new_reader"])
+            self.assertEqual(row["theme"], "dark")
+
+    def test_a_fleet_shutdown_is_not_a_valid_canary_stop(self):
+        self.start("canary")
+        results = self.checks(scope="fleet", source="client")
+        self.assertEqual([ok for _, ok, _ in results], [True, True, False])
+        self.assertEqual(self.trial()["stable"], "offline")
+
+    def test_canary_no_special_ids_change_the_requested_trial(self):
+        self.start("canary")
+        self.app.opts.update(settings("canary", 1))
+        self.assertEqual(self.trial("incident", "foo_edge")["timeouts"], 2)
+        self.assertEqual(self.trial("edge")["decision"], "stop")
+        self.assertEqual(self.trial("control")["decision"], "promote")
+
+
+if __name__ == "__main__":
+    unittest.main()

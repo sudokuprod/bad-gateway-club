@@ -22,6 +22,13 @@ CLI = runpy.run_path(str(ROOT / "bgc"))
 
 
 class Contracts(unittest.TestCase):
+    def test_explicit_help_never_launches_the_engine(self):
+        for topic in ([], ["start"], ["lab"], ["evaluate"]):
+            result = subprocess.run([sys.executable, "-B", str(ROOT / "bgc"), "help", *topic],
+                                    text=True, capture_output=True, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("usage:", result.stdout)
+
     def test_every_engine_ticket_has_a_brief_and_three_hints(self):
         self.assertEqual(set(CASES), set(engine.CASES))
         for ticket in CASES.values():
@@ -83,6 +90,21 @@ class Contracts(unittest.TestCase):
             return (201, item) if item else (200, {"ok": True})
         with patch.object(audit, "fetch", side_effect=pretend):
             self.assertFalse(audit.journey("/orders", 9120, 5)[0])
+
+    def test_delayed_reads_reject_last_write_only_storage(self):
+        records = {}
+
+        def ephemeral(port, path, item=None):
+            if item:
+                records.clear()
+                records[item["id"]] = item.copy()
+                return 201, item
+            return 200, records.get(path.split("/")[-1])
+
+        self.assertTrue(audit.journey("/orders", 9120, 5, ephemeral)[0])
+        ok, message = audit.journey("/orders", 9120, 5, ephemeral, revisit=True)
+        self.assertFalse(ok)
+        self.assertTrue(message.startswith("1/5"))
 
     def test_json_and_exit_must_agree(self):
         args = type("Args", (), dict(case="checkout", action="check", json=True, session="test"))

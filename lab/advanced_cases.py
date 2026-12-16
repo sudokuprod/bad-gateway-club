@@ -1,0 +1,360 @@
+"""Bilingual briefs and paired experiments for the twelve reliability labs."""
+
+CASES = {}
+RU = {}
+LESSONS = {}
+OPENER = {}
+TRANSLATIONS = {}
+
+
+def _register(case, level, english, russian):
+    # A control changes the workload in the same service, never its settings.
+    commands = [
+        f"""http POST 8080/{case} '{{"id":"sample"}}'""",
+        f"""http POST 8080/{case} '{{"id":"contrast","trial":"control"}}'""",
+        "logs",
+        f"cat {case}.conf",
+    ]
+    steps = [dict(command=c) for c in commands]
+    for lang, table, content in (("en", CASES, english), ("ru", RU, russian)):
+        title, impact, goal, first, difference, trace, predict, review = content
+        table[case] = dict(title=title, impact=impact, goal=goal, probe=commands[0],
+                           hints=[difference, trace, predict], review=review)
+        labels = (["Measure the impact", "Try a control", "Follow the events", "Plan a test"]
+                  if lang == "en" else
+                  ["Оцените последствия", "Сравните с контролем", "Изучите события", "Спланируйте проверку"])
+        texts = [first, difference, trace, predict]
+        clues = ([
+            "The HTTP status describes this experiment. Which field shows the outcome for the customer?",
+            "Compare sample with contrast. Both requests use the same running configuration.",
+            f"Start at POST /{case} and match the nearby lines to sample or contrast by id.",
+            f"Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. "
+            f"The process is named {case}. Run check to measure your change.",
+        ] if lang == "en" else [
+            "Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?",
+            "Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись.",
+            f"Найдите POST /{case} и определите по id, к какому запросу относятся соседние строки.",
+            f"Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. "
+            f"Имя процесса — {case}. Для проверки используйте check.",
+        ])
+        for step, label, text, clue in zip(steps, labels, texts, clues, strict=True):
+            step[lang] = [label, text, clue]
+    OPENER[case] = [level, english[3], russian[3]]
+    LESSONS[case] = steps
+
+
+_register("receipt", 3, (
+    "Two shipments after a restart",
+    "A shopper retries after losing the reply. The warehouse receives two instructions for the same order.",
+    "Keep one shipment and the first receipt across a worker restart. Ship a second order for the same item independently.",
+    "Compare order IDs in the warehouse list. Two attempts may refer to a single purchase.",
+    "The control retries after a second purchase. Check which order owns each receipt.",
+    "Compare worker PIDs, the stored keys and the receipt returned to the buyer. What survived the interruption?",
+    "Which choice controls the lifetime of a record? Which one identifies a purchase? Predict what changes after a restart.",
+    "Explain how you distinguished a lost reply from a lost shipment. Which failure would also destroy the journal?",
+), (
+    "Две отправки после перезапуска",
+    "Покупатель повторяет запрос после потери ответа. На склад поступают две заявки на один заказ.",
+    "Сохраните одну отправку и исходную квитанцию после перезапуска обработчика. Второй заказ того же товара должен уйти отдельно.",
+    "Сравните номера заказов в списке warehouse. Две попытки могут относиться к одной покупке.",
+    "В контрольном опыте повтор приходит после второй покупки. Сверьте каждую квитанцию с номером заказа.",
+    "Сравните PID обработчиков, ключи записей и полученную квитанцию. Что сохранилось после прерывания?",
+    "Какой параметр влияет на срок жизни записи? Какой определяет покупку? Предскажите результат перезапуска.",
+    "Как вы отличили потерю ответа от потери отправки? Какой сбой может уничтожить и журнал?",
+))
+
+_register("billing", 2, (
+    "The API bill is too high",
+    "Two billable events cost eight cents instead of six in the metering replay.",
+    "Charge each event once at its rate when it occurred. Keep separate calls to the same API. The price doubles from 2 to 4 cents at minute 60.",
+    "Compare the event list with charged. Find the event at the price boundary.",
+    "Both events now use the same route. Compare their IDs and the price applied to each.",
+    "Look at the minute and charge for each attempt. Did a charge occur twice or did a single charge use a different price?",
+    "Which two choices affect the number of charges and the cost per event? Predict the result for a late arrival.",
+    "How could two invoices have the same total and different errors? Name the records needed to reconcile them.",
+), (
+    "Завышенный счёт за API",
+    "При воспроизведении двух платных вызовов итоговая сумма равна восьми центам вместо шести.",
+    "Учтите каждое событие один раз по тарифу на момент вызова. С 60-й минуты цена растёт с 2 до 4 центов. Разные вызовы одного API оплачиваются отдельно.",
+    "Сравните события со списком charged. Найдите вызов на границе смены тарифа.",
+    "Теперь оба события относятся к одному маршруту. Сопоставьте их номера и начисленные суммы.",
+    "Сравните минуту и сумму по каждой попытке. Начисление прошло дважды или одно событие оценили по другой цене?",
+    "От чего зависят число начислений и цена события? Как на итог повлияет запоздавший вызов?",
+    "Как две разные ошибки могут дать одну и ту же сумму? Какие записи нужны для сверки?",
+))
+
+_register("drain", 3, (
+    "Orders stall during an update",
+    "The rollout replay loses an order as one worker leaves and its replacement starts.",
+    "Finish every accepted order, avoid sending traffic to a warming worker and return that worker to service once ready.",
+    "Compare accepted and completed. Find the order missing from the second list.",
+    "The control changes how long the old request takes. Follow both the retiring worker and the replacement.",
+    "Read the phases in order. Was the missing operation already running or assigned to a new worker?",
+    "Which policy governs work in progress? How does the router decide when to include the new replica?",
+    "What signal proves that a worker can take new traffic? How would you bound a real drain if an operation never finished?",
+), (
+    "Заказы зависают во время обновления",
+    "При воспроизведении релиза один заказ теряется во время замены обработчика.",
+    "Завершите все принятые заказы. Направляйте запросы на новую реплику только после прогрева и обязательно верните её в работу.",
+    "Сопоставьте accepted и completed. Какого заказа нет во втором списке?",
+    "В контрольном опыте меняется длительность старого запроса. Проследите за обеими репликами.",
+    "Восстановите порядок событий. Пропавший заказ уже обрабатывался или его назначили новой реплике?",
+    "Что определяет судьбу начатых операций? Когда маршрутизатор включает новую реплику в работу?",
+    "Как проверить готовность обработчика к трафику? Чем ограничить ожидание, если операция никогда не завершится?",
+))
+
+_register("backlog", 3, (
+    "The queue stays full",
+    "A worker stops catching up after a traffic burst. The queue replay uses fixed time steps.",
+    "Drain two bursts, deliver each accepted ID exactly once and keep at most four jobs in flight. A busy producer may be asked to retry.",
+    "Read the queue depths from left to right. At which point does incoming traffic stop?",
+    "Compare the smaller burst with the previous run. Do the workers make progress while the producer is idle?",
+    "Match accepted IDs against completed IDs. Check for an acknowledgement without a corresponding delivery.",
+    "Which controls govern consumption and admission? Predict the effect when every slot is occupied.",
+    "What distinguishes a drained queue from a dropped batch? Explain how the caller learns a retry is needed.",
+), (
+    "Очередь не разгружается",
+    "После всплеска запросов обработчик перестаёт разбирать очередь. В модели время идёт фиксированными шагами.",
+    "Разгрузите очередь после двух пиков. Доставьте каждый принятый ID один раз. В работе не более четырёх заданий. Допустим явный отказ с просьбой повторить запрос.",
+    "Прочитайте глубину очереди слева направо. Когда перестают поступать новые задания?",
+    "Сравните с меньшей нагрузкой. Работает ли обработчик, пока отправитель простаивает?",
+    "Сопоставьте принятые и доставленные ID. Есть ли подтверждение приёма без соответствующей доставки?",
+    "Какие параметры управляют обработкой и приёмом? Что произойдёт при заполнении всех мест?",
+    "Как отличить разгруженную очередь от потерянной пачки? Как отправитель узнаёт о необходимости повтора?",
+))
+
+_register("clients", 2, (
+    "Older clients fail to connect",
+    "A legacy application cannot open the store. A local TLS model compares trust paths and endpoint names.",
+    "Support both client trust stores and their documented hostnames. Reject an unknown hostname and an unrelated trust root.",
+    "Compare the hostname requested by each client with the names covered by the certificate.",
+    "The control includes an unlisted hostname and a different trust root. Which sessions should fail?",
+    "Inspect path and name separately. Does the server offer a chain to an anchor this client trusts?",
+    "Identify the setting that selects the certificate and the one that selects the chain. Which checks must stay enabled?",
+    "Which result rules out a name mismatch? What evidence would you collect in a real TLS handshake?",
+), (
+    "Старые клиенты не подключаются",
+    "Старое приложение не открывает магазин. Локальная модель TLS сопоставляет цепочку доверия и имя узла.",
+    "Обеспечьте подключение обоих клиентов со своими именами и хранилищами доверия. Отклоняйте неизвестное имя и посторонний корневой сертификат.",
+    "Сравните запрошенное имя узла с именами, на которые выдан сертификат.",
+    "Контроль включает незаявленное имя и другой корневой сертификат. Какие соединения должны завершиться ошибкой?",
+    "Изучите path и name отдельно. Доходит ли цепочка сервера до доверенного для клиента корня?",
+    "От чего зависят имена в сертификате и состав цепочки? Какие проверки должны оставаться включёнными?",
+    "По чему можно исключить несовпадение имени? Что вы проверите при настоящем TLS-соединении?",
+))
+
+_register("cutover", 2, (
+    "Traffic reaches the old release",
+    "Requests still hit the retired service after a migration. The replay models cached addresses and pooled connections.",
+    "Route all new calls to green by tick 3 while allowing a blue request started earlier to finish.",
+    "Compare the destinations of a fresh connection and a reused connection at tick 3.",
+    "A second client connects later. Does the destination eventually change even when no settings change?",
+    "Read resolved and connected separately. How can two calls to the same name reach different versions?",
+    "Compare the lifetime of an address with the lifetime of a socket. Predict what happens to a request in flight.",
+    "Which observation separates a stale address from a reused connection? How could a forced switch affect a long upload?",
+), (
+    "Трафик попадает на старую версию",
+    "После миграции запросы всё ещё приходят на прежний сервис. Модель учитывает кеш адресов и пул соединений.",
+    "С такта 3 направляйте все новые вызовы на green. Запрос, начатый на blue до переключения, должен завершиться.",
+    "Сравните адрес назначения нового и повторно использованного соединения на такте 3.",
+    "Второй клиент подключается позже. Меняется ли адрес назначения со временем без правок конфигурации?",
+    "Прочитайте resolved и connected отдельно. Как два вызова по одному имени могут попасть на разные версии?",
+    "Сравните время жизни адреса и сокета. Что произойдёт с запросом в работе?",
+    "Как отличить устаревший адрес от повторного использования соединения? Что произойдёт с большой загрузкой при резком переключении?",
+))
+
+_register("storage", 2, (
+    "Writes fail with free space",
+    "The export worker cannot create three new files. A temporary directory models an eight-file volume and a separate project quota.",
+    "Write three new exports, retain the two pending files byte for byte and retire only acknowledged work. Respect the eight-file limit.",
+    "Compare free bytes, available file slots and the project allocation. Which counter stops changing?",
+    "The control starts with fewer old files. Compare how many new files each attempt can create.",
+    "Read the first refusal and the counts before it. What still occupies slots after maintenance?",
+    "Which setting limits this project? What evidence makes a file safe to remove? Work only through the simulated storage policy.",
+    "How would you distinguish file count exhaustion from a byte quota on Linux? Which files must remain available?",
+), (
+    "Свободное место есть, запись не проходит",
+    "Не удаётся создать три новых файла выгрузки. Во временном каталоге действует модель тома на восемь файлов с отдельной квотой проекта.",
+    "Запишите три выгрузки, сохраните без изменений два ожидающих файла. Освобождать можно только подтверждённые записи. Лимит тома — восемь файлов.",
+    "Сравните свободные байты, места для файлов и квоту проекта. Какой счётчик перестал меняться?",
+    "В контрольном опыте меньше старых файлов. Сколько выгрузок удалось создать в каждом случае?",
+    "Найдите первый отказ и значения счётчиков перед ним. Какие файлы занимают место после обслуживания?",
+    "Что ограничивает проект? Какие файлы можно освободить? Изменяйте только политику учебного хранилища.",
+    "Как в Linux отличить исчерпание числа файлов от квоты на байты? Какие файлы должны остаться доступными?",
+))
+
+_register("writers", 3, (
+    "Concurrent writes stall",
+    "A second writer cannot commit a change while two SQLite connections update the same account.",
+    "Commit each increment exactly once. Keep both changes, close the first transaction and allow another write.",
+    "Follow the two database connections. Compare the first lock conflict with the final commit state.",
+    "The control starts the second write later. Compare the order of commits and conflicts.",
+    "Which transaction was open when the other attempted to write? Was another attempt made after release?",
+    "Predict the balance if the first writer gives up its transaction. When is a retry useful?",
+    "What demonstrated that both changes survived? What would change in a database with row-level locking?",
+), (
+    "Параллельная запись зависает",
+    "Два соединения SQLite меняют один счёт. Второму не удаётся зафиксировать изменение.",
+    "Зафиксируйте каждое начисление ровно один раз. Сохраните обе суммы, завершите первую транзакцию и разрешите следующую запись.",
+    "Проследите за двумя соединениями. Сопоставьте первый конфликт блокировок и итог транзакций.",
+    "В контрольном опыте вторая запись начинается позже. Сравните порядок фиксации и конфликтов.",
+    "Какая транзакция была открыта во время записи из другого соединения? Была ли попытка после освобождения ресурса?",
+    "Каким станет баланс при отказе от первой транзакции? Когда повтор полезен?",
+    "Как вы подтвердили сохранность обоих начислений? Как изменится разбор для базы с блокировками на уровне строк?",
+))
+
+_register("profile", 2, (
+    "A profile update disappears",
+    "A user gets the old profile immediately after saving a change. The replay uses a primary and a lagging replica.",
+    "Show each author their own latest change immediately. Keep unrelated reads and caught-up reads on the replica.",
+    "Compare the version acknowledged on write with the first version returned to the author.",
+    "The replica catches up earlier. Compare the nodes serving the author and a different reader.",
+    "Follow write, replay and read positions. Which position was visible at the time of each read?",
+    "What information would let the router choose a node for just one session? Consider other readers during lag.",
+    "How did you prove a committed write was temporarily invisible? What resource cost would a primary-only policy introduce?",
+), (
+    "Изменения профиля пропадают",
+    "Сразу после сохранения пользователю видна старая версия профиля. В модели есть основной узел и отстающая реплика.",
+    "Сразу покажите автору его последние изменения. Обслуживайте остальные чтения и запросы после синхронизации с реплики.",
+    "Сопоставьте подтверждённую при записи версию с первой версией, которую прочитал автор.",
+    "Реплика синхронизируется раньше. Сравните узлы, обслужившие автора и другого читателя.",
+    "Проследите за позициями записи, репликации и чтения. Какие данные были доступны в момент чтения?",
+    "Какие сведения помогут выбрать узел только для этой сессии? Что увидят другие читатели во время задержки?",
+    "Как вы установили, что зафиксированная запись была временно не видна? Чем обойдётся чтение только с основного узла?",
+))
+
+_register("report", 2, (
+    "Latency looks better as complaints grow",
+    "A dashboard reports a faster p95 while more customers encounter errors. Each replay generates a synthetic request window.",
+    "Calculate nearest-rank p95 for successful requests with measured duration, the error rate over all requests and the count of missing durations.",
+    "Compare the tail of the durations with the reported p95. Read the status of the fastest response.",
+    "The control changes the window size and failure count. Does the denominator still match the total traffic?",
+    "Reconstruct how many durations reached the percentile calculation. Where did the missing measurements go?",
+    "Predict how a fast failure or a missing duration affects the rank. Which totals should be independent of that choice?",
+    "How could p95 improve during an outage? Explain what a readout of zero would mean with an empty sample.",
+), (
+    "Жалоб больше, а задержка ниже",
+    "Панель показывает улучшение p95 на фоне роста числа ошибок у клиентов. Каждый опыт создаёт синтетическое окно запросов.",
+    "Вычислите p95 методом ближайшего ранга для успешных запросов с измеренной длительностью. Покажите долю ошибок среди всех запросов и число пропусков.",
+    "Сравните наибольшие задержки с p95. Какой статус вернул самый быстрый запрос?",
+    "В контрольном опыте меняются размер окна и число ошибок. Совпадает ли знаменатель с общим числом запросов?",
+    "Восстановите число замеров для расчёта перцентиля. Что произошло с пропусками?",
+    "Как повлияет на ранг быстрый отказ или пропуск замера? Какие счётчики должны остаться независимыми от этого выбора?",
+    "Почему p95 может улучшиться во время сбоя? Что значит нулевое значение при пустой выборке?",
+))
+
+_register("canary", 3, (
+    "A release hurts a small group",
+    "A release replay promotes a new version while users of that version report timeouts.",
+    "Stop promotion when at least 5% of the new version's calls fail, including timeouts. Keep the stable version serving. Promote a healthy build.",
+    "Compare failures in the candidate group with failures across the entire population.",
+    "The control uses a healthy version with occasional errors. Which decision is appropriate now?",
+    "Examine which calls made it into the denominator. How many clients failed before a status arrived?",
+    "Which observations identify the affected group and which indicate a failure? Consider both timeouts and HTTP errors.",
+    "What would a global average hide during a small rollout? Name a reason to require a larger sample before promotion.",
+), (
+    "Релиз ухудшает работу части пользователей",
+    "Модель выпуска продолжает развёртывание версии, хотя её пользователи жалуются на тайм-ауты.",
+    "Остановите выпуск при доле отказов новой версии от 5%, включая тайм-ауты. Сохраните стабильную версию в работе. Исправная сборка должна пройти.",
+    "Сравните долю отказов в группе новой версии с долей отказов среди всех пользователей.",
+    "В контрольном опыте версия работает с редкими ошибками. Какое решение уместно теперь?",
+    "Проверьте, какие вызовы вошли в знаменатель. Сколько клиентов получили отказ до появления кода ответа?",
+    "Какие данные обозначают затронутую группу, а какие описывают отказ? Учтите и тайм-ауты, и ошибки HTTP.",
+    "Что скрывает среднее при выпуске на небольшую аудиторию? Зачем может понадобиться более крупная выборка?",
+))
+
+_register("rollback", 3, (
+    "Updates vanish after a rollback",
+    "After rollback, edits from an older client disappear. The model interleaves updates from two schema versions.",
+    "Read each saved name through both API versions and retain the other client's preferences through concurrent updates and rollback.",
+    "Compare the name submitted by the old client with what each version reads back.",
+    "The control reverses the order of edits. Which independent field is at risk now?",
+    "Trace each update from its original revision. Compare the fields sent with those actually written.",
+    "What should happen to a field absent from an older request? How should a delayed write handle a newer revision?",
+    "How would you demonstrate compatibility during an actual rollback? Which stale write could erase another user's change?",
+), (
+    "После отката теряются изменения",
+    "После отката пропадают правки из старого клиента. В модели чередуются обновления двух версий схемы.",
+    "Обе версии API должны читать каждое сохранённое имя. При одновременных обновлениях и откате сохраните настройки другого клиента.",
+    "Сопоставьте имя, переданное старым клиентом, с тем, что читается через каждую версию.",
+    "Контрольный опыт меняет порядок правок. Какое независимое поле теперь под угрозой?",
+    "Проследите за исходной версией каждой правки. Сравните переданные и записанные поля.",
+    "Как быть с полем, которого нет в старом запросе? Как должна обрабатываться запоздавшая запись поверх новой версии?",
+    "Как проверить совместимость при настоящем откате? Какая запоздавшая запись способна стереть чужое изменение?",
+))
+
+
+
+TRANSLATIONS.update({
+    "Incomplete experiment response": "Не удалось получить полный результат опыта",
+    "Shipment after restart": "Отправка после перезапуска",
+    "Order repeated at the warehouse": "На склад дважды пришёл один заказ",
+    "One shipment after restart": "После перезапуска отправка одна",
+    "Second purchase": "Вторая покупка",
+    "Both same-item purchases must retain separate original receipts": "Для двух покупок одного товара нужны две отдельные исходные квитанции",
+    "Worker restart": "Перезапуск обработчика",
+    "The receipt journal must survive a change of worker PID": "Журнал квитанций должен сохраняться при смене PID обработчика",
+    "API invoice": "Счёт за API",
+    "Invoice differs from six cents": "Сумма счёта отличается от шести центов",
+    "Six cents charged": "Начислено шесть центов",
+    "Independent calls": "Независимые вызовы",
+    "Honor separate calls to the same route at their original rates": "Каждый вызов одного маршрута должен учитываться по тарифу на момент вызова",
+    "Orders during rollout": "Заказы во время выпуска",
+    "An accepted order stalled": "Принятый заказ не завершён",
+    "Three orders completed": "Завершены три заказа",
+    "Traffic after warmup": "Трафик после прогрева",
+    "The new worker must take traffic after warmup": "После прогрева новый обработчик должен принимать запросы",
+    "Long request": "Длительный запрос",
+    "Complete an earlier order even when it lasts four ticks": "Заказ в работе должен завершиться, даже если на него нужно четыре такта",
+    "Queue recovery": "Разгрузка очереди",
+    "Jobs remain after the burst": "После пика остались невыполненные задания",
+    "Both bursts drained": "Обе волны заданий обработаны",
+    "Delivery accounting": "Учёт доставки",
+    "Account for each arrival and deliver every accepted job exactly once": "Учтите все запросы и доставьте каждое принятое задание ровно один раз",
+    "Worker capacity": "Лимит обработчика",
+    "No more than four jobs in flight during either burst": "Во время обоих пиков одновременно в работе не более четырёх заданий",
+    "Store access": "Доступ к магазину",
+    "Store connection failed": "Не удалось подключиться к магазину",
+    "Both clients reached the store": "Оба клиента подключились к магазину",
+    "Invalid peers": "Недопустимые подключения",
+    "Reject an unlisted hostname and an unrelated trust root": "Отклоняйте незаявленное имя узла и посторонний корневой сертификат",
+    "New requests": "Новые запросы",
+    "Old release still serving": "Прежняя версия всё ещё получает запросы",
+    "New requests reach green": "Новые запросы приходят на green",
+    "Earlier request": "Запрос в работе",
+    "Preserve the request already assigned to blue": "Сохраните запрос, уже назначенный blue",
+    "Export writes": "Запись выгрузок",
+    "Export write failed": "Не удалось записать выгрузку",
+    "Three exports saved": "Сохранены три выгрузки",
+    "Pending exports": "Ожидающие выгрузки",
+    "Keep both pending files intact under different directory loads": "Сохраните оба ожидающих файла без изменений при разном заполнении каталога",
+    "Second writer": "Второе соединение",
+    "Second credit stalled": "Второе начисление зависло",
+    "Second credit committed": "Второе начисление зафиксировано",
+    "Committed balance": "Подтверждённый баланс",
+    "Apply both credits exactly once and release the lock": "Внесите оба начисления ровно один раз и снимите блокировку",
+    "Profile readback": "Чтение профиля",
+    "Author saw stale data": "Автору видны устаревшие данные",
+    "Latest revision visible to author": "Автор видит последнюю версию",
+    "Replica traffic": "Трафик реплики",
+    "Other sessions and synchronized reads must still use the replica": "Запросы других сессий и чтение после синхронизации должны идти на реплику",
+    "Successful requests": "Успешные запросы",
+    "Unexpected p95": "Значение p95 не совпало",
+    "Both p95 values match": "Значения p95 совпали для обоих окон",
+    "Missing durations": "Пропуски замеров",
+    "Count all missing durations in both windows": "Учтите все пропуски длительности в обоих окнах",
+    "Error rate": "Доля ошибок",
+    "Use the full population for the failure percentage": "При расчёте доли ошибок учитывайте весь поток запросов",
+    "Rollout decision": "Решение о выпуске",
+    "Affected build promoted": "Проблемная сборка прошла проверку допуска",
+    "Affected build stopped": "Выпуск проблемной сборки остановлен",
+    "Healthy rollout": "Выпуск исправной версии",
+    "Allow healthy candidates to proceed": "Исправные сборки должны получать допуск",
+    "Exact threshold": "Точная граница",
+    "Stop at exactly 5% while the stable version serves traffic": "Остановите выпуск при доле отказов ровно 5% и сохраните стабильную версию в работе",
+    "Name after rollback": "Имя после отката",
+    "Saved name lost": "Сохранённое имя потеряно",
+    "Both versions read the new name": "Обе версии читают новое имя",
+    "Concurrent preferences": "Параллельное изменение настроек",
+    "Keep both changes when the order of writes changes": "Сохраните обе правки при смене порядка записи",
+})

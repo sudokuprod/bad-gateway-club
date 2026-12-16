@@ -9,7 +9,9 @@ import sys
 from terminal import ROOT, require
 
 sys.path.insert(0, str(ROOT))
-from engine import Engine
+from engine import Engine, DYNAMIC
+import advanced_fixtures
+import aiops_fixtures
 from lab.catalog import CASES
 
 READ_LESSONS = r"""
@@ -73,6 +75,10 @@ SIGNALS = {
 }
 
 
+SIGNALS.update(advanced_fixtures.SIGNALS)
+SIGNALS.update(aiops_fixtures.SIGNALS)
+
+
 def read_lessons():
     result = subprocess.run(["node", "-e", READ_LESSONS], cwd=ROOT, capture_output=True,
                             text=True, timeout=10, check=True)
@@ -101,7 +107,7 @@ def run_trial(engine, case, steps, seed=None):
     session = "guided-" + secrets.token_hex(7)
     label = case if not seed else f"{case}/{seed}"
     signals = SIGNALS[case].copy()
-    if seed == "trial-a":
+    if seed == "trial-a" and case == "checkout":
         signals[2] = (0, "RemoteDisconnected")
     cid = engine.start(case, session, seed=seed)
     try:
@@ -143,10 +149,10 @@ def main():
     engine = Engine()
     total = 0
     for case, steps in lessons.items():
-        for seed in (("trial-c", "trial-a") if case == "checkout" else (None,)):
+        for seed in (("trial-c", "trial-a") if case in DYNAMIC else (None,)):
             run_trial(engine, case, steps, seed)
             total += len(steps)
-    print(f"PASS  {total} diagnostic steps including both checkout variants")
+    print(f"PASS  {total} diagnostic steps including all dynamic variants")
 
 
 if __name__ == "__main__":

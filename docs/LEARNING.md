@@ -12,6 +12,17 @@ On your first visit, `./bgc --web` opens the catalogue with **Guided** selected.
 
 In either mode, change one thing, run `check` and test a reason the failure could recur. The first failed check reports the effect on customers. Use `check --details` to inspect the result without sending more traffic. Only the service checks determine recovery. After recovery, use `review` to explain which observation ruled out the closest alternative.
 
+### Formats in the catalogue
+
+| Format | How to use it |
+| --- | --- |
+| **Academy** | Choose a case with guidance. Predict the result of the next probe before revealing it. |
+| **Practice** | Start independently. Use a second measurement to challenge your first explanation. |
+| **Interview** | Record two hypotheses and a prediction before the experiment. After the check give a one-minute handoff. Review the explanation yourself or with a partner. The service verdict covers behaviour only. |
+| **On-call** | Complete three incidents. After the rollout, decide which consequence to investigate first. This sets the next two cases. Each stage has its own sandbox. Only the decision and measured results carry forward. |
+| **Challenge** | Draw an unopened incident in this session. When those run out, the launcher looks for a fresh cause on an eligible replay. Bash hints still count as help. |
+| **Review** | Design a sequence of operations that distinguishes a proposed change from the reference behaviour. Both run in the browser. Review earns no Linux recovery credit. |
+
 ## What to compare
 
 | Ticket | Competing explanations | Observation that separates them | Evidence after a change |
@@ -36,13 +47,37 @@ In either mode, change one thing, run `check` and test a reason the failure coul
 | Deploy | Newer job or newer binary | Reconstruct the job order, version and environment separately | Delayed work cannot undo a new deployment or rollback. Staging and production remain independent |
 | Ledger | Broken file, old snapshot or a gap in an otherwise current copy | Compare confirmed amounts and sequence numbers against each snapshot | The API summary and the restored database agree with all confirmations. Originals remain intact |
 
+### Follow-up questions for the five additional paths
+
+Try each question before the first change. After passing, ask what another draw could expose. See the [recovery criteria](FIELD-GUIDE.md#choose-another-incident) for specific limits.
+
+| Ticket | What would distinguish the causes? | What else needs to work? |
+| --- | --- | --- |
+| Receipt | Which facts survive a lost reply and a worker restart? | A second order for the same item ships separately. |
+| Billing | Does the overcharge follow the event count or its position near a price change? | Distinct calls at the same price each count. |
+| Writers | Which connection still has an open transaction when the other writes? | The next writer can acquire the database. |
+| Drain | Which requests started before the rollout and which arrived during warmup? | The returning worker serves traffic again. |
+| Backlog | Does each refusal correspond to a missing delivery, or to a later retry? | A second burst stays bounded. |
+| Canary | What fraction of the failing client group reached the new version? | A healthy build still advances. |
+| Clients | Would changing only the hostname or only the trust store change the outcome? | Unrelated clients still fail. |
+| Cutover | Which version accepted the request and when did it start? | Existing work finishes through the transition. |
+| Storage | Which resource runs out while bytes remain available? | Pending contents remain intact. |
+| Profile | Which version did the writer last see and which can the replica serve? | Other users can still read from the replica. |
+| Report | Which requests disappeared from the percentile population? | Account for errors and incomplete timing separately. |
+| Rollback | Which field does each client understand before and after the rollback? | A write preserves the other client's preferences. |
+| Inference | Which part of the trace accounts for time and cost? | A shorter response still identifies the signal and its source. |
+| Evals | Do repeated examples or a large language group change the release verdict? | A candidate exactly on the threshold qualifies. |
+| Copilot | Is the cited procedure current, and what observation supports it? | Distinguish an inspection from a proposed change awaiting approval. |
+
 ## Paths and transfer
 
 **First shift** introduces a probe and a way to interpret it. The next exercise asks learners to choose their own command first. The replay starts without suggested probes. The other paths follow the same progression, from guided observation to an independent investigation. The two interview paths end with a question about a tempting fix and the risk it would leave. Each path is optional.
 
 If the learner needs help, start with the actual obstacle. The fifth step distinguishes using the tool, seeing no effect and getting a partial recovery. A saved file or a rejected reload leads to a question about application of the change. A failed check leads to another observation. Diagnostic questions never submit commands. Identical route labels can describe different bodies, so the desk leaves ambiguous responses in Bash and the timeline.
 
-**My progress** counts distinct cases with a recorded recovery across the retained attempts. The path counter uses the current attempts. The final replay of First shift requires an independent success. Opening guidance, a hint or the diagnostic table before recovery counts as help. This is a local practice record. It cannot determine whether a learner consulted a book or received outside help. Ask which observation ruled out the closest alternative.
+**Skill map** groups distinct cases into seven topics. **Solo** counts cases solved without built-in help before the first pass of an attempt. **New** counts independent first attempts and independent replays with a different cause. A case may appear in several columns. The summary survives rotation of the 48 recent attempts. Older records can lack first-attempt evidence.
+
+**My progress** shows recent attempts. The path counter uses the current attempts. The final replay of First shift requires an independent success. Opening guidance, a hint or the diagnostic table before recovery counts as help. This is a local practice record. It cannot determine whether a learner consulted a book or received outside help. Ask which observation ruled out the closest alternative.
 
 ## Transfer and review
 
@@ -71,6 +106,12 @@ In rollout the router distributes requests across four actual processes. The sta
 The two [interview paths](INTERVIEW.md) also repeat their checks against fresh service processes. In Latency the original capture stays in place. The checker regenerates the expected data from the pinned draw, checks the file and independently calculates the two numbers. It grades the report, never a learner script. Ledger starts with a damaged SQLite image. Its recovery test stages the standalone database and source files in a private directory. It covers snapshot reconciliation only. It does not replay a write-ahead log.
 
 Alerts evaluates discrete one-minute buckets. A series always starts from a clear state. Probes models one supervisor decision for each supplied state. Retries journals calls to a simulated provider without wall-clock backoff. Deploy replays jobs in completion order with a unique integer start order. These exercises use ordinary HTTP and files in the sandbox. They install no cluster, alert manager or CI runner.
+
+Receipt interrupts a real worker between writing to a local journal and replying. Writers controls the order of statements on two SQLite connections. Storage writes temporary files and enforces a simulated file-count limit. The limit does not exhaust host inodes.
+
+Billing, Drain, Backlog, Clients, Cutover, Profile, Report, Canary and Rollback use reproducible event sequences or decision models behind a local HTTP service. Clients models trust and name checks without a TLS handshake. Cutover uses discrete ticks. Profile models replica lag without a replication cluster. Compare the scenario data with the live **Metrics** tab carefully. The latter measures local HTTP processing, including checks.
+
+The three AI exercises replay synthetic inputs locally. Inference models serial time and credits from token counts. Evals checks distinct labelled samples per language. Copilot classifies a proposed action against evidence and a runbook. No suggestion executes and no model is called. The separate [release evaluator](FIELD-GUIDE.md#evaluate-a-candidate-release) accepts your own labelled measurements. Its costs use millionths of a billing unit, independent of the lab's credit formula.
 
 ## Coding exercises under consideration
 

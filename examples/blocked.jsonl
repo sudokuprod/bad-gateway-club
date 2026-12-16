@@ -1,0 +1,12 @@
+{"sample": "request-1", "slice": "en", "passed": true, "latency_ms": 410, "cost_micros": 8000}
+{"sample": "request-2", "slice": "en", "passed": true, "latency_ms": 500, "cost_micros": 8000}
+{"sample": "request-3", "slice": "en", "passed": true, "latency_ms": 590, "cost_micros": 8000}
+{"sample": "request-4", "slice": "en", "passed": true, "latency_ms": 680, "cost_micros": 8000}
+{"sample": "request-1", "slice": "ru", "passed": true, "latency_ms": 410, "cost_micros": 8000}
+{"sample": "request-2", "slice": "ru", "passed": true, "latency_ms": 500, "cost_micros": 8000}
+{"sample": "request-3", "slice": "ru", "passed": false, "latency_ms": 590, "cost_micros": 8000}
+{"sample": "request-4", "slice": "ru", "passed": false, "latency_ms": 980, "cost_micros": 8000}
+{"sample": "request-1", "slice": "ru", "passed": true, "latency_ms": 410, "cost_micros": 8000}
+{"sample": "request-1", "slice": "ru", "passed": true, "latency_ms": 410, "cost_micros": 8000}
+{"sample": "request-1", "slice": "ru", "passed": true, "latency_ms": 410, "cost_micros": 8000}
+{"sample": "request-1", "slice": "ru", "passed": true, "latency_ms": 410, "cost_micros": 8000}

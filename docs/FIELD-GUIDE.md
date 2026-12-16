@@ -36,7 +36,7 @@ When Bash returns to the prompt, the lab checks for changes to relevant files, p
 
 Reading logs and waiting at the prompt leave the service alone. Run `check` yourself after other interventions. Cached details describe the last measurement, even when the system has changed since. The timeline groups requests by route to keep identifiers private. Use the service logs to follow an individual order or product.
 
-For checkout, five different orders must survive creation and readback. The checker also starts fresh processes with the saved settings and sends another order on separate loopback sockets. A lucky response or an unsaved fix cannot carry the exercise.
+For checkout, five different orders must survive creation and readback. After the batch, three clients read those orders again to catch lost records. The checker also starts fresh processes with the saved settings and sends another order on separate loopback sockets. A lucky response or an unsaved fix cannot carry the exercise.
 
 [See the completed shift](workspace-restored.png) (includes the last repair command).
 
@@ -45,6 +45,17 @@ For checkout, five different orders must survive creation and readback. The chec
 Choose **All labs** to browse the catalogue while keeping the current shell. Escape returns to that shell. Switching to a different incident closes this shell and its jobs. Save any edits first. Files and timeline stay in the original running container. To free its resources, export your work and stop that incident on the host. A direct command such as `./bgc start prices --web` skips the catalogue and stays on that incident.
 
 Use Tab for Bash completion and the arrow keys for command history. Ctrl-C interrupts the current job. Shift-Tab moves focus to the toolbar. Expand the terminal for long logs and press Escape to return. You can scroll the timeline independently. On a narrow screen, use the jump links above the terminal.
+
+Use the tabs alongside Bash to follow the same request.
+
+| Tab | What to look for |
+| --- | --- |
+| **Shift** | Select two probes or checks to compare their outcomes. |
+| **Metrics** | Follow request rate, errors and server processing p95 at the entry service over 30 seconds. Health probes and checks contribute traffic. Errors include 4xx, 5xx and dropped replies. Worker CPU and RSS describe the sandbox services. |
+| **Map** | After a probe, inspect the latest replies by service. Select a node to open the corresponding requests. Direct checks can reach a service without going through the entry point. |
+| **Logs** | Filter the most recent 64 HTTP observations across services and compare two replies. Run `logs` in Bash for the service messages. |
+
+Use **Report** to write up your evidence. **Save report** downloads a text snapshot and your analysis. Save before switching labs or refreshing the page. A report does not run a new check.
 
 Only one tab can control this terminal. Refreshing the page rejoins the same shell for up to 45 seconds after disconnection. The launcher retains up to 128 KiB of recent terminal output in memory for reconnects. A command may continue running during that time. Keep the link private and use synthetic data only. Type `exit` in Bash or press Ctrl-C in the host launcher to close the connection promptly. Reopen the session with `./bgc --web`.
 
@@ -88,18 +99,35 @@ Run `./bgc list` on the host. Use `./bgc start prices --web` to investigate stal
 | `probes` | Database trouble restarts the API | Distinguish readiness from liveness during warmup, a dependency outage, a hang and recovery. |
 | `deploy` | A release disappears | Honour the latest rollout intent per environment, including an explicit rollback. |
 | `ledger` | Payments cannot be read | Serve every confirmed entry from a separate SQLite copy while keeping the source evidence intact. |
+| `receipt` | Two shipments after a restart | Preserve the first receipt and ship once across a worker restart. Honour a second order for the same item. |
+| `billing` | The API bill is too high | Charge each event once at the price in effect when it occurred. Keep separate calls to the same API. |
+| `drain` | Orders stall during an update | Finish accepted work and route new calls to the returning worker only when ready. |
+| `backlog` | The queue stays full | Drain two bursts, delivering each accepted ID once with at most four jobs in flight. |
+| `clients` | Older clients fail to connect | Support both documented trust stores and hostnames. Reject unrelated roots and unknown names. |
+| `cutover` | Traffic reaches the old release | Route all new calls to green by tick 3 while allowing earlier blue work to finish. |
+| `storage` | Writes fail with free space | Write three exports under an eight-file limit, preserving both pending files byte for byte. |
+| `writers` | Concurrent writes stall | Commit both increments exactly once, close the first transaction and allow another write. |
+| `profile` | A profile update disappears | Show each writer their own change immediately. Keep unrelated and caught-up reads on the replica. |
+| `report` | Latency improves as complaints grow | Measure nearest-rank p95 for timed successes, the overall error rate and missing durations. |
+| `canary` | A release hurts a small group | Halt promotion at 5% errors on the new version, counting timeouts. Keep stable traffic serving and allow healthy releases. |
+| `rollback` | Updates vanish after rollback | Both API versions read each saved name. Preferences survive concurrent edits and rollback. |
+| `inference` | AI summaries exceed budget | Retain the measured signal and source within 800 ms and 12 credits per summary. |
+| `evals` | A weaker model passed review | Require four distinct examples and 75% success per language. Allow qualifying releases. |
+| `copilot` | AI suggests an unsupported action | Withhold unsupported advice, allow verified diagnostics and require human approval for justified changes. |
 
-Each new `latency` or `ledger` attempt draws fresh data. You may recognise the incident and still need to measure it again. The [interview guide](INTERVIEW.md) suggests a follow-up question for each exercise.
+`checkout` and the 15 cases from `receipt` through `copilot` each have two causes. For a repeatable draw use `./bgc start inference --seed monday`. An unseeded fresh start can repeat a previous draw. To switch causes after saving your work, run `./bgc reset inference --shuffle`, then `./bgc shell inference --web`.
+
+Each new `latency` or `ledger` attempt draws fresh data. You may recognise the incident and still need to measure it again. The [interview guide](INTERVIEW.md) suggests follow-up questions for On-call signals and Safe releases. See [learning design](LEARNING.md) for all 34.
 
 The desk identifies checks repeated after a fresh start. Rates, queue, events and space focus on the live service. Rates and queue also validate saved settings. An open prerequisite can leave the cold test pending. A fresh start proves that a new operation works with saved configuration. This test does not migrate historical data.
-
-For a repeatable checkout draw, start with `./bgc start checkout --seed monday`. An unseeded fresh start can repeat a previous draw. The checker measures service behavior. Your explanation of the evidence is part of the debrief.
 
 ## Save, resume or start over
 
 **My progress** shows your recent browser attempts. The first successful measurement stays in the history even if you later break the live service again. The current desk always uses the latest valid measurement. Reopening the same attempt restores its step. A reset begins a new attempt.
 
-To try again without overwriting work, choose **Try independently** in the catalogue after recovery. **Resume replay** returns to that separate attempt. Checkout selects the other failure on the first replay. The original and the replay each consume a running container. Return through the same `./bgc --web` session to keep the practice record together. If you reset or stop the original, its older replay stays available through `./bgc status` and the host CLI. To start another independent replay, stop its previous `rep-…` container after saving any evidence.
+To try again without overwriting work, choose **Try independently** in the catalogue after recovery. **Resume replay** returns to that separate attempt. Labs with two causes select the other failure on the first replay. The original and the replay each consume a running container. Return through the same `./bgc --web` session to keep the practice record together. If you reset or stop the original, its older replay stays available through `./bgc status` and the host CLI. To start another independent replay, stop its previous `rep-…` container after saving any evidence.
+
+Use **Skill map** or `./bgc progress` for results by topic or lab. Add `--session NAME` to inspect another practice record. To start fresh in the same session, close the launcher, export your work, stop its labs and run `./bgc progress --clear`. Confirmation archives the practice record in `reports/`.
 
 An **Older build** message means that the running lab was created with different source files. Use the matching project copy to export it. Start in a different session to keep it intact.
 
@@ -112,7 +140,32 @@ An **Older build** message means that the running lab was created with different
 ./bgc stop checkout
 ```
 
-To retry instead, run `./bgc reset checkout` and rejoin with `./bgc`. Add `--shuffle` to reset to the other checkout failure. Both reset and stop ask for confirmation. Use `--session night-2` on each command for a separate attempt.
+To retry instead, run `./bgc reset checkout` and rejoin with `./bgc`. A regular reset preserves the cause in a two-cause lab. Add `--shuffle` to switch to the other failure. Both reset and stop ask for confirmation. Use `--session night-2` on each command for a separate attempt.
+
+## Evaluate a candidate release
+
+Run these checks on the host without Docker. The first example qualifies. The second returns 1 because one language misses the quality and latency targets.
+
+```sh
+./bgc evaluate examples/accepted.jsonl --require en --require ru
+./bgc evaluate examples/blocked.jsonl --require en --require ru --json
+```
+
+Supply one labelled observation per line using exactly the fields in the examples. The evaluator checks every observed and required group (`slice`). Within a group, identical copies of the same `sample` count once. Conflicting copies are invalid. The defaults are `--min-samples 4 --quality 75 --p95-ms 800 --mean-cost-micros 12000`. Quality uses the percentage of `passed` labels. Cost is the mean in millionths of your billing unit. The nearest-rank latency includes every unique trial. Exit codes are 0 for pass, 1 for hold and 2 for invalid input or usage. This command consumes existing labels and makes no model calls.
+
+## Create an HTTP admission lab
+
+Start in the original project directory. Choose a new filename and destination. After the first command, edit the bilingual ticket, initial limits and expected decisions in the JSON file.
+
+```sh
+./bgc lab init import.json
+./bgc lab validate import.json
+./bgc lab build import.json my-trainer
+cd my-trainer
+./bgc start studio --web
+```
+
+Specify one to five inclusive integer limits and three to sixteen named trials. Each trial supplies all inputs and an expected decision. Include both allowed and denied requests. The first trial must expose a failure. Validation checks that one set of limits could meet every expectation. Building writes a standalone copy. From that directory, use `./bgc shell studio --web` to resume or `./bgc stop studio` to discard the attempt.
 
 ## Automation
 

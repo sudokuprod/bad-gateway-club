@@ -11,7 +11,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from engine import CASES
+from engine import CASES, EngineError
 from lab.history import _utc
 
 LIMIT = 48
@@ -46,16 +46,48 @@ def directory(create):
         os.close(fd)
 
 
+# Retain a bounded set of facts per incident once the detailed journal rolls over.
+# The first attempt key is internal and never sent in the skill summary.
+FACTS = {"recovered", "guided", "solo", "firstSolo", "replay"}
+
+
+def _summarize(skills, row, *, legacy=False):
+    skill = skills.setdefault(row["case"], dict(first=None if legacy else row["id"], facts=[]))
+    if row["passed"]:
+        facts = set(skill["facts"])
+        facts.add("recovered")
+        if row["help"]:
+            facts.add("guided")
+        elif row["solo"]:
+            facts.add("solo")
+            if row["repeat"]:
+                facts.add("replay")
+            elif row["id"] == skill["first"]:
+                facts.add("firstSolo")
+        skill["facts"] = sorted(facts)
+
+
+def _valid_skills(skills):
+    return isinstance(skills, dict) and all(
+        case in CASES and isinstance(item, dict) and set(item) == {"first", "facts"}
+        and (item["first"] is None or
+             isinstance(item["first"], str) and re.fullmatch("[0-9a-f]{20}", item["first"]))
+        and isinstance(item["facts"], list) and len(item["facts"]) <= len(FACTS)
+        and set(item["facts"]) <= FACTS
+        for case, item in skills.items()
+    )
+
+
 class Journal:
     """A missing or read-only journal must never block the actual exercise."""
     def __init__(self, session):
         self.filename = ".practice-" + key(session) + ".json"
         self.lock = threading.RLock()
-        self.rows = []
+        self.rows, self.skills = [], {}
         self.saved = True
         try:
             with directory(False) as folder:
-                self.rows = self._load(folder)
+                self.rows, self.skills = self._load(folder)
         except FileNotFoundError:
             pass
         except (OSError, ValueError, RecursionError, TypeError):
@@ -65,15 +97,25 @@ class Journal:
         try:
             fd = os.open(self.filename, os.O_NOFOLLOW | os.O_RDONLY | os.O_NONBLOCK, dir_fd=folder)
         except FileNotFoundError:
-            return []
+            return [], {}
         with os.fdopen(fd, "rb") as stream:
             info = os.fstat(fd)
             if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > 32768:
                 raise ValueError
-            rows = json.loads(stream.read(32769))
+            data = json.loads(stream.read(32769))
+            if isinstance(data, dict) and set(data) == {"attempts", "skills"}:
+                rows, skills = data["attempts"], data["skills"]
+                if not _valid_skills(skills):
+                    raise ValueError
+            else:
+                rows, skills = data, {}
             if not (isinstance(rows, list) and len(rows) <= LIMIT and all(valid(row) for row in rows)):
                 raise ValueError
-            return rows
+            if isinstance(data, list):
+                # Older files may already have evicted first attempts. Do not infer firstSolo.
+                for row in reversed(rows):
+                    _summarize(skills, row, legacy=True)
+            return rows, skills
 
     def record(self, row):
         with self.lock:
@@ -90,23 +132,46 @@ class Journal:
             if not valid(row):
                 return
             self.rows = merge(self.rows)
+            _summarize(self.skills, row)
             try:
                 with directory(True) as folder:
-                    rows = merge(self._load(folder))
+                    old, skills = self._load(folder)
+                    rows = merge(old)
+                    _summarize(skills, row)
                     tmp = self.filename + "." + secrets.token_hex(8)
                     fd = os.open(tmp, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW,
                                  0o600, dir_fd=folder)
                     with os.fdopen(fd, "w") as stream:
-                        json.dump(rows, stream)
+                        json.dump(dict(attempts=rows, skills=skills), stream)
                     os.replace(tmp, self.filename, src_dir_fd=folder, dst_dir_fd=folder)
-                    self.rows = rows
+                    self.rows, self.skills = rows, skills
                     self.saved = True
             except (OSError, ValueError, RecursionError, TypeError):
                 self.saved = False
 
+    def archive(self):
+        """Keep a private copy and never follow a link or erase a concurrent update."""
+        with self.lock:
+            try:
+                with directory(False) as folder:
+                    current = self._load(folder)
+                    if not self.saved or not self.skills or current != (self.rows, self.skills):
+                        raise ValueError
+                    name = self.filename + ".archive-" + secrets.token_hex(10)
+                    os.close(os.open(name, os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_WRONLY,
+                                     0o600, dir_fd=folder))
+                    os.replace(self.filename, name, src_dir_fd=folder, dst_dir_fd=folder)
+                    self.rows, self.skills = [], {}
+                    return Path("reports", name)
+            except (OSError, ValueError, RecursionError, TypeError) as error:
+                raise EngineError("Practice record changed or is unavailable. Reopen progress.") from error
+
     def history(self):
         with self.lock:
-            return dict(attempts=self.rows, saved=self.saved)
+            data = dict(attempts=self.rows, saved=self.saved)
+            if self.skills:
+                data["skills"] = {case: item["facts"] for case, item in self.skills.items()}
+            return data
 
 
 class Attempt:

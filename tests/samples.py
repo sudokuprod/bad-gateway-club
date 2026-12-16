@@ -5,7 +5,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root / "lab"))
-from catalog import CASES
+from catalog import CASES, materials
 
 
 def samples(report):
@@ -42,6 +42,7 @@ if __name__ == "__main__":
     data = samples(measurements)
     (root / "web/data.js").write_text(
         "// Recorded synthetic checks. Regenerate with tests/samples.py.\n"
+        + "const MATERIALS = " + json.dumps(materials(), ensure_ascii=False, separators=(",", ":")) + ";\n"
         + "const INCIDENTS = " + json.dumps(CASES, indent=2) + ";\n"
         + "const SAMPLES = " + json.dumps(data, indent=2) + ";\n"
         + "const REPLAYS = " + json.dumps(replays(measurements), indent=2) + ";\n")

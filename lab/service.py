@@ -13,11 +13,14 @@ from pathlib import Path
 
 from catalog import checkout_draw
 import recovery
+import advanced
+import aiops
+import studio
 import resilience
 import scenarios
 import telemetry
 
-DRILLS = {case: module for module in (telemetry, resilience, recovery) for case in module.POLICIES}
+DRILLS = {case: module for module in (telemetry, resilience, recovery, advanced, aiops, studio) for case in module.POLICIES}
 
 HOST = "127.0.0.1"
 RETURN_RULES = ", ".join(f"rule-{n:03}" for n in range(100))
@@ -369,9 +372,23 @@ class Request(BaseHTTPRequestHandler):
         self.connection.settimeout(1)
 
     def do_GET(self):
+        # Record completed calls only on the primary sandbox listeners. Cold checks
+        # run on other loopback addresses with separate, disposable process trees.
+        if HOST != "127.0.0.1" or os.getppid() != 1 or __file__ != "/opt/bf/service.py":
+            return self._respond()
+        import pulse
+        started = time.monotonic_ns()
+        status = 0
+        try:
+            status = self._respond() or 0
+        finally:
+            pulse.record(self.server.app, self.command, self.path, status, time.monotonic_ns() - started)
+
+    def _respond(self):
         size = int(self.headers.get("Content-Length", 0))
         if not 0 <= size <= 4096:
-            return self.send_error(413)
+            self.send_error(413)
+            return 413
         result = self.server.app.handle(self.command, self.path, self.rfile.read(size),
                                         self.headers.get("Host", ""))
         if result is None:
@@ -385,6 +402,7 @@ class Request(BaseHTTPRequestHandler):
             self.send_header("X-Return-Rules", RETURN_RULES)
         self.end_headers()
         self.wfile.write(data)
+        return status
 
     do_POST = do_GET
 

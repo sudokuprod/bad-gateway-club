@@ -2,6 +2,11 @@
 import hashlib
 import os
 
+if __package__:
+    from . import advanced_cases, aiops_cases, studio
+else:
+    import advanced_cases, aiops_cases, studio
+
 
 def checkout_draw(seed=None):
     """Keep the original draw across a reset, independently of any edits."""
@@ -244,3 +249,18 @@ CASES = {
         "A readable database can still lose a confirmed payment. Which evidence ruled out a gap even when the last number matched? How would you measure data loss and time to recovery in a restore drill?",
     ),
 }
+
+PACKS = (advanced_cases, aiops_cases)
+for pack in PACKS:
+    if CASES.keys() & pack.CASES.keys():
+        raise ValueError("Duplicate incident identifier")
+    CASES.update(pack.CASES)
+
+
+if studio.ACTIVE:
+    CASES["studio"] = studio.ticket(studio.ACTIVE, "en")
+
+
+def materials():
+    return {field: {key: value for pack in PACKS for key, value in getattr(pack, field).items()}
+            for field in ("LESSONS", "RU", "OPENER", "TRANSLATIONS")}

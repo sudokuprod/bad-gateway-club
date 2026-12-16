@@ -68,7 +68,8 @@ def cold_start(case, copies, *, include_folder=False):
                 stream.write(data)
             child = subprocess.Popen(
                 [sys.executable, "-IBS", str(Path(__file__).resolve()), case, role, address],
-                cwd=folder, env={}, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                cwd=folder, env={"BF_DRAW": os.environ["BF_DRAW"]} if "BF_DRAW" in os.environ else {},
+                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
             )
             stack.callback(_reap, child)

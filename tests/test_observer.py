@@ -53,6 +53,13 @@ class Reader(unittest.TestCase):
             folder.is_symlink.return_value = True
             self.assertEqual(request(self.server, "/")[0], 404)
 
+    def test_full_catalogue_load_has_room_for_pending_asset_connections(self):
+        import chooser
+        assets = set(preview.ASSETS) | set(observer.DESK_ASSETS) | set(observer.LIBRARY_ASSETS)
+        self.assertIs(chooser.LocalServer, preview.LocalServer)
+        self.assertIs(observer.LocalServer, preview.LocalServer)
+        self.assertGreaterEqual(preview.LocalServer.request_queue_size, len(assets) + 2)
+
     def test_local_fonts_in_both_readers(self):
         for handler in (preview.Reader, observer._Reader):
             _, headers, _ = request(self.server, "/", handler=handler)
@@ -151,7 +158,7 @@ class Snapshots(unittest.TestCase):
             self.assertEqual(observer._snapshot(engine, "verified", "checkout", "trial"),
                              dict(data, session="trial"))
 
-    @patch("observer.ThreadingHTTPServer")
+    @patch("observer.LocalServer")
     @patch("observer.sys")
     def test_only_interactive_and_polling_independent_of_http(self, streams, factory):
         server = factory.return_value.__enter__.return_value

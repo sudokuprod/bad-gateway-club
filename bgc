@@ -12,7 +12,7 @@ import re
 import secrets
 from pathlib import Path
 
-from engine import Engine, EngineError, BASE, validate_start
+from engine import Engine, EngineError, BASE, DYNAMIC, validate_start
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "lab"))
@@ -25,8 +25,16 @@ DESK = ["python", "-Bs", "/opt/bf/desk.py"]
 def parse():
     cli = argparse.ArgumentParser(prog="./bgc", description="Investigate a live Linux incident.",
                                   epilog="Run ./bgc --web to choose a guided or independent lab in your browser. "
-                                         "Run ./bgc to open checkout in this terminal.")
+                                         "Run ./bgc to open checkout in this terminal. Use ./bgc lab -h to create a lab or ./bgc evaluate -h for AI release checks.")
     argv = sys.argv[1:]
+    if argv[:1] == ["help"]:
+        argv = [*argv[1:], "--help"]
+    if argv[:1] == ["evaluate"]:
+        import evaluation
+        sys.exit(evaluation.main(argv[1:]))
+    if argv[:1] == ["lab"]:
+        import workshop
+        sys.exit(workshop.main(argv[1:]))
     shortcut = not argv or argv[0] in ("--web", "--watch")
     if shortcut:
         argv = ["start", "checkout", *argv]
@@ -60,14 +68,17 @@ def parse():
             cmd.add_argument("--yes", action="store_true", help="Confirm destruction of temporary files")
         if name == "start":
             cmd.add_argument("--detach", action="store_true", help="Start without opening Bash")
-            cmd.add_argument("--seed", help="Repeat a checkout draw with a chosen seed")
+            cmd.add_argument("--seed", help="Repeat a variant with a chosen seed")
         if name == "reset":
-            cmd.add_argument("--shuffle", action="store_true", help="Switch to a different checkout failure")
+            cmd.add_argument("--shuffle", action="store_true", help="Switch to a different cause in a variant-enabled lab")
         if name == "timeline":
             cmd.add_argument("--follow", action="store_true", help="Follow new events until Ctrl-C in a terminal")
         if name == "check":
             cmd.add_argument("--json", action="store_true", help="Print structured evidence")
             cmd.add_argument("--details", action="store_true", help="Read the last check without sending traffic")
+    progress = sub.add_parser("progress", help="Inspect or archive the local practice record")
+    progress.add_argument("--session", default="main")
+    progress.add_argument("--clear", action="store_true", help="Archive the record and start fresh after confirmation")
     args = cli.parse_args(argv)
     args.shortcut = shortcut
     return args
@@ -123,7 +134,7 @@ def measured(engine, cid, args):
 def reset_draw(row, shuffle):
     draws = [s[8:] for s in row["Config"].get("Env", []) if s.startswith("BF_DRAW=")]
     if len(draws) != 1 or not re.fullmatch("[a-z0-9-]{1,48}", draws[0]):
-        raise EngineError("Cannot reproduce this checkout. Session kept.")
+        raise EngineError("Cannot reproduce this draw. Session kept.")
     seed = draws[0]
     if shuffle:
         while checkout_draw(seed) == checkout_draw(draws[0]):
@@ -171,8 +182,32 @@ def interactive(engine, cid, args):
 def main():
     args = parse()
     cmd = args.action
+    if cmd == "progress":
+        from progress import Journal
+        validate_start("checkout", args.session, None)
+        journal = Journal(args.session)
+        if not journal.saved:
+            raise EngineError("Cannot safely read this practice record. Check reports/ and its permissions.")
+        skills = journal.history().get("skills", {})
+        passed = [case for case, values in skills.items() if "recovered" in values]
+        print(f"Practice · {len(passed)}/{len(CASES)} restored · {len(journal.rows)} recent attempts")
+        for case, values in sorted(skills.items()):
+            print(f"{case:<14}", ", ".join(values) or "opened")
+        if not args.clear or not skills:
+            return 0
+        if not (sys.stdin.isatty() and sys.stdout.isatty()):
+            raise EngineError("Clearing progress requires an interactive terminal.")
+        if input(f"Close the web desk. Archive this record? Type clear {args.session} to confirm: ") != "clear " + args.session:
+            print("Practice record kept.")
+            return 0
+        owned = {validate_start(case, args.session, None) for case in CASES}
+        if any(row.split()[:1] and row.split()[0] in owned for row in Engine().sessions().splitlines()):
+            raise EngineError("Session still has labs. Save your work and stop those labs first. Record kept.")
+        archived = journal.archive()
+        print(f"Practice record moved to {archived}. Lab files and exports were untouched.")
+        return 0
     if cmd == "list":
-        line("BREAKFIX  /  On call", "1;36")
+        line("BAD GATEWAY CLUB  /  On call", "1;36")
         for key in sorted(CASES, key=lambda case: case == "returns"):
             ticket = CASES[key]
             if key == "returns":
@@ -198,8 +233,8 @@ def main():
 
     case, session = args.case, args.session
     seed = getattr(args, "seed", None)
-    if getattr(args, "shuffle", False) and case != "checkout":
-        raise EngineError("Only checkout supports --shuffle.")
+    if getattr(args, "shuffle", False) and case not in DYNAMIC:
+        raise EngineError("This lab has no alternate draw. Try checkout or an advanced lab.")
     target = f"{case} --session {session}"
     tty = sys.stdin.isatty() and sys.stdout.isatty()
     if cmd in ("start", "shell"):
@@ -223,7 +258,7 @@ def main():
             engine.image()
             row = engine.info(case, session)
             original = row["Id"]
-            if case == "checkout":
+            if case in DYNAMIC:
                 seed = reset_draw(row, args.shuffle)
         else:
             original = engine.identity(case, session)

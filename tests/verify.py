@@ -11,7 +11,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from engine import Engine, BASE
+from engine import Engine, BASE, DYNAMIC
+import advanced_fixtures
+import aiops_fixtures
 from replay import capture, capture_restored
 
 OUT = ROOT / "out"
@@ -78,6 +80,12 @@ COUNTEREXAMPLES = {
 }
 
 
+for pack in (advanced_fixtures, aiops_fixtures):
+    CASES.update(pack.CASES)
+    EXPECTED.update(pack.EXPECTED)
+    COUNTEREXAMPLES.update(pack.COUNTEREXAMPLES)
+
+
 def require(ok, message):
     if not ok:
         raise RuntimeError(message)
@@ -113,7 +121,7 @@ def acceptance(client, case, evidence, *, alternate=False):
 
     before = time.monotonic()
     try:
-        seed = ["--seed", "trial-a" if alternate else "trial-c"] if case == "checkout" else []
+        seed = ["--seed", "trial-a" if alternate else "trial-c"] if case in DYNAMIC else []
         brief = cli("start", *session, "--detach", *seed)
         elapsed = time.monotonic() - before
         cid = client.get(case, SESSION)
@@ -140,6 +148,7 @@ def acceptance(client, case, evidence, *, alternate=False):
                 require([brief, plain] == evidence["opening"], "Variant leaked to the initial display")
             else:
                 evidence["opening"] = [brief, plain]
+        first_draw = run(client, cid, "cat", case + ".conf") if case in DYNAMIC - {"checkout"} else None
         base = measure(1)
         symptom = base["checks"][0]
         require(not symptom["ok"] and EXPECTED[case] in symptom["detail"], str(symptom))
@@ -182,7 +191,7 @@ def acceptance(client, case, evidence, *, alternate=False):
             location = cli("export", *session, expected=1, cwd=OUT).split()[1]
             record = json.loads((OUT / location).read_text())
             require(record["notes"] == "synthetic 502\n" and record["logs"] and "other.log" not in record["logs"] and not record["passed"], "Export failed")
-        false_fix, repair = CHECKOUT_ALT if alternate else CASES[case]
+        false_fix, repair = CHECKOUT_ALT if alternate and case == "checkout" else CASES[case]
         if case in COUNTEREXAMPLES:
             if case != "queue":
                 run(client, cid, "cp", case + ".conf", "/tmp/broken.conf")
@@ -286,7 +295,15 @@ def acceptance(client, case, evidence, *, alternate=False):
             other = client.get(case, SESSION)
             require(run(client, other, "cat", "proxy.conf").strip() != original_config, "Shuffle repeated")
             require(cli("check", *session, expected=1) == plain, "Shuffle leaked the new cause")
-        key = "checkout-alt" if alternate else case
+        elif first_draw:
+            require(run(client, replacement, "cat", case + ".conf") == first_draw, "Reset changed the fault")
+            if not alternate:
+                cli("reset", *session, "--yes", "--shuffle")
+                other = client.get(case, SESSION)
+                require(run(client, other, "cat", case + ".conf") != first_draw, "Shuffle repeated")
+                require(EXPECTED[case] in json.loads(cli("check", *session, "--json", expected=1))["checks"][0]["detail"],
+                        "Shuffle did not reproduce the symptom")
+        key = case + "-alt" if alternate else case
         evidence["cases"][key] = dict(codes=codes, initial=base, rejected=rejected, restored=restored,
                                       repeated=repeated, reset=after)
     finally:
@@ -317,7 +334,7 @@ def main():
     require(SESSION not in engine.sessions(), "Session collision, retry with a new trial name")
     for case in CASES:
         acceptance(engine, case, evidence)
-        if case == "checkout":
+        if case in DYNAMIC:
             acceptance(engine, case, evidence, alternate=True)
     require(SESSION not in engine.sessions(), "Trial left a session behind")
     (OUT / "verification.json").write_text(json.dumps(evidence, indent=2) + "\n")

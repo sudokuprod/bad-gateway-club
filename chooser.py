@@ -1,6 +1,5 @@
 """An interactive launcher can choose a predefined lab, never a command or a Docker target."""
 import contextlib
-from http.server import ThreadingHTTPServer
 import json
 import queue
 import re
@@ -11,8 +10,9 @@ import time
 import webbrowser
 
 from deskbridge import Bridge, _control
-from engine import CASES, EngineError, validate_start
+from engine import CASES, DYNAMIC, EngineError, validate_start
 from observer import HOST, _Reader, _poll, _snapshot
+from preview import LocalServer
 from wsframes import frame, read_frame, upgrade
 from progress import Attempt, Journal, key
 from lab.catalog import checkout_draw
@@ -26,7 +26,7 @@ def retry_name(session, identity):
 def opposite_seed(row):
     seeds = [s[8:] for s in row["Config"].get("Env", []) if s.startswith("BF_DRAW=")]
     if len(seeds) != 1 or not re.fullmatch(r"[a-z0-9-]{1,48}", seeds[0]):
-        raise EngineError("Unknown checkout draw.")
+        raise EngineError("Unknown incident draw.")
     target = 1 - checkout_draw(seeds[0])
     while True:
         seed = secrets.token_hex(16)
@@ -174,7 +174,7 @@ class Library:
                     if (key(first["Id"]) != identities[case] or
                             not any(r["id"] == identities[case] and r["passed"] for r in self.journal.rows)):
                         return {"error": "unavailable"}
-                    if case == "checkout":
+                    if case in DYNAMIC:
                         seed = opposite_seed(first)
                 cid = self.engine.start(case, selected, seed=seed)
                 running.append(choice)
@@ -228,7 +228,7 @@ def launch(engine, session, seed, port):
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
         raise EngineError("The lab catalogue requires an interactive terminal.")
     library = Library(engine, session, seed)
-    with ThreadingHTTPServer((HOST, port), _Reader) as server:
+    with LocalServer((HOST, port), _Reader) as server:
         server.library = library
         server.stopped = threading.Event()
         http = threading.Thread(target=server.serve_forever, args=(.1,), daemon=True)

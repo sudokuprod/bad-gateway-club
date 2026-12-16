@@ -144,8 +144,11 @@ async function run(browser) {
   await page.keyboard.press("ArrowDown");
   assert.equal(await page.evaluate(() => document.activeElement.dataset.id), "rates");
   const cases = await page.evaluate(() => Object.keys(INCIDENTS).filter(id => id !== "checkout"));
-  assert.deepEqual(cases.sort(), ["alerts","coupon","delivery","deploy","events","latency","ledger","papers",
-    "prices","probes","queue","rates","retries","returns","rollout","space","stock","uploads"]);
+  assert.deepEqual(cases.sort(), [
+    "alerts","backlog","billing","canary","clients","copilot","coupon","cutover","delivery","deploy","drain",
+    "evals","events","inference","latency","ledger","papers","prices","probes","profile","queue","rates",
+    "receipt","report","retries","returns","rollback","rollout","space","stock","storage","uploads","writers"
+  ]);
   for (const caseId of cases) {
     await click("[data-id=" + caseId + "]");
     assert.equal(await text("#start"), "./bgc start " + caseId + " --web");
@@ -228,7 +231,7 @@ async function run(browser) {
     assert.equal((await page.request.post(source)).status(),501);
   }
   assert.deepEqual(errors,[]);
-  console.log("PASS 19 cases, replay branches, recovery, hints, keyboard, imports, 320–1366, large text, file access");
+  console.log("PASS 34 cases, replay branches, recovery, hints, keyboard, imports, 320–1366, large text, file access");
   await page.close();
 }
 

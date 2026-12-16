@@ -42,11 +42,17 @@
     returns: [3, "Use logs to follow one request. How many services recorded it?",
       "Проследите путь одного запроса с помощью logs. Сколько сервисов его записали?"]
   };
+  Object.assign(labs, MATERIALS.OPENER);
   const pick = (en, ru) => window.ui.lang === "ru" ? ru : en;
   const firstMove = id => pick(labs[id][1], labs[id][2]);
 
   const routes = {
     all: Object.keys(labs),
+    state: ["receipt", "billing", "writers"],
+    surge: ["drain", "backlog", "canary"],
+    edgeops: ["clients", "cutover", "storage"],
+    consistency: ["profile", "report", "rollback"],
+    ai: ["inference", "evals", "copilot"],
     first: ["checkout", "uploads", "checkout:repeat"],
     reply: ["returns", "delivery", "papers"],
     signals: ["alerts", "latency", "retries"],
@@ -56,6 +62,11 @@
   const idOf = slot => slot.split(":")[0];
   const again = slot => slot.endsWith(":repeat");
   const trackNames = {
+    state: ["Data integrity", "Целостность данных"],
+    surge: ["Under load", "Под нагрузкой"],
+    edgeops: ["Infrastructure", "Инфраструктура"],
+    consistency: ["Consistency", "Согласованность"],
+    ai: ["AI engineering", "ИИ в эксплуатации"],
     all: ["All labs", "Все задания"],
     first: ["First shift", "Первое дежурство"],
     reply: ["Lost replies", "Потерянный ответ"],
@@ -64,6 +75,16 @@
     edge: ["Edge cases", "Пограничные случаи"]
   };
   const introductions = {
+    state: ["Follow a shipment across a restart, reconcile a bill and investigate blocked writes.",
+      "Проследите отправку после перезапуска, сверьте счёт и исследуйте блокировку записи."],
+    surge: ["Take a replica out of service, drain a queue and assess a canary release.",
+      "Выведите реплику из обслуживания, разберите очередь и оцените пробную версию."],
+    edgeops: ["Investigate client compatibility, connection lifetime and storage limits.",
+      "Исследуйте совместимость клиентов, время жизни соединений и ограничения хранилища."],
+    consistency: ["Follow a write, validate a metric and protect data during a rollback.",
+      "Проследите запись, проверьте метрику и сохраните данные при откате."],
+    ai: ["Measure inference costs, evaluate model releases and review AI advice on offline traces.",
+      "Оцените стоимость инференса, качество новой модели и советы ИИ на локальных данных."],
     first: ["Start with guidance. Compare two requests next. Finish on your own with another cause of the original 502.",
       "Начните с наставником. Затем сравните два запроса. В конце разберите другую причину того же 502 самостоятельно."],
     reply: ["Trace an uncertain write, a retry and a missing delivery. Which record proves that the work happened?",
@@ -110,16 +131,29 @@
     const currentAttempt = slot => library?.attempts.find(a => a.id === library.identities[slot]);
     const completed = slot => {
       const current = currentAttempt(slot);
-      return Boolean(current?.passed && (!current.repeat || current.solo));
+      const facts = library?.skills?.[idOf(slot)] || [];
+      return facts.includes(again(slot) ? "replay" : "recovered") ||
+        Boolean(current?.passed && (!current.repeat || current.solo));
     };
     const canRepeat = id => Boolean(currentAttempt(id)?.passed || library?.running.includes(id + ":repeat"));
     let returnMode, returnTrack;
     const historyPanel = $("#attempts");
     const views = () => window.ui.lang === "ru" ? window.RU_CASES : INCIDENTS;
     const slotLabel = slot => again(slot) ? pick("Independent replay", "Самостоятельный повтор") : views()[slot].title;
+    const drawModes = window.bgcModes?.catalogue({
+      info: () => ({library, starting, selected:chosen, cases:routes.all}),
+      launch:choose,
+      select(id) {
+        if (!historyPanel.hidden) $("#open-history").click();
+        $("#tracks [data-track=all]").click();
+        const button = rows.get(id);
+        button.click();
+        if (!compact.matches) button.scrollIntoView({block:"nearest"});
+      }
+    });
     function drawHistory() {
       const list = library?.attempts || [];
-      const passed = new Set(list.filter(a => a.passed).map(a => a.case));
+      const passed = new Set(routes.all.filter(completed));
       text("#open-history span", pick("My progress", "Мой прогресс") + " · " + passed.size + "/" + routes.all.length);
       text("#history-title", pick("Practice history", "История попыток"));
       text("#history-help", library?.saved === false ?
@@ -148,7 +182,20 @@
       $("#open-history").setAttribute("aria-expanded", String(!historyPanel.hidden));
       drawHistory();
     };
+    for (const id of Object.keys(routes)) {
+      if ([...$("#tracks").children].some(button => button.dataset.track === id)) continue;
+      const button = element("button");
+      button.dataset.track = id;
+      $("#tracks").append(button);
+    }
+    const compactPath = element("select");
+    compactPath.id = "path-compact";
+    $("#tracks").before(compactPath);
+    compactPath.onchange = () => $("#tracks").children[compactPath.selectedIndex]?.click();
     for (const button of $("#tracks").children) {
+      const option = element("option");
+      option.value = button.dataset.track;
+      compactPath.append(option);
       button.onclick = () => {
         if (starting) return;
         track = button.dataset.track;
@@ -218,7 +265,13 @@
       const switching = current && !returning;
       const txt = text;
       drawHistory();
-      $("#tracks").setAttribute("aria-label", pick("Practice paths", "Учебные маршруты"));
+      drawModes?.();
+      const pathLabel = pick("Practice paths", "Учебные маршруты");
+      $("#tracks").setAttribute("aria-label", pathLabel);
+      compactPath.setAttribute("aria-label", pathLabel);
+      compactPath.disabled = starting;
+      for (const option of compactPath.options) option.textContent = pick(...trackNames[option.value]);
+      compactPath.value = track;
       for (const button of $("#tracks").children) {
         const name = button.dataset.track;
         button.textContent = pick(...trackNames[name]);
@@ -364,7 +417,7 @@
       } else if (returnMode !== undefined) {
         // Previewing another path must never count guidance against this lab.
         track = returnTrack;
-        if (window.walkthrough.guided() !== returnMode) window.walkthrough.setMode(returnMode);
+        if (window.walkthrough.guided() !== returnMode) window.walkthrough.setMode(returnMode, !history.state?.round);
       }
       catalog.hidden = !open;
       document.body.classList.toggle("browsing", open);
@@ -394,12 +447,19 @@
       starting = false;
       problem = reason;
       render();
-      if (desk) window.dispatchEvent(new Event("returndesk"));
+      if (desk) {
+        window.dispatchEvent(new Event("returndesk"));
+        if (catalog.hidden) show(true);
+      }
     }
-    function choose(slot = chosen) {
+    function choose(slot = chosen, round = null) {
       if (!library || starting) return;
-      if (again(slot)) window.walkthrough.setMode(false);
-      if (slot === active()) return show(false);
+      if (again(slot)) window.walkthrough.setMode(false, !round);
+      if (slot === active()) {
+        show(false);
+        if (round) window.bgcModes?.setRound(round);
+        return;
+      }
       if (desk) window.dispatchEvent(new Event("leavedesk"));
       starting = true;
       problem = "";
@@ -413,8 +473,8 @@
         const result = JSON.parse(event.data);
         if (!/^[a-f0-9]{32}$/.test(result.desk)) return failed(result.error || "unavailable");
         // A fresh document drops all old shell output, event handlers and evidence.
-        history.replaceState({desk:result.desk, track,
-          questions:track !== "all" && routes[track].indexOf(slot) === 1}, "", "/");
+        history.replaceState({desk:result.desk, track, round,
+          questions:!round && track !== "all" && routes[track].indexOf(slot) === 1}, "", "/");
         location.reload();
       };
     }

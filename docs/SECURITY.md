@@ -6,7 +6,7 @@ Run trusted source with a local Linux Docker daemon. Treat the daemon, Docker CL
 
 The client pins a local Unix socket for each invocation and passes arguments directly to Docker. An interactive start asks before pulling a missing Python base from Docker Hub and shows the exact digest. Detached starts require a built lab image. Verification requires a local copy of the base.
 
-The build context contains 16 regular files from `lab/`. The Dockerfile copies fifteen runtime files onto the pinned base and installs no packages. The CLI starts the inspected image by ID with pulls disabled.
+The standard build context contains 24 regular files from `lab/`. The Dockerfile copies 23 runtime files onto the pinned base and installs no packages. A generated admission lab includes one additional file, `recipe.json`. The CLI starts the inspected image by ID with pulls disabled.
 
 The learner and services use UID and GID 10001. The root filesystem is read-only. Work and temporary storage are separate tmpfs mounts of 128 and 16 MiB, with nosuid, nodev and noexec. Limits are one CPU, 256 MiB of memory with the same swap ceiling, and 128 processes. All capabilities are dropped. New privileges are disabled. Networking is isolated with no published ports. No host paths, Docker socket, host namespaces or attached devices are requested.
 
@@ -28,7 +28,7 @@ Export runs a new check and reads the timeline, `notes.md` up to 64 KiB and the 
 
 | Mode | Access |
 | --- | --- |
-| Local `web/index.html` or `preview.py` | Offline demo and report viewer. The preview serves six fixed files on IPv4 loopback and has no access to Docker or the live lab. Imported reports render as text in the tab and carry no proof of authenticity. |
+| Local `web/index.html` or `preview.py` | Offline demo and report viewer. The preview serves ten fixed files on IPv4 loopback and has no access to Docker or the live lab. Imported reports render as text in the tab and carry no proof of authenticity. |
 | `--watch` | Read-only checks and timeline. Type in the original terminal. The server has no terminal endpoint. |
 | `--web` | An interactive Bash shell in the selected container, checks and timeline. Anyone with the live link and access to the listener can control this shell when it is available. |
 
@@ -36,9 +36,13 @@ Both live modes require an interactive launch. Each invocation binds a host list
 
 The listener verifies the exact Host and any Origin header, disables HTTP caching and grants no cross-origin access. `GET /state` requires the key as a bearer token. A background thread reads the verified container independently of HTTP requests. The snapshot contains the ticket ID, session name, status, timeline and latest valid check. Note text becomes “Note added”. Shell input, note files and log tails stay out of this snapshot. Reading it sends no service probes.
 
+The interactive snapshot also carries bounded traffic and worker measurements. Each service retains up to 1,024 completion records on tmpfs with time, elapsed duration, status, method and a route code. The host validates the numeric fields, reconstructs fixed route families and exposes at most 64 recent entries across services. The graph covers up to 30 seconds at the primary service. Worker CPU time and resident pages come from the lab's process table. The read-only observer removes these measurements.
+
+**Save report** in the browser downloads a separate text file with the displayed summary, event categories, timestamps, handoff decisions and your own analysis. Your draft stays in the page until you download it or leave. Browser history state can include the current format and earlier handoff decisions and counts. Keep downloaded reports local.
+
 ## Choosing an incident
 
-The `--web` shortcut opens the catalogue for up to 30 minutes before the first selection. The CLI prepares the pinned image and selects the Docker endpoint and session name. A bearer-protected `GET /library` returns the last list of running and unavailable cases, lab build identifiers for incompatible sessions, opaque attempt identifiers and recent practice history for that session. Reading the list and previewing an incident launch no containers.
+The `--web` shortcut opens the catalogue for up to 30 minutes before the first selection. The CLI prepares the pinned image and selects the Docker endpoint and session name. A bearer-protected `GET /library` returns the last list of running and unavailable cases, lab build identifiers for incompatible sessions, opaque attempt identifiers and recent practice history with per-case skill flags for that session. Reading the list and previewing an incident launch no containers.
 
 The local `/choose` WebSocket accepts one authenticated message with exactly two fields, the launch key and a known case ID with an optional fixed `:repeat` suffix. The host derives a separate session from the original container identity. It checks for a recorded recovery before starting a replay. The browser cannot supply a session, container ID or seed. The CLI serializes these selections. It checks for an existing session again, validates its ownership, identity and isolation, or starts the predefined sandbox and confirms the initial failure. An attached terminal must release its connection before the launcher can switch. Each switch issues a fresh key and closes the old worker. The original container, files and timeline stay available. Stop individual containers from the host when finished. Direct `start CASE --web`, `shell CASE --web` and `--watch` have no selection channel.
 
@@ -48,7 +52,13 @@ The browser remembers a manual light or dark override in `breakfix_theme` until 
 
 The current step follows the attempt. The guide uses the ticket, redacted timeline and latest check. It never reads terminal input or output. **Insert** sends text to the active terminal at the cursor. Use it at an empty Bash prompt and review the line before pressing Enter. Some probes write synthetic data.
 
-The interactive launcher stores the last 48 attempts per host session in `reports/.practice-*.json` (mode 0600). It records a hash of the container identity, case ID, opening and first recovery times, step number and flags for replay and assistance. The local journal never stores terminal text, notes, bearer keys, raw Docker IDs or HTTP bodies. It is separate from the learner container and from report exports. If the journal is unavailable, practice continues in memory. Move the relevant journal to the Trash with the launcher closed to clear that local history. A local operator can modify this history. A history entry cannot override the live service verdict.
+The interactive launcher stores the last 48 attempts per host session in `reports/.practice-*.json` (mode 0600). It records a hash of the container identity, case ID, opening and first recovery times, step number and flags for replay and assistance. Per-case skill summaries and a hash of the first known attempt can outlive those 48 rows. The local journal never stores terminal text, notes, bearer keys, raw Docker IDs or HTTP bodies. It is separate from the learner container and from report exports. If the journal is unavailable, practice continues in memory. To archive a record, close the launcher, export and stop the session's labs, then confirm `./bgc progress --session NAME --clear`. The archive stays in `reports/`. A local operator can modify this history. A history entry cannot override the live service verdict.
+
+## Local evaluation and lab creation
+
+The AI labs replay synthetic data. They make no calls to a model and execute no proposed actions. The host evaluator reads one regular JSONL file up to 4 MiB and accepts identifiers, a boolean label, latency and cost. Use synthetic identifiers. Output includes slice names. The evaluator trusts your labels and cannot verify their provenance.
+
+`./bgc lab validate` reads a regular JSON recipe up to 16 KiB. Recipes specify a bilingual brief, numeric limits and labelled trials. They have no script hooks. `./bgc lab build` copies selected runtime files and licences into a new directory and embeds the validated data. It excludes practice records, reports and maintainer fixtures. The recipe and expected outcomes are readable in that copy. Review the instructions and use trusted runtime source for every build.
 
 ## Interactive terminal
 

@@ -17,10 +17,18 @@ BASE = "python:3.13-slim-bookworm@sha256:73aa5faee130c60da030e105ec971ccf57473fb
 LAB = Path(__file__).resolve().parent / "lab"
 FILES = ("Dockerfile", "service.py", "audit.py", "desk.py", "tools.py", "catalog.py",
          "history.py", "restart.py", "shift.py", "panel.py", "bashrc", "scenarios.py", "evidence.py",
-         "telemetry.py", "resilience.py", "recovery.py")
+         "telemetry.py", "resilience.py", "recovery.py",
+         "advanced.py", "advanced_models.py", "advanced_receipt.py", "advanced_cases.py",
+         "aiops.py", "aiops_cases.py", "pulse.py", "studio.py")
+EXPANSION = ("receipt", "billing", "drain", "backlog", "clients", "cutover", "storage", "writers",
+             "profile", "report", "canary", "rollback", "inference", "evals", "copilot")
+DYNAMIC = frozenset(("checkout", *EXPANSION))
 CASES = ("checkout", "returns", "rates", "stock", "space", "events",
          "delivery", "uploads", "queue", "prices", "rollout", "papers", "coupon",
-         "alerts", "latency", "probes", "retries", "deploy", "ledger")
+         "alerts", "latency", "probes", "retries", "deploy", "ledger", *EXPANSION)
+if (LAB / "recipe.json").is_file():
+    FILES += ("recipe.json",)
+    CASES += ("studio",)
 USER = "10001:10001"
 ENTRY = ["python", "-B", "-s", "/opt/bf/service.py"]
 OWNER = "org.breakfix.owner=breakfix-v1"
@@ -122,8 +130,8 @@ def _name(case: str, session: str) -> str:
 
 def validate_start(case, session, seed):
     name = _name(case, session)
-    if seed is not None and (case != "checkout" or not re.fullmatch("[a-z0-9-]{1,48}", seed)):
-        raise EngineError("Use a checkout seed with 1–48 lowercase letters, digits or hyphens.")
+    if seed is not None and (case not in DYNAMIC or not re.fullmatch("[a-z0-9-]{1,48}", seed)):
+        raise EngineError("Choose a variant-enabled lab and a seed with 1–48 lowercase letters, digits or hyphens.")
     return name
 
 
@@ -271,7 +279,7 @@ class Engine:
             args.extend(["--tmpfs", f"{path}:{flags}"])
         for value in _labels(case, session, image):
             args.extend(["--label", value])
-        if case == "checkout":
+        if case in DYNAMIC:
             args.extend(["--env", "BF_DRAW=" + (seed or secrets.token_hex(16))])
         for var in PROXIES:
             args.extend(["--env", f"{var}="])

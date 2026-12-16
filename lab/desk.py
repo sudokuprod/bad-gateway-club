@@ -29,7 +29,7 @@ def line(text="", style="", prefix="", file=None):
 
 def brief(case):
     ticket = CASES[case]
-    line(f"BREAKFIX  /  {case}", "1;36")
+    line(f"BAD GATEWAY CLUB  /  {case}", "1;36")
     line(ticket["title"], "1")
     line(ticket["impact"])
     line()

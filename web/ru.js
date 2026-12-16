@@ -4,6 +4,7 @@
 (() => {
   if (typeof INCIDENTS === "undefined") return; // The reader reports a missing data.js.
   const cases = window.RU_CASES = {
+    ...MATERIALS.RU,
     checkout: {
       title: "Оформление заказа — 502",
       impact: "Покупатели не могут оформить заказ. Прокси возвращает 502 Bad Gateway.",
@@ -237,6 +238,7 @@
   // Match whole labels and measurements from lab/audit.py. Keep raw HTTP
   // values, numbers and paths intact, including in imported reports.
   const labels = {
+    ...MATERIALS.TRANSLATIONS,
     "Sustained errors": "Длительный сбой",
     "Page active during sustained errors": "При длительном сбое сработало оповещение",
     "No page during sustained errors": "При длительном сбое оповещение не сработало",
@@ -346,6 +348,11 @@
     "Valid settings for :8080 required": "В настройках должен быть указан порт 8080"
   };
   const measurements = [
+    [/^(\d+\/\d+) records retained under concurrent reads$/, "$1 записей доступны при параллельном чтении"],
+    [/^Request ([a-z0-9_]+)$/, "Запрос $1"],
+    [/^([a-z0-9_]+) · admitted$/, "$1 · принят"],
+    [/^([a-z0-9_]+) · rejected$/, "$1 · отклонён"],
+    [/^([a-z0-9_]+) · unavailable$/, "$1 · нет ответа"],
     [/^GET (\/(?:orders|stock|rates)) via :8080 · (\w+)$/, "GET $1 через порт 8080 · $2"],
     [/^Direct read · (\w+) · both original listeners required$/, "Чтение напрямую · $1 · нужны оба исходных слушающих сокета"],
     [/^(\d+\/\d+) complete · POST (\/\w+) returned (\w+)$/, "Завершено $1 · POST $2 вернул $3"],
@@ -379,7 +386,7 @@
     [/^POST \/ledger · HTTP (\w+)$/, "Чтение через POST /ledger · HTTP $1"],
     [/^(\d+) upstream attempts? for one request$/, "Вызовов поставщика на один запрос — $1"],
     [/^Traffic admitted during: ([a-z, ]+)$/, "Трафик разрешён в состояниях $1"],
-    [/^Fresh (delivery|uploads|prices|rollout|papers|coupon|alerts|latency|probes|retries|deploy|ledger) process passed the same checks with new requests$/, "Новый процесс $1 прошёл те же проверки на новых запросах"]
+    [/^Fresh ([a-z]+) process passed the same checks with new requests$/, "Новый процесс $1 прошёл те же проверки на новых запросах"]
   ];
 
   function evidence(text) {

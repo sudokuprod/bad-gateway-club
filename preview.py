@@ -29,6 +29,12 @@ def read_asset(root, path, assets):
     return name, mime, asset.read_bytes()
 
 
+class LocalServer(ThreadingHTTPServer):
+    # A cold page load opens parallel connections for the desk, fonts and PTY.
+    # Python 3.11–3.14 defaults to five pending accepts, below a browser burst.
+    request_queue_size = 64
+
+
 class Reader(BaseHTTPRequestHandler):
     def do_GET(self):
         asset = read_asset(WEB, self.path, ASSETS)
@@ -58,7 +64,7 @@ if __name__ == "__main__":
     parser.add_argument("--bind", choices=["127.0.0.1"], default="127.0.0.1")
     parser.add_argument("--port", type=int, required=True)
     arg = parser.parse_args()
-    with ThreadingHTTPServer((arg.bind, arg.port), Reader) as server:
+    with LocalServer((arg.bind, arg.port), Reader) as server:
         print(f"Bad Gateway Club reader at http://127.0.0.1:{server.server_port}", flush=True)
         try:
             server.serve_forever()

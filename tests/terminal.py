@@ -102,12 +102,12 @@ def exercise(columns):
     with checkout(columns) as shell:
         greeting = shell.read(timeout=40)
         seconds = time.monotonic() - start
-        ticket = greeting[greeting.rindex("BREAKFIX  /  checkout"):]
+        ticket = greeting[greeting.rindex("BAD GATEWAY CLUB  /  checkout"):]
         require("Checkout returns 502" in ticket, "Missing ticket")
         opening = ticket + shell.command("http 8080/orders", "HTTP 502")
         # Capture the same portion as the text excerpt, including any color
         # prefix on the first ticket line, but excluding host setup messages.
-        heading = shell.raw.rindex(b"BREAKFIX  /  checkout")
+        heading = shell.raw.rindex(b"BAD GATEWAY CLUB  /  checkout")
         raw_open = shell.raw[shell.raw.rfind(b"\n", 0, heading) + 1:]
         shell.command("sleep 8", until="sleep 8")
         time.sleep(0.25)

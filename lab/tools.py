@@ -14,6 +14,8 @@ from urllib.parse import urlsplit
 
 PROC = Path("/proc")
 LIMIT = 64 * 1024
+LAB_ROUTES = ("receipt", "billing", "drain", "backlog", "clients", "cutover", "storage", "writers",
+             "profile", "report", "canary", "rollback", "inference", "evals", "copilot", "studio")
 
 
 def visible(text):
@@ -25,7 +27,7 @@ def observe(method, port, path, result):
     route = path.split("?", 1)[0].split("/")[1]
     if route not in ("health", "orders", "rates", "stock", "space", "events",
                      "delivery", "uploads", "queue", "prices", "rollout", "papers", "coupon",
-                     "latency", "alerts", "probes", "retries", "deploy", "ledger"):
+                     "latency", "alerts", "probes", "retries", "deploy", "ledger", *LAB_ROUTES):
         route = "…"
     return f"{method} :{port}/{route} · {result}"
 
@@ -200,6 +202,7 @@ def edit(path, replace=None):
                          "events.conf", "space.conf", "stock.conf", "delivery.conf",
                          "uploads.conf", "queue.conf", "prices.conf", "rollout.conf", "papers.conf", "coupon.conf",
                          "latency.conf", "alerts.conf", "probes.conf", "retries.conf", "deploy.conf", "ledger.conf"}
+                known.update(name + ".conf" for name in LAB_ROUTES)
                 if path.name in known and path.absolute().parent == Path("/work"):
                     remember("Saved " + path.name, "edit")
                 return

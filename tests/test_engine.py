@@ -96,7 +96,9 @@ class EnvironmentTests(unittest.TestCase):
         self.enterContext(patch.object(engine, "LAB", lab))
         files = {"Dockerfile", "service.py", "audit.py", "desk.py", "tools.py", "catalog.py",
                  "history.py", "restart.py", "panel.py", "shift.py", "bashrc", "scenarios.py", "evidence.py",
-                 "telemetry.py", "resilience.py", "recovery.py"}
+                 "telemetry.py", "resilience.py", "recovery.py",
+                 "advanced.py", "advanced_models.py", "advanced_receipt.py", "advanced_cases.py",
+                 "aiops.py", "aiops_cases.py", "pulse.py", "studio.py"}
         for name in files:
             (lab / name).write_text(name)
         (lab / "unrelated").write_text("excluded")
