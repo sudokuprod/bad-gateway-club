@@ -98,8 +98,8 @@ async function exercise(browser) {
   await catalog.waitFor();
   await item("stock").waitFor();
   const ids = await catalog.locator("[data-case]").evaluateAll(nodes => nodes.map(n => n.dataset.case));
-  assert.equal(new Set(ids).size, 14);
-  assert.equal(await catalog.locator("[data-case]:visible").count(), 13);
+  assert.equal(new Set(ids).size, 20);
+  assert.equal(await catalog.locator("[data-case]:visible").count(), 19);
   assert(await page.evaluate(() => performance.getEntriesByType("resource").every(r => !r.name.includes("xterm"))));
   await page.locator('[data-track="first"]').click();
   assert.equal(await catalog.locator("[data-case]:visible").count(), 3);
@@ -119,6 +119,25 @@ async function exercise(browser) {
   await page.locator("#with-steps").click();
   assert.match(await item("stock").innerText(), cyrillic);
   await shot("ru");
+  for (const [track, names] of [["signals", ["alerts", "latency", "retries"]],
+                                ["recovery", ["probes", "deploy", "ledger"]]]) {
+    await page.locator('[data-track="' + track + '"]').click();
+    assert.deepEqual(await catalog.locator("[data-case]:visible").evaluateAll(
+      nodes => nodes.map(n => n.dataset.case)), names);
+    for (const name of names) {
+      await item(name).click();
+      assert.match(await page.locator("#preview-target").textContent(), cyrillic);
+      assert.equal(await page.locator("#preview-command").textContent(),
+        name === names[2] ? "" : await page.evaluate(id => INCIDENTS[id].probe, name));
+      if (name === names[2]) {
+        assert.equal(await page.locator("#on-my-own").getAttribute("aria-pressed"), "true");
+        await page.locator("#with-steps").click();
+      }
+    }
+    await shot(track);
+  }
+  await page.locator('[data-track="all"]').click();
+  await item("checkout").click();
   await page.locator("#theme").click();
   await shot("dark");
   await page.reload();
@@ -207,13 +226,42 @@ async function exercise(browser) {
   await page.locator("#open-history").click();
   await page.waitForFunction(() => document.querySelectorAll("#attempts li").length === 2);
   await shot("history");
-  await page.keyboard.press("Escape");
+  await page.locator("#open-history").click();
+  await page.locator('[data-track="signals"]').click();
+  await item("alerts").click();
+  await page.locator("#with-steps").click();
+  await begin("alerts");
+  await insert.click();
+  await enter();
+  await screen("false, false, false, false");
+  await enter("sed -i s/threshold=10/threshold=5/ alerts.conf && reload alerts");
+  await page.locator("#activity [data-kind=reload]").first().waitFor();
+  await page.locator("#activity [data-kind=check]").first().waitFor();
+  await shot("partial");
+  await enter("sed -i s/minutes=1/minutes=3/ alerts.conf && reload alerts");
+  await page.locator("#activity [data-kind=restored]").first().waitFor();
+  await page.waitForFunction(() => !document.querySelector("#review").hidden);
+  await page.locator("#review summary").click();
+  assert.match(await page.locator("#review p").innerText(), cyrillic);
+  await shot("alerts");
+  await page.locator("#all-labs").click();
+  await page.locator('[data-track="recovery"]').click();
+  await item("ledger").click();
+  await page.locator("#with-steps").click();
+  await begin("ledger");
+  await page.locator("#step-next").click();
+  await page.locator("#step-next").click();
+  assert.match(await insert.locator("code").innerText(), /SELECT/);
+  await insert.click();
+  await enter();
+  await screen("backup-1100.db");
+  await shot("ledger");
   await enter("exit 0");
   await page.locator("#offline").waitFor();
   assert.match(await page.locator("#reopen").textContent(), /^\.\/breakfix --web --session choose-/);
   assert.match(await page.locator("#connection").innerText(), /закрыта/);
   assert.deepEqual(errors, []);
-  console.log("PASS ", browser.version(), "thirteen labs, default EN, persistent RU, keyboard, 320–1440, " +
+  console.log("PASS ", browser.version(), "nineteen labs, default EN, persistent RU, keyboard, 320–1440, " +
     "unchanged Bash and input, translated timeline, switch to another lab");
 }
 

@@ -8,7 +8,9 @@ const services = {
   checkout: "Checkout", rates: "Shipping quotes", stock: "Stock reservations", space: "Export storage",
   events: "Event collection", delivery: "Order delivery", uploads: "Uploads", queue: "Print queue",
   prices: "Store prices", returns: "Returns", rollout: "Service rollout",
-  papers: "Document processing", coupon: "Coupon validation"
+  papers: "Document processing", coupon: "Coupon validation",
+  alerts: "Error alerts", latency: "Latency report", retries: "Quote provider",
+  probes: "Worker health", deploy: "Deployment jobs", ledger: "Payment ledger"
 };
 const activityKinds = {
   start: ["Shift started", "play"], probe: ["Probe", "shell"], hint: ["Hint", "bulb"],
@@ -85,7 +87,7 @@ function renderTicket(report, stale = false) {
 
 function renderChecks(report, reveal = false) {
   $("table").hidden = !report;
-  const cold = ["checkout","returns","stock","uploads","prices","delivery","papers","rollout","coupon"].includes(now.id);
+  const cold = !["rates","events","space","queue"].includes(now.id);
   const skipped = cold && report && !report.passed && !report.checks.some(c => c.name === "Cold start");
   $("#cold-note").hidden = !skipped;
   label("#cold-note", skipped ? "Cold start has not run yet. Resolve the open checks first." : "");
@@ -377,7 +379,7 @@ function trace(key) {
   const map = $(".map");
   map.classList.remove("reading");
   requestAnimationFrame(() => requestAnimationFrame(() => map.classList.add("reading")));
-  for (const button of $("#probes").children) {
+  for (const button of $("#demo-probes").children) {
     button.setAttribute("aria-pressed", String(button.dataset.key === key));
   }
   return row;
@@ -405,7 +407,7 @@ function deciding(enabled) {
   $("#decision").hidden = !enabled;
   $("#fix").hidden = enabled;
   if (enabled) $("#decision h2").focus();
-  else $("#probes button").focus({preventScroll: true});
+  else $("#demo-probes button").focus({preventScroll: true});
 }
 
 function repair(plan) {
@@ -464,7 +466,7 @@ function initReader() {
     button.prepend(icon(symbols[key]));
     button.dataset.key = key;
     button.onclick = () => probe(key);
-    $("#probes").append(button);
+    $("#demo-probes").append(button);
   }
   for (const [index, plan] of plans.entries()) {
     const button = caption("button", plan);

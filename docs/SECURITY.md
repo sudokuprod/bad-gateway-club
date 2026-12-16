@@ -6,7 +6,7 @@ Run trusted source with a local Linux Docker daemon. Treat the daemon, Docker CL
 
 The client pins a local Unix socket for each invocation and passes arguments directly to Docker. An interactive start asks before pulling a missing Python base from Docker Hub and shows the exact digest. Detached starts require a built lab image. Verification requires a local copy of the base.
 
-The build context contains 13 regular files from `lab/`. The Dockerfile copies twelve runtime files onto the pinned base and installs no packages. The CLI starts the inspected image by ID with pulls disabled.
+The build context contains 16 regular files from `lab/`. The Dockerfile copies fifteen runtime files onto the pinned base and installs no packages. The CLI starts the inspected image by ID with pulls disabled.
 
 The learner and services use UID and GID 10001. The root filesystem is read-only. Work and temporary storage are separate tmpfs mounts of 128 and 16 MiB, with nosuid, nodev and noexec. Limits are one CPU, 256 MiB of memory with the same swap ceiling, and 128 processes. All capabilities are dropped. New privileges are disabled. Networking is isolated with no published ports. No host paths, Docker socket, host namespaces or attached devices are requested.
 
@@ -18,7 +18,7 @@ Bash sends a numbered prompt signal over a local socket pair. The dashboard chec
 
 Checks observe real services and resources. They run under the same UID as the learner. They are intended for an honest training session. They cannot certify the operator, resist a malicious participant or prove that a saved configuration will survive every future deployment.
 
-Cold checks copy validated configuration files of at most 4 KiB each into a temporary directory on the container's own tmpfs. They start fresh service processes on a random loopback address in that container. The workers use a separate record store and have a hard lifetime limit. The check covers a fresh application start. It cannot establish persistence across host reboots.
+Cold checks copy validated configuration files of at most 4 KiB each into a temporary directory on the container's own tmpfs. They start fresh service processes on a random loopback address in that container. The workers use a separate record store and have a hard lifetime limit. Ledger also copies a fixed set of regular, single-link files of at most 64 KiB each with symlink following disabled. The service deserializes a bounded SQLite image in memory, disables trusted schema and uses fixed read-only queries with length and execution limits. The Latency checker compares a bounded log file with the original synthetic draw. It never runs uploaded scripts. The check covers a fresh application start. It cannot establish persistence across host reboots.
 
 Each `note` accepts up to 1,024 characters. The last 60 timeline events can include note excerpts of up to 180 characters, even after you edit `notes.md`. Manual HTTP observations retain only method, port, a known route family and status. Query strings, request bodies and identifiers are omitted from these summaries. Service log tails may contain paths. The seed can be inspected and is for reproducibility only.
 

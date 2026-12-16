@@ -39,6 +39,25 @@ CASES = {
                "sed -i s/sink=append/sink=unique/ papers.conf && reload papers"),
     "coupon": ("sed -i s/clock=warehouse/clock=utc/ coupon.conf && reload coupon",
                "sed -i s/clock=utc/clock=store/ coupon.conf && reload coupon"),
+    "alerts": ("sed -i s/threshold=10/threshold=5/ alerts.conf && reload alerts",
+               "sed -i s/minutes=1/minutes=3/ alerts.conf && reload alerts"),
+    "probes": ("sed -i -e s/liveness=ready/liveness=off/ -e s/readiness=live/readiness=ready/ probes.conf && reload probes",
+               "sed -i s/liveness=off/liveness=live/ probes.conf && reload probes"),
+    "retries": ("sed -i 's/_retries=2/_retries=0/' retries.conf && reload retries",
+                "sed -i -e s/client_retries=0/client_retries=1/ -e s/retry=all/retry=safe/ retries.conf && reload retries"),
+    "deploy": ("sed -i s/guard=arrival/guard=version/ deploy.conf && reload deploy",
+               "sed -i -e s/guard=version/guard=start/ -e s/scope=global/scope=environment/ deploy.conf && reload deploy"),
+    "ledger": ("cp backup-0900.db restored.db && sed -i s/^database=damaged.db/database=restored.db/ ledger.conf && reload ledger",
+               "python -c 'import csv,glob,shutil,sqlite3; "
+               "rows=[tuple(map(int,r)) for r in list(csv.reader(open(\"confirmed.csv\")))[1:]]; "
+               "shutil.copyfile(next(f for f in glob.glob(\"backup-*.db\") if "
+               "sqlite3.connect(f).execute(\"SELECT seq,cents FROM entries ORDER BY seq\").fetchall()==rows),"
+               "\"restored.db\")' && reload ledger"),
+    "latency": ('''awk '$2=="/orders" && $3~/^2/ && $5!="-" {print $5}' access.tsv | sort -n >/tmp/times
+                   sed -i "s/^count=.*/count=$(wc -l </tmp/times)/; s/^p95_ms=.*/p95_ms=$(tail -1 /tmp/times)/" latency.conf
+                   reload latency''',
+                '''p=$(awk '{a[NR]=$1} END{print a[int((95*NR+99)/100)]}' /tmp/times)
+                   sed -i "s/^p95_ms=.*/p95_ms=$p/" latency.conf && reload latency'''),
     "prices": ("sed -i s/cache=manual/cache=off/ prices.conf && reload prices",
                "sed -i s/cache=off/cache=invalidate/ prices.conf && reload prices"),
 }
@@ -46,8 +65,13 @@ EXPECTED = dict(checkout="502", rates="503", stock="ConnectionRefusedError",
                 space="MiB available", events="open descriptors", returns="502",
                 delivery="2 shipment", uploads="HTTP 413", queue="HTTP 503", prices="HTTP 200 · 400 cents",
                 rollout="6/8 orders read back · HTTP 502 × 2", papers="2/3 documents delivered",
-                coupon="missing discount at 23:59:59")
+                coupon="missing discount at 23:59:59", alerts="No page during sustained errors",
+                latency="Report misses successful orders", probes="Restart requested during a dependency outage",
+                retries="9 upstream attempts for one request", deploy="New release lost after two jobs",
+                ledger="POST /ledger · HTTP 503")
 COUNTEREXAMPLES = {
+    "alerts": "Noise control", "latency": "Tail latency", "deploy": "Explicit rollback",
+    "ledger": "Confirmed entries", "retries": "Transient recovery", "probes": "Hang recovery",
     "delivery": "Independent orders", "uploads": "Oversized forms",
     "queue": "Spool access", "prices": "Repeat read",
     "rollout": "Replica coverage", "papers": "Unique output", "coupon": "East cutoff",

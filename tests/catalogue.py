@@ -144,6 +144,8 @@ def launch(port, *, chrome=False, practice=False):
         require(child.wait(timeout=20) == 0, "Chooser did not exit with Bash")
         require(not re.search(rb"[a-f0-9]{32}", host_output(master)), "Possible key in launcher output")
         expected = {"checkout", "uploads"} if practice else {"stock", "prices"}
+        if chrome and not practice:
+            expected.update({"alerts", "ledger"})
         require(containers(session) == expected, "Unexpected set of retained attempts")
         if practice:
             identity = key(Engine().identity("checkout", session))

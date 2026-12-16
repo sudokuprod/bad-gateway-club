@@ -23,9 +23,11 @@ DESK = ["python", "-Bs", "/opt/bf/desk.py"]
 # Load the learner's aliases, suppress the opening brief and omit the interactive prompt.
 BASH = ["bash", "--noprofile", "--norc", "-O", "expand_aliases", "-c"]
 INIT = "BF_PANEL_FD=3 TERM=dumb\nsource /opt/bf/bashrc || exit 2\n"
-DIAGNOSTIC = re.compile(r"(?:http|logs|files|procs|sockets|df|du|ls|cat|head|tail|wc)(?: [\w ./:'\",{}-]+)?")
-REPAIR = re.compile(r"\b(?:chmod\s+\S+|sed\s+-i|reload\s+(?:proxy|stock|space|events|delivery|uploads|prices|rollout|papers|coupon)"
-                    r"|(?:listen|upstream|host|header_budget|pool_size|dedupe_by|max_body|cache|sink|ack|clock|pool)\s*=\s*\w+)"
+DIAGNOSTIC = re.compile(r"(?:http|logs|files|procs|sockets|df|du|ls|cat|head|tail|wc)(?: [\w ./:'\",{}\[\]-]+)?")
+# Allow just the fixed, read-only snapshot comparison in the ledger lesson.
+COMPARE_BACKUPS = "for f in backup-*.db; do echo \"$f\"; python -m sqlite3 \"$f\" 'SELECT * FROM entries'; done"
+REPAIR = re.compile(r"\b(?:chmod\s+\S+|sed\s+-i|reload\s+(?:proxy|stock|space|events|delivery|uploads|prices|rollout|papers|coupon|alerts|latency|probes|retries|deploy|ledger)"
+                    r"|(?:listen|upstream|host|header_budget|pool_size|dedupe_by|max_body|cache|sink|ack|clock|pool|liveness|readiness|threshold|minutes|guard|scope|database|retry|client_retries|gateway_retries|count|p95_ms)\s*=\s*\w+)"
                     r"|--replace\b", re.I)
 
 # Match evidence visible in the terminal, independent of PIDs, dates and whitespace.
@@ -54,6 +56,18 @@ SIGNALS = {
                (0, "invoice-8.*interrupt=before.*exit=75"), (0, "ack=.*sink=")],
     "coupon": [(0, r'HTTP 200.*"applied": false'), (0, "2028-02-29.*21:59:59Z"),
                (0, "store=east.*expires=.*applied=False"), (0, "clock=")],
+    "alerts": [(0, "HTTP 200.*false, false, false, false"), (0, '"threshold": 10'),
+               (0, "true, false"), (0, "threshold=10.*minutes=1")],
+    "latency": [(0, '"count": 0.*"p95_ms": 0'), (0, r"upstream_ms\s+total_ms.*/orders.*/health.*503"),
+                (0, r"\d+ access.tsv"), (0, "count=0.*p95_ms=0")],
+    "probes": [(0, '"restart": true, "traffic": true'), (0, '"restart": true, "traffic": false'),
+               (0, "dependency live=True ready=False.*hang live=False"), (0, "liveness=ready.*readiness=live")],
+    "retries": [(1, 'HTTP 503.*"attempts": 9'), (0, 'HTTP 200.*"attempts": 2'),
+                (1, 'HTTP 504.*"attempts": 9'), (0, "gateway_retries=2.*client_retries=2")],
+    "deploy": [(0, 'HTTP 200.*"prod": 41'), (0, '"version": 42.*"version": 41'),
+               (0, "finish=1.*active=42.*finish=2.*active=41"), (0, "guard=arrival.*scope=global")],
+    "ledger": [(1, "HTTP 503.*Ledger unavailable"), (0, "seq,cents.*101,"),
+               (0, r"backup-0900.db.*101.*backup-1000.db.*101.*backup-1100.db.*101"), (0, "database=damaged.db")],
     "prices": [(0, 'HTTP 200.*"cents": *400'), (0, 'HTTP 201.*"cents": *520'),
                (0, 'HTTP 200.*"cents": *400'), (0, "catalog write.*520.*source=cache")],
 }
@@ -70,7 +84,9 @@ def read_lessons():
         for index, step in enumerate(steps, 1):
             label = f"{case} step {index}"
             if index > 1:
-                require(DIAGNOSTIC.fullmatch(step["command"]), f"{label}: expected a single diagnostic")
+                require(DIAGNOSTIC.fullmatch(step["command"]) or
+                        (case == "ledger" and index == 3 and step["command"] == COMPARE_BACKUPS),
+                        f"{label}: expected a single diagnostic")
             for lang, letters in (("en", "[a-zA-Z]"), ("ru", "[а-яА-ЯёЁ]")):
                 fields = step[lang]
                 require(isinstance(fields, list) and len(fields) == 3 and

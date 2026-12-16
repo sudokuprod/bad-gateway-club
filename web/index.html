@@ -66,6 +66,12 @@
     <symbol id="rollout" viewBox="0 0 24 24"><path d="M4 3h16v6H4zM4 15h16v6H4zM12 9v6M7 6h2m-2 12h2"/></symbol>
     <symbol id="papers" viewBox="0 0 24 24"><path d="M8 3h9l4 4v11H8zM3 7v14h13M12 10h5m-5 4h3"/></symbol>
     <symbol id="coupon" viewBox="0 0 24 24"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM15 5v3m0 3v2m0 3v3"/></symbol>
+    <symbol id="alerts" viewBox="0 0 24 24"><path d="M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3zM10 20q2 3 4 0M12 7v4m0 2v.2"/></symbol>
+    <symbol id="latency" viewBox="0 0 24 24"><path d="M3 19V5m0 14h18M6 14l4-5 4 3 6-8M6 5h1m2 0h1m2 0h1"/></symbol>
+    <symbol id="retries" viewBox="0 0 24 24"><path d="M4 10V7a2 2 0 0 1 2-2h13m-3-3 3 3-3 3M20 14v3a2 2 0 0 1-2 2H5m3-3-3 3 3 3M8 12h8"/></symbol>
+    <symbol id="probes" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5M4 5h2M18 19h2"/></symbol>
+    <symbol id="deploy" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M6 8v8M18 8v1a4 4 0 0 1-4 4h-4q-4 0-4 3"/></symbol>
+    <symbol id="ledger" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></symbol>
     <symbol id="edit" viewBox="0 0 24 24"><path d="m4 15 13-13 5 5L9 20l-6 1zM14 5l5 5"/></symbol>
     <symbol id="bulb" viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM10 21h4"/></symbol>
   </svg>
@@ -113,6 +119,8 @@
           <button data-track="first"></button>
           <button data-track="reply"></button>
           <button data-track="edge"></button>
+          <button data-track="signals"></button>
+          <button data-track="recovery"></button>
         </div>
         <button id="open-history" aria-controls="attempts" aria-expanded="false">
           <svg aria-hidden="true"><use href="#log"/></svg><span></span>
@@ -286,7 +294,7 @@
           </div>
           <div id="investigate">
             <h2>What would you inspect?</h2>
-            <div id="probes" role="group" aria-label="Choose a recorded probe"></div>
+            <div id="demo-probes" role="group" aria-label="Choose a recorded probe"></div>
           </div>
           <div id="decision" hidden>
             <h2 tabindex="-1">Which change would you apply?</h2>

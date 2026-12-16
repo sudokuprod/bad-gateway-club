@@ -708,5 +708,329 @@ window.LESSONS = {
         "Проверьте секунду до полуночи, саму полночь и секунду после. Какую ошибку не покажет дневная покупка?"
       ]
     }
+  ],
+  alerts: [
+    {
+      command: INCIDENTS.alerts.probe,
+      en: [
+        "Read a four-minute replay",
+        "Each sample is a minute of errors in percent. Match the four values to the four flags in firing.",
+        "Which minute should have triggered a page?"
+      ],
+      ru: [
+        "Разберите четыре минуты",
+        "Каждое число в samples показывает процент ошибок за минуту. Сопоставьте числа с четырьмя значениями firing.",
+        "На какой минуте должна была появиться тревога?"
+      ]
+    },
+    {
+      command: "http 8080/alerts",
+      en: [
+        "Inspect the running rule",
+        "Read threshold and minutes. Predict how the service will respond to a single minute at 20%.",
+        "Would the current rule wake you up?"
+      ],
+      ru: [
+        "Проверьте действующее правило",
+        "Прочитайте threshold и minutes. Предскажите реакцию на одну минуту с 20% ошибок.",
+        "Разбудит ли вас текущее правило?"
+      ]
+    },
+    {
+      command: "http POST 8080/alerts '{\"id\":\"spike\",\"samples\":[20,0]}'",
+      en: [
+        "Test the opposite risk",
+        "Compare the first flag with the earlier sustained incident. The second minute is healthy.",
+        "How can the same rule be both noisy and silent?"
+      ],
+      ru: [
+        "Проверьте обратный риск",
+        "Сопоставьте первый флаг с долгим сбоем из начала задания. На второй минуте ошибок больше нет.",
+        "Почему одно правило и пропускает аварии, и вызывает ложные тревоги?"
+      ]
+    },
+    {
+      command: "cat alerts.conf",
+      en: [
+        "Test the boundary",
+        "Find the two independent controls. Imagine a good minute between two short spikes. Keep that case for your next check.",
+        "How will you tell whether the window resets?"
+      ],
+      ru: [
+        "Проверьте границу",
+        "Найдите две независимые настройки. Представьте два коротких всплеска с минутой без ошибок между ними. Сохраните пример для проверки.",
+        "Как убедиться, что отсчёт начинается заново?"
+      ]
+    }
+  ],
+  latency: [
+    {
+      command: INCIDENTS.latency.probe,
+      en: [
+        "Read the shift report",
+        "Find the number of orders and the latency in milliseconds. A zero in both fields deserves a look at the source.",
+        "Would a single fast order explain this report?"
+      ],
+      ru: [
+        "Прочитайте отчёт за смену",
+        "Найдите число заказов и задержку в миллисекундах. Когда оба значения равны нулю, стоит проверить источник.",
+        "Может ли один быстрый заказ объяснить такой отчёт?"
+      ]
+    },
+    {
+      command: "head -n 13 access.tsv",
+      en: [
+        "Choose your rows",
+        "Read the header. Find a request for another route, an error and a missing duration marked with a dash.",
+        "Which duration includes the time outside the upstream service?"
+      ],
+      ru: [
+        "Отберите строки",
+        "Прочитайте заголовок. Найдите другой маршрут, ошибку и пропущенное время, отмеченное дефисом.",
+        "Какое время включает задержку за пределами внутреннего сервиса?"
+      ]
+    },
+    {
+      command: "wc -l access.tsv",
+      en: [
+        "Check the denominator",
+        "The line count includes a header. In awk, $2 is the second field and $5 is the fifth. Filter first, then count the surviving values.",
+        "Should HTTP 201 and HTTP 200 both contribute?"
+      ],
+      ru: [
+        "Проверьте размер выборки",
+        "В число строк входит заголовок. В awk поле $2 второе, а $5 пятое. Сначала отфильтруйте строки, затем посчитайте оставшиеся значения.",
+        "Попадут ли в выборку и HTTP 201, и HTTP 200?"
+      ]
+    },
+    {
+      command: "cat latency.conf",
+      en: [
+        "Find the rank",
+        "Use sort -n for numbers. For 21 values the 95th percentile is at position 20 because 19.95 rounds up. Use your own count in the same calculation.",
+        "How many values lie above the position you chose?"
+      ],
+      ru: [
+        "Найдите позицию",
+        "Для чисел используйте sort -n. Из 21 значения берут двадцатое, поскольку 19,95 округляют вверх. Повторите расчёт для своей выборки.",
+        "Сколько значений останется после выбранной позиции?"
+      ]
+    }
+  ],
+  retries: [
+    {
+      command: INCIDENTS.retries.probe,
+      en: [
+        "Count calls behind one request",
+        "Read the HTTP status and attempts together. The provider stayed overloaded throughout the request.",
+        "How many extra calls followed the first attempt?"
+      ],
+      ru: [
+        "Посчитайте вызовы",
+        "Сопоставьте статус HTTP с attempts. Поставщик оставался перегруженным на протяжении всего запроса.",
+        "Сколько вызовов добавилось к первой попытке?"
+      ]
+    },
+    {
+      command: "http POST 8080/retries '{\"id\":\"once\",\"state\":\"transient\"}'",
+      en: [
+        "Try a temporary fault",
+        "Here the first call fails and the next can succeed. Compare the attempt count with overload.",
+        "What would a rule that forbids every retry lose?"
+      ],
+      ru: [
+        "Проверьте временный отказ",
+        "Первый вызов завершится ошибкой, следующий уже может пройти. Сравните число попыток с overload.",
+        "Что потеряется при полном запрете повторов?"
+      ]
+    },
+    {
+      command: "http POST 8080/retries '{\"id\":\"write\",\"state\":\"unsafe\"}'",
+      en: [
+        "Trace an uncertain write",
+        "Read attempts and look up write in attempts.ndjson. A 504 describes what the caller heard. Check committed separately.",
+        "How many writes did the provider record?"
+      ],
+      ru: [
+        "Проследите запись без ответа",
+        "Посмотрите attempts и найдите write в attempts.ndjson. Код 504 говорит о том, что увидел клиент. Отдельно проверьте committed.",
+        "Сколько записей сделал поставщик?"
+      ]
+    },
+    {
+      command: "cat retries.conf",
+      en: [
+        "Calculate the worst case",
+        "Each layer has its own budget of extra attempts. Draw one branch for every call including the first at each layer.",
+        "Which cases should never spend a second attempt?"
+      ],
+      ru: [
+        "Рассчитайте худший случай",
+        "На каждом уровне свой лимит дополнительных попыток. Нарисуйте ветвь на каждый вызов, включая первый на каждом уровне.",
+        "В каких случаях вторую попытку тратить нельзя?"
+      ]
+    }
+  ],
+  probes: [
+    {
+      command: INCIDENTS.probes.probe,
+      en: [
+        "Separate the two decisions",
+        "The model returns restart and traffic. Read them as two independent actions when the database disappears.",
+        "Would restarting the API bring back the database?"
+      ],
+      ru: [
+        "Разделите два решения",
+        "Модель возвращает restart и traffic. Это два отдельных действия при потере связи с базой.",
+        "Вернёт ли перезапуск API доступ к базе?"
+      ]
+    },
+    {
+      command: "http POST 8080/probes '{\"id\":\"api-8\",\"state\":\"hang\"}'",
+      en: [
+        "Compare a stuck process",
+        "Now the process itself is stuck. Look for an action that should differ from the database outage.",
+        "Should either worker accept new traffic?"
+      ],
+      ru: [
+        "Сравните с зависанием",
+        "Теперь завис сам процесс. Найдите действие, которое должно отличаться от реакции на отказ базы.",
+        "Должен ли хоть один из этих процессов принимать запросы?"
+      ]
+    },
+    {
+      command: "logs",
+      en: [
+        "Check the underlying signals",
+        "Compare live and ready on the dependency and hang lines. One says the worker responds, the other that it can serve traffic.",
+        "Which signal distinguishes the failures?"
+      ],
+      ru: [
+        "Сравните сигналы",
+        "Сверьте live и ready в строках dependency и hang. Один сигнал говорит об отклике процесса, другой о возможности принять запросы.",
+        "Какой сигнал отличает эти сбои?"
+      ]
+    },
+    {
+      command: "cat probes.conf",
+      en: [
+        "Predict startup and recovery",
+        "Trace each decision back to its signal. Try start and healthy as the state in the original request.",
+        "What would happen during warmup or after recovery?"
+      ],
+      ru: [
+        "Предскажите запуск и восстановление",
+        "Проследите, какой сигнал ведёт к каждому действию. Попробуйте значения start и healthy в поле state исходного запроса.",
+        "Что произойдёт при прогреве и после восстановления?"
+      ]
+    }
+  ],
+  deploy: [
+    {
+      command: INCIDENTS.deploy.probe,
+      en: [
+        "Check the active release",
+        "Read the production version in active. Each entry in decisions corresponds to one completed job.",
+        "Did either job get skipped?"
+      ],
+      ru: [
+        "Проверьте активный релиз",
+        "Найдите рабочую версию в active. Каждое решение в decisions соответствует одному завершённому заданию.",
+        "Пропустил ли контроллер хоть одно задание?"
+      ]
+    },
+    {
+      command: "cat jobs.json",
+      en: [
+        "Reconstruct the timeline",
+        "File order shows when jobs finished. The start number shows when they began. A higher number means later.",
+        "Which job started first and finished last?"
+      ],
+      ru: [
+        "Восстановите порядок событий",
+        "В файле задания идут по времени завершения. Номер start задаёт порядок запуска. Чем он больше, тем позже запуск.",
+        "Какое задание началось первым, а закончилось последним?"
+      ]
+    },
+    {
+      command: "logs",
+      en: [
+        "Trace each decision",
+        "Follow one race in finish order. Compare active immediately before and after the late job.",
+        "Which line proves that a successful deployment was undone?"
+      ],
+      ru: [
+        "Проследите решения",
+        "Просмотрите одну гонку по порядку finish. Сравните active перед запоздавшим заданием и сразу после него.",
+        "Какая строка доказывает, что успешную выкладку отменили?"
+      ]
+    },
+    {
+      command: "cat deploy.conf",
+      en: [
+        "Design a counterexample",
+        "Imagine a new production rollback to version 39 while a staging job finishes. Think about both ordering and scope.",
+        "Would the largest version always be the intended one?"
+      ],
+      ru: [
+        "Придумайте контрпример",
+        "Представьте явный откат рабочей версии до 39, пока в staging завершается задание. Учтите порядок событий и границы окружений.",
+        "Всегда ли нужна версия с наибольшим номером?"
+      ]
+    }
+  ],
+  ledger: [
+    {
+      command: INCIDENTS.ledger.probe,
+      en: [
+        "Find the failed operation",
+        "The API replies with 503. Check logs for the file name and the operation that failed.",
+        "Is the API unreachable or is the ledger unreadable?"
+      ],
+      ru: [
+        "Найдите сбойную операцию",
+        "API возвращает 503. В logs найдите имя файла и операцию, которую выполнить не удалось.",
+        "Недоступен сам API или он не может прочитать базу?"
+      ]
+    },
+    {
+      command: "cat confirmed.csv",
+      en: [
+        "Set the recovery target",
+        "Treat each row as a confirmed payment. Read both the sequence number and the amount in cents.",
+        "Would comparing only the last number catch a missing middle row?"
+      ],
+      ru: [
+        "Определите цель восстановления",
+        "Каждая строка означает подтверждённый платёж. Смотрите и на номер, и на сумму в центах.",
+        "Обнаружится ли пропуск в середине, если сравнить только последний номер?"
+      ]
+    },
+    {
+      command: "for f in backup-*.db; do echo \"$f\"; python -m sqlite3 \"$f\" 'SELECT * FROM entries'; done",
+      en: [
+        "Compare the snapshots",
+        "Each file name precedes its rows. Match each pair against the confirmation list. The timestamps alone cannot establish completeness.",
+        "Which snapshot accounts for every payment exactly once?"
+      ],
+      ru: [
+        "Сравните снимки",
+        "Перед строками каждой копии выведено имя файла. Сопоставьте каждую пару со списком подтверждений. Времени создания для проверки полноты недостаточно.",
+        "В какой копии каждый платёж представлен ровно один раз?"
+      ]
+    },
+    {
+      command: "cat ledger.conf",
+      en: [
+        "Plan a reversible change",
+        "Identify the active file. Use a separate working copy so the originals remain available for comparison. Check which path a fresh process would read.",
+        "How would you prove the API really switched to the recovered data?"
+      ],
+      ru: [
+        "Спланируйте обратимое изменение",
+        "Найдите активный файл. Работайте с отдельной копией, чтобы оригиналы остались для сверки. Проверьте путь, который прочитает новый процесс.",
+        "Как убедиться, что API действительно переключился на восстановленные данные?"
+      ]
+    }
   ]
 };

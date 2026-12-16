@@ -24,7 +24,7 @@ def _worker(case, role, address):
 
     if not ipaddress.IPv4Address(address).is_loopback or role not in (
             "proxy", "orders", "stock", "delivery", "uploads", "prices",
-            "rollout", "papers", "coupon", *service.scenarios.REPLICAS):
+            "rollout", "papers", "coupon", *service.scenarios.REPLICAS, *service.DRILLS):
         raise ValueError("Invalid cold start target")
     # Bound orphaned workers but leave time for traffic after all listeners bind.
     signal.alarm(STARTUP_SECONDS.get(case, DEFAULT_STARTUP) + 4)
@@ -53,6 +53,9 @@ def cold_start(case, copies, *, include_folder=False):
     children = []
     with tempfile.TemporaryDirectory(dir="/tmp") as folder, ExitStack() as stack:
         deadline = time.monotonic() + STARTUP_SECONDS.get(case, DEFAULT_STARTUP)
+        if case == "ledger":
+            import recovery
+            recovery.stage(Path(folder))
         if case == "papers":
             for name in ("accepted.ndjson", "delivered.ndjson"):
                 (Path(folder) / name).touch()

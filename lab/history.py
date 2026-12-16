@@ -20,6 +20,13 @@ def watched(case):
         return ("rates.conf", "zone.ini")
     if case == "space":
         return ("space.conf", "audit.log")
+    if case == "retries":
+        return ("retries.conf", "attempts.ndjson")
+    if case == "latency":
+        return ("latency.conf", "access.tsv")
+    if case == "ledger":
+        return ("ledger.conf", "damaged.db", "restored.db", "confirmed.csv",
+                "backup-0900.db", "backup-1000.db", "backup-1100.db")
     if case == "papers":
         return ("papers.conf", "accepted.ndjson", "delivered.ndjson")
     if case == "queue":
@@ -35,7 +42,9 @@ def fingerprint(case):
             s = os.lstat(name)
             # New jobs and appends from a check change timestamps. Watch
             # identity, permissions and existence without a feedback loop.
-            if name in {"spool", "audit.log", "accepted.ndjson", "delivered.ndjson"}:
+            if name == "attempts.ndjson":
+                result.append((s.st_ino, s.st_mode, s.st_nlink))
+            elif name in {"spool", "audit.log", "accepted.ndjson", "delivered.ndjson"}:
                 result.append((s.st_ino, s.st_mode))
             else:
                 result.append((s.st_ino, s.st_mode, s.st_size, s.st_ctime_ns, s.st_mtime_ns))

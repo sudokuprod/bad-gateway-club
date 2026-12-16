@@ -2,7 +2,7 @@
 
 **Customers can’t place orders. The health check is green. Which service just answered?**
 
-Breakfix puts you on call for 13 Linux incidents. Investigate in a real Bash shell, follow the request timeline and watch the service checks respond to your changes. Everything runs locally in Docker.
+Breakfix puts you on call for 19 Linux incidents. Investigate in a real Bash shell, follow the request timeline and watch the service checks respond to your changes. Everything runs locally in Docker.
 
 [Browse the labs](docs/catalogue.png) · [Field guide](docs/FIELD-GUIDE.md) · [How checks work](docs/LEARNING.md) · [MIT](LICENSE)
 
@@ -41,6 +41,14 @@ Open **All labs** to choose a path. Guidance fades across three exercises. The m
 | **First shift** | Investigate a 502, compare small and large uploads, then handle the same 502 with a different cause in a separate lab. |
 | **Lost replies** | Follow a return, a repeated shipment and an invoice that goes missing between acceptance and delivery. |
 | **Edge cases** | Test a missing endpoint, an early coupon expiry and a service that fails every fourth request. |
+| **On-call signals** | Replay an alert, reconstruct p95 from a fresh access log and explain nine upstream calls for one request. |
+| **Safe releases** | Test a worker during an outage, replay overlapping deployments and recover a payment ledger from real SQLite snapshots. |
+
+### Practice for an interview
+
+Try `./breakfix start ledger --web`. The payments API fails and finance has three snapshots. What evidence would you trust before putting a copy back in service?
+
+Start in **Independent** mode. Say which two explanations fit the ticket and what you expect from one probe. Use `note` in Bash to record your prediction. After recovery, open **Debrief** and explain one remaining risk. The checker measures behaviour. A partner can use the [interview guide](docs/INTERVIEW.md) to review your reasoning.
 
 **My progress** separates a successful service check from use of guidance. The last 48 browser attempts stay in a private local journal per session. **Try independently** preserves your original files and opens a separate replay after recovery. After the second Checkout recovery, open **Debrief** to compare the two log signatures. See [attempt history and cleanup](docs/FIELD-GUIDE.md#save-resume-or-start-over).
 
@@ -53,10 +61,10 @@ After relevant edits or reloads, Breakfix sends fresh traffic when Bash returns 
 | Level | Try investigating |
 | --- | --- |
 | Beginner | Checkout failures, missing shipping quotes, unreachable stock, rejected uploads |
-| Intermediate | A stalled print queue, a full disk after cleanup, stale prices behind a 200, early coupon expiry |
-| Advanced | A growing file count, duplicate shipments, another 502 on returns, intermittent order failures, missing invoices |
+| Intermediate | A stalled print queue, a full disk after cleanup, stale prices behind a 200, early coupon expiry, missed alerts, an empty p95 report, API restarts |
+| Advanced | A growing file count, duplicate shipments, another 502 on returns, intermittent order failures, missing invoices, retry amplification, overlapping deployments, ledger recovery |
 
-Open **All labs** to choose a new ticket. Save your changes before switching. The current shell closes and its container keeps running. See the [13 recovery targets](docs/FIELD-GUIDE.md#choose-another-incident).
+Open **All labs** to choose a new ticket. Save your changes before switching. The current shell closes and its container keeps running. See the [19 recovery targets](docs/FIELD-GUIDE.md#choose-another-incident).
 
 ## Leave the lab
 

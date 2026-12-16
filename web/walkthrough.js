@@ -145,6 +145,54 @@ window.walkthrough = (() => {
       ["Compare the accepted and delivered IDs individually. Could a duplicate be hiding a missing document in the totals?",
         "Сверьте принятые и доставленные ID по одному. Мог ли дубль скрыть пропуск в общем числе документов?"]
     ],
+    alerts: [
+      ["Mark the first bad minute and the first minute you would page. Are they the same?",
+        "Отметьте первую плохую минуту и момент вызова дежурного. Они совпадают?"],
+      ["Compare the running rule in http 8080/alerts to the file, then send the same series again.",
+        "Сверьте ответ http 8080/alerts с файлом и отправьте тот же ряд повторно."],
+      ["Put one good minute between two short spikes. Which flag, if any, turns true?",
+        "Разделите два коротких всплеска одной хорошей минутой. Загорится ли хоть один флаг?"]
+    ],
+    latency: [
+      ["Name a line to keep and one to skip. Can you justify each decision using the column names?",
+        "Выберите две строки, одну оставьте, другую исключите. Обоснуйте решение по заголовкам."],
+      ["Compare the two values in http 8080/latency with the ones saved on disk. Check the original log is intact.",
+        "Сопоставьте значения http 8080/latency с сохранёнными. Проверьте целостность исходного журнала."],
+      ["Recount only orders with a duration. Number the sorted times from one. What is immediately above your chosen position?",
+        "Пересчитайте заказы с известным временем. Пронумеруйте отсортированные значения с единицы. Что идёт сразу после выбранной позиции?"]
+    ],
+    retries: [
+      ["Draw the calls made for a single request. Which call would you still need if the first 503 were temporary?",
+        "Нарисуйте вызовы на один запрос. Какой вызов ещё понадобится при разовом 503?"],
+      ["Send a new ID and find only that ID in attempts.ndjson. Are you counting records from an earlier request?",
+        "Отправьте новый ID и найдите в attempts.ndjson только его. Не попали ли в подсчёт записи старого запроса?"],
+      ["Compare transient, permanent and unsafe. Which response hides a committed write?",
+        "Сопоставьте transient, permanent и unsafe. Какой ответ скрывает уже совершённую запись?"]
+    ],
+    probes: [
+      ["If the database returns in one second, would replacing the worker help? What if the worker has stopped responding?",
+        "Если база вернётся через секунду, поможет ли замена процесса? А если завис сам процесс?"],
+      ["Repeat a state with a new ID. Compare the decision in logs with the reply, including traffic.",
+        "Повторите событие с новым ID. Сверьте решение в logs и в ответе, включая traffic."],
+      ["Check start, healthy and hang separately. Where would a constant restart or routing decision fail?",
+        "Отдельно проверьте start, healthy и hang. Где подведёт неизменное решение о перезапуске или трафике?"]
+    ],
+    deploy: [
+      ["Mark the two start numbers before reading the outcomes. Which job represents the more recent decision?",
+        "Отметьте оба значения start до просмотра результата. Какое задание отражает более позднее решение?"],
+      ["Compare http 8080/deploy with the file and follow the same jobs again in logs.",
+        "Сверьте http 8080/deploy с файлом и ещё раз проследите те же задания в logs."],
+      ["Try a deliberate rollback and an unrelated staging deployment. When should the production version change?",
+        "Попробуйте явный откат и независимую выкладку в staging. Когда должна меняться рабочая версия?"]
+    ],
+    ledger: [
+      ["Which source gives the expected amounts independently of the snapshots?",
+        "Какой источник даёт ожидаемые суммы независимо от снимков?"],
+      ["Read the file name in http 8080/ledger. Can you query that file and see the same last row?",
+        "Посмотрите имя файла в http 8080/ledger. Удаётся ли прочитать из него ту же последнюю строку?"],
+      ["Check every sequence number and amount. Are the original snapshots still independent files?",
+        "Сверьте каждый номер и сумму. Остались ли исходные снимки отдельными файлами?"]
+    ],
     coupon: [
       ["Which local day does each UTC timestamp fall on? Predict the result one second before and at the boundary.",
         "На какой местный день приходится каждый момент UTC? Предскажите результат за секунду до границы и на самой границе."],
@@ -162,6 +210,16 @@ window.walkthrough = (() => {
       "chmod u+x demo.sh",
       local("Here u selects the owner and +x grants execution. The letters r and w mean read and write. On a directory x allows traversal. Which single permission does your worker need?",
         "Здесь u означает владельца, +x разрешает запуск. Буквы r и w отвечают за чтение и запись. Для папки x разрешает проход. Какое право нужно процессу?")
+    ];
+    if (id === "latency") return [
+      "awk '$1 == \"west\" {print $2}' demo.tsv | sort -n",
+      local("This prints field two only for rows starting with west, then sorts numbers in ascending order. How would you recognise a row in your own log?",
+        "Пример берёт второе поле строк, начинающихся с west, и сортирует числа по возрастанию. Как распознать нужную строку в вашем журнале?")
+    ];
+    if (id === "ledger") return [
+      "cp demo.db working.db",
+      local("This makes a separate copy. An existing destination would be overwritten. Check the names with ls and compare the rows before switching.",
+        "Команда создаёт отдельную копию. Существующий файл назначения будет перезаписан. Сверьте имена через ls и сравните строки до переключения.")
     ];
     if (id === "space") return [
       "reload demo",

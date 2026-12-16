@@ -95,7 +95,8 @@ class EnvironmentTests(unittest.TestCase):
         lab = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.enterContext(patch.object(engine, "LAB", lab))
         files = {"Dockerfile", "service.py", "audit.py", "desk.py", "tools.py", "catalog.py",
-                 "history.py", "restart.py", "panel.py", "shift.py", "bashrc", "scenarios.py", "evidence.py"}
+                 "history.py", "restart.py", "panel.py", "shift.py", "bashrc", "scenarios.py", "evidence.py",
+                 "telemetry.py", "resilience.py", "recovery.py"}
         for name in files:
             (lab / name).write_text(name)
         (lab / "unrelated").write_text("excluded")

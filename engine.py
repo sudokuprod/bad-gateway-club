@@ -16,9 +16,11 @@ from pathlib import Path
 BASE = "python:3.13-slim-bookworm@sha256:73aa5faee130c60da030e105ec971ccf57473fbd22ce73bd6fc9ba99a40b838d"
 LAB = Path(__file__).resolve().parent / "lab"
 FILES = ("Dockerfile", "service.py", "audit.py", "desk.py", "tools.py", "catalog.py",
-         "history.py", "restart.py", "shift.py", "panel.py", "bashrc", "scenarios.py", "evidence.py")
+         "history.py", "restart.py", "shift.py", "panel.py", "bashrc", "scenarios.py", "evidence.py",
+         "telemetry.py", "resilience.py", "recovery.py")
 CASES = ("checkout", "returns", "rates", "stock", "space", "events",
-         "delivery", "uploads", "queue", "prices", "rollout", "papers", "coupon")
+         "delivery", "uploads", "queue", "prices", "rollout", "papers", "coupon",
+         "alerts", "latency", "probes", "retries", "deploy", "ledger")
 USER = "10001:10001"
 ENTRY = ["python", "-B", "-s", "/opt/bf/service.py"]
 OWNER = "org.breakfix.owner=breakfix-v1"

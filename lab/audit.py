@@ -12,7 +12,7 @@ from pathlib import Path
 
 import evidence
 from restart import cold_start
-from service import HOST, header_budget, parse_config, validate_policy
+from service import DRILLS, HOST, header_budget, parse_config, validate_policy
 from tools import PROC, handles
 
 WORK = Path("/work")
@@ -241,6 +241,7 @@ def print_jobs():
 
 POLICIES = {"delivery": delivery, "uploads": uploads, "prices": prices,
             "rollout": evidence.rollout, "papers": evidence.papers, "coupon": evidence.coupon}
+POLICIES.update({case: module.POLICIES[case] for case, module in DRILLS.items()})
 
 
 def ready(case):
@@ -265,6 +266,8 @@ def ready(case):
                 and fd_count() > before)
     if code != 200 or data.get("service") != case:
         return False
+    if case in DRILLS:
+        return DRILLS[case].ready(case, fetch)
     if case in ("rollout", "papers", "coupon"):
         return evidence.ready(case, fetch, owns)
     if case == "delivery":
@@ -339,7 +342,9 @@ def snapshot(role):
 def replay(case, copies):
     if case in POLICIES:
         with cold_start(case, copies, include_folder=True) as (address, folder):
-            rows = POLICIES[case](partial(fetch, host=address), folder)
+            # A fresh reporter must still describe the original traffic capture.
+            evidence_dir = Path(".") if case == "latency" else folder
+            rows = POLICIES[case](partial(fetch, host=address), evidence_dir)
         for name, ok, detail in rows:
             if not ok:
                 return False, f"{name} with saved settings · {detail}"

@@ -12,7 +12,12 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 from catalog import checkout_draw
+import recovery
+import resilience
 import scenarios
+import telemetry
+
+DRILLS = {case: module for module in (telemetry, resilience, recovery) for case in module.POLICIES}
 
 HOST = "127.0.0.1"
 RETURN_RULES = ", ".join(f"rule-{n:03}" for n in range(100))
@@ -43,6 +48,8 @@ def header_budget(opts):
 
 
 def validate_policy(role, opts):
+    if role in DRILLS:
+        return DRILLS[role].validate(role, opts)
     scenarios.validate(role, opts)
     if role == "delivery" and opts.get("dedupe_by") not in ("attempt", "id", "sku"):
         raise ValueError("use dedupe_by attempt, id or sku")
@@ -75,6 +82,8 @@ def enqueue(item):
 
 def initialize(case):
     Path("notes.md").touch()
+    if case in DRILLS:
+        return DRILLS[case].initialize(case)
     if case in ("rollout", "papers", "coupon"):
         return scenarios.initialize(case)
     if case in ("checkout", "returns"):
@@ -280,6 +289,8 @@ class Service:
             return 200, {"service": self.role}
         if self.role == "proxy":
             return self.forward(method, path, body)
+        if self.role in DRILLS:
+            return DRILLS[self.role].handle(self, method, path, body, HOST, log)
         if self.role == "orders" and not (host == self.opts["host"] or host.startswith(HOST + ":")):
             log(f"rejected virtual host {host!r}, closing before response")
             return None

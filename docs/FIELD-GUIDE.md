@@ -82,6 +82,14 @@ Run `./breakfix list` on the host. Use `./breakfix start prices --web` to invest
 | `rollout` | Every fourth order fails | Each of four replicas handles two orders. Check creation and readback after a fresh start too. |
 | `papers` | An invoice is missing | Accepted invoices arrive once with the correct page count even after worker interruptions. |
 | `coupon` | A discount ends an hour early | Both stores honor the advertised local date through the last second of the day. |
+| `alerts` | No page for a sustained outage | Trigger on the third consecutive minute at or above 5%, ignore short spikes and clear promptly. |
+| `latency` | An empty performance report | Recover the successful order count and the nearest-rank p95 from this shift’s original log. |
+| `retries` | Nine calls for one quote | Bound retries, recover temporary reads and avoid duplicating a write when the response is lost. |
+| `probes` | Database trouble restarts the API | Distinguish readiness from liveness during warmup, a dependency outage, a hang and recovery. |
+| `deploy` | A release disappears | Honour the latest rollout intent per environment, including an explicit rollback. |
+| `ledger` | Payments cannot be read | Serve every confirmed entry from a separate SQLite copy while keeping the source evidence intact. |
+
+Each new `latency` or `ledger` attempt draws fresh data. You may recognise the incident and still need to measure it again. The [interview guide](INTERVIEW.md) suggests a follow-up question for each exercise.
 
 The desk identifies checks repeated after a fresh start. Rates, queue, events and space focus on the live service. Rates and queue also validate saved settings. An open prerequisite can leave the cold test pending. A fresh start proves that a new operation works with saved configuration. This test does not migrate historical data.
 

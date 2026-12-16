@@ -387,19 +387,19 @@ figure { margin: 0; min-width: 0 }
 .entries li p, #record .entries p { margin: .2rem 0 0; color: var(--soft); font-size: .9375rem; padding: 0 }
 #advice { border-top: 1px solid var(--line); padding-top: 1rem; text-wrap: pretty; margin-bottom: 1rem }
 .next { display: flex; flex-wrap: wrap; gap: .55rem; align-items: center }
-#probes { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .5rem }
-#probes button { justify-content: flex-start; text-align: left }
+#demo-probes { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .5rem }
+#demo-probes button { justify-content: flex-start; text-align: left }
 .target { margin-top: 1.65rem; padding-top: 1.25rem; border-top: 1px solid var(--line) }
 #practice .target h2 { font: 600 1rem/1.3 var(--sans); letter-spacing: -.015em; margin: 0 0 .45rem }
 .target p { color: var(--soft); font-size: .96rem }
 .resolved .target { display: none }
 .resolved .trace .map { border-color: var(--good) }
 .entries:focus-visible { outline-offset: 1px }
-#probes button, #repairs button, .primary, #retry {
+#demo-probes button, #repairs button, .primary, #retry {
   padding: .65rem 1rem; border: 1px solid var(--line); border-radius: .4rem; font-weight: 550;
 }
-#probes button[aria-pressed=true] { background: var(--wash); color: var(--signal); border-color: var(--signal) }
-#probes button:hover, #repairs button:hover { border-color: currentColor; color: var(--signal) }
+#demo-probes button[aria-pressed=true] { background: var(--wash); color: var(--signal); border-color: var(--signal) }
+#demo-probes button:hover, #repairs button:hover { border-color: currentColor; color: var(--signal) }
 .primary, #retry { border-color: transparent; background: var(--signal); color: var(--paper) }
 #retry { background: var(--good) }
 .primary:hover, #retry:hover { background: var(--ink) }
@@ -497,7 +497,7 @@ figure { margin: 0; min-width: 0 }
 #feed :focus-visible { outline-color: var(--success) }
 #activity:focus-visible { outline-offset: -3px }
 @media (max-width: 76rem) {
-  #probes { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  #demo-probes { grid-template-columns: repeat(2,minmax(0,1fr)) }
   :root { --gutter: 1.5rem }
   .sheet { grid-template-columns: 13.5rem minmax(0, 1fr) }
   h1 { font-size: 2.5rem }
@@ -509,7 +509,7 @@ figure { margin: 0; min-width: 0 }
   .live #hint { display: inline-flex; margin-left: .55rem }
 }
 @media (max-width: 59rem) {
-  #probes { grid-template-columns: repeat(3,minmax(0,1fr)) }
+  #demo-probes { grid-template-columns: repeat(3,minmax(0,1fr)) }
   .brief { grid-template-columns: minmax(0,1fr) }
   #lab-intro { margin-bottom: 1.4rem }
   #practice { grid-template-columns: minmax(0,1fr) }
@@ -534,7 +534,7 @@ figure { margin: 0; min-width: 0 }
   #result, #title { scroll-margin-top: 1.5rem }
 }
 @media (max-width: 44rem) {
-  #probes { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  #demo-probes { grid-template-columns: repeat(2,minmax(0,1fr)) }
 }
 @media (max-width: 51rem) {
   .sheet { display: block }
@@ -573,7 +573,7 @@ figure { margin: 0; min-width: 0 }
   .map figcaption { font-size: .9rem }
   .map small { font-size: .8rem }
   .console { padding: 1rem; min-height: 7.5rem }
-  #probes button { padding: .5rem .6rem; min-height: 2.75rem; gap: .4rem; font-size: .9rem }
+  #demo-probes button { padding: .5rem .6rem; min-height: 2.75rem; gap: .4rem; font-size: .9rem }
   #impact { font-size: 1.1rem; margin: .7rem 0 1.1rem }
   .command { padding-left: .8rem; gap: .5rem }
   .command .copy span { display: none }
@@ -599,7 +599,7 @@ figure { margin: 0; min-width: 0 }
   .jumps button { font-size: .875rem }
 }
 @media (max-width: 23rem) {
-  #probes svg, .modes svg, #import svg { display: none }
+  #demo-probes svg, .modes svg, #import svg { display: none }
 }
 @media (max-width: 24rem) {
   html:lang(ru) h1, html:lang(ru) .workspace h1 { font-size: min(2rem, 10.1vw) }

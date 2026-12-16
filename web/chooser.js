@@ -19,6 +19,18 @@
       "Сравните цену в ответе с последним обновлением в журнале. Его можно открыть командой logs."],
     coupon: [2, "Check whether the discount applied. What time did the store expect?",
       "Применена ли скидка? Какое время ожидал магазин?"],
+    alerts: [2, "Match one firing value to each minute. When should the first true appear?",
+      "Сопоставьте значения firing с минутами. Когда впервые ожидается true?"],
+    latency: [2, "Which two fields look implausible for a busy shift?",
+      "Какие два числа выглядят подозрительно для оживлённой смены?"],
+    probes: [2, "Read restart and traffic separately. Which decision could make a database outage worse?",
+      "Посмотрите отдельно на restart и traffic. Какое решение может усугубить сбой базы?"],
+    retries: [3, "Is attempts the number of retries or the total calls? Find the same ID in attempts.ndjson.",
+      "В attempts указаны повторы или все вызовы? Найдите тот же ID в attempts.ndjson."],
+    deploy: [3, "Which version is active when both jobs finish?",
+      "Какая версия активна после завершения обоих заданий?"],
+    ledger: [3, "Does the API process respond even though the ledger is unreadable?",
+      "Отвечает ли процесс API, когда платёжная база недоступна?"],
     events: [3, "Repeat the request. Which number keeps changing between responses?",
       "Повторите запрос. Какое число меняется от ответа к ответу?"],
     delivery: [3, "Compare the two shipment records. Which fields match and which are different?",
@@ -37,6 +49,8 @@
     all: Object.keys(labs),
     first: ["checkout", "uploads", "checkout:repeat"],
     reply: ["returns", "delivery", "papers"],
+    signals: ["alerts", "latency", "retries"],
+    recovery: ["probes", "deploy", "ledger"],
     edge: ["stock", "coupon", "rollout"]
   };
   const idOf = slot => slot.split(":")[0];
@@ -45,6 +59,8 @@
     all: ["All labs", "Все задания"],
     first: ["First shift", "Первое дежурство"],
     reply: ["Lost replies", "Потерянный ответ"],
+    signals: ["On-call signals", "Сигналы дежурного"],
+    recovery: ["Safe releases", "Безопасный релиз"],
     edge: ["Edge cases", "Пограничные случаи"]
   };
   const introductions = {
@@ -52,6 +68,10 @@
       "Начните с наставником. Затем сравните два запроса. В конце разберите другую причину того же 502 самостоятельно."],
     reply: ["Trace an uncertain write, a retry and a missing delivery. Which record proves that the work happened?",
       "Проследите запись, повтор и пропажу при доставке. По каким данным можно установить, что работа выполнена?"],
+    signals: ["Tune a page, reconstruct a percentile and count calls behind a single request. Which number would change your diagnosis?",
+      "Настройте оповещение, вычислите перцентиль и посчитайте вызовы за одним запросом. Какой показатель изменит ваш диагноз?"],
+    recovery: ["Separate health from readiness, replay a deployment race and recover payments. What would prove a rollback is safe?",
+      "Решите, когда пускать трафик, разберите гонку выкладок и восстановите платежи. Как убедиться, что откат безопасен?"],
     edge: ["Test an endpoint, a time boundary and an intermittent failure. How many successful probes are enough?",
       "Проверьте доступность сервиса, границу суток и нерегулярный сбой. Сколько успешных запросов достаточно?"]
   };
@@ -200,6 +220,9 @@
         const reflection = track === "first" ?
           pick("What did you observe on the second 502 that ruled out your first explanation?",
             "Какое наблюдение при втором 502 исключило вашу первую версию?") :
+          track === "signals" || track === "recovery" ?
+          pick("Interview question · Which tempting fix would you reject? Cite one measurement and one remaining risk.",
+            "Вопрос на собеседовании · От какого быстрого решения вы откажетесь? Назовите один замер и один оставшийся риск.") :
           pick("Which observation would you keep for your next shift?",
             "Какое наблюдение вы запишете для следующего дежурства?");
         txt("#track-desc", progress + "/" + path.length + " · " +

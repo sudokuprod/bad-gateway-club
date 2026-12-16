@@ -28,6 +28,17 @@ class Contracts(unittest.TestCase):
             self.assertTrue(all(ticket.values()))
             self.assertEqual(len(ticket["hints"]), 3)
 
+    def test_every_ticket_has_an_end_to_end_trial_and_a_visible_route(self):
+        import verify
+        import tools
+        self.assertEqual(CASES.keys(), verify.CASES.keys())
+        self.assertEqual(CASES.keys(), verify.EXPECTED.keys())
+        for case in CASES:
+            route = "/orders" if case in audit.PROXY else "/" + case
+            self.assertIn(route, tools.observe("POST", 8080, route, "HTTP 200"))
+            if case in audit.DRILLS:
+                self.assertIn(case, verify.COUNTEREXAMPLES)
+
     def test_listener_without_failure_is_not_ready(self):
         with patch.object(audit, "owns", return_value=True), patch.object(audit, "fd_count", return_value=6), \
                 patch.object(audit, "fetch", return_value=(200, {})):

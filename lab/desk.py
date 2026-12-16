@@ -179,6 +179,10 @@ def main(args):
         example = {
             "delivery": '{"id":"trial","attempt":"r1","sku":"tea"}',
             "prices": '{"id":"trial","cents":450}',
+            "alerts": '{"id":"sample","samples":[5,5,5,4]}',
+            "probes": '{"id":"api-7","state":"dependency"}',
+            "retries": '{"id":"quote-7","state":"overload"}',
+            "deploy": '{"id":"race"}',
             "papers": '{"id":"trial","interrupt":"before"}',
             "coupon": '{"id":"east","day":"2028-02-29","at":"2028-02-29T21:59:59Z"}',
         }.get(case, '{"id":"trial"}')

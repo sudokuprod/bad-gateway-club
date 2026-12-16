@@ -29,10 +29,16 @@ In either mode, change one thing, run `check` and test a reason the failure coul
 | Rollout | Missing replica, partial routing or all traffic sent to a single worker | Compare an entire rotation with the live listeners and per-replica observations | Eight orders round-trip through the public endpoint. Each of four replicas accounts for two orders and serves its own records |
 | Papers | Backlog, dropped job or a duplicate hiding another loss | Compare accepted and delivered IDs, page counts and worker lifecycle | Three unique invoices arrive exactly once across two controlled interruptions and one normal job |
 | Coupon | Invalid campaign or wrong interpretation of the end of the local day | Compare the time in the request with local midnight in each store | Two regions, two calendar boundaries and three instants per boundary give twelve correct decisions |
+| Alerts | Missed incident or excessive sensitivity | Replay the same error rate for different lengths of time | A single high minute stays quiet. Sustained errors trigger a page, clear and trigger a second time |
+| Latency | Missing traffic, wrong population or wrong measurement | Compare the columns in access.tsv and account for requests without a total duration | A fresh report matches both count and nearest-rank p95 on an intact log |
+| Retries | Many callers or repeated attempts | Follow one ID through the attempt journal and count provider calls and commits | An overloaded read stays within budget, a transient read recovers and an uncertain write happens once |
+| Probes | Dead worker or dependency failure | Compare heartbeat and serving capability with two separate decisions | Only a hung worker requests a restart. Only healthy workers receive traffic |
+| Deploy | Newer job or newer binary | Reconstruct the job order, version and environment separately | Delayed work cannot undo a new deployment or rollback. Staging and production remain independent |
+| Ledger | Broken file, old snapshot or a gap in an otherwise current copy | Compare confirmed amounts and sequence numbers against each snapshot | The API summary and the restored database agree with all confirmations. Originals remain intact |
 
 ## Paths and transfer
 
-**First shift** introduces a probe and a way to interpret it. The next exercise asks learners to choose their own command first. The replay starts without suggested probes. In the two other paths, the end of the sequence changes the business operation while keeping the diagnostic question. Each path is optional.
+**First shift** introduces a probe and a way to interpret it. The next exercise asks learners to choose their own command first. The replay starts without suggested probes. The other paths follow the same progression, from guided observation to an independent investigation. The two interview paths end with a question about a tempting fix and the risk it would leave. Each path is optional.
 
 If the learner needs help, start with the actual obstacle. The fifth step distinguishes using the tool, seeing no effect and getting a partial recovery. A saved file or a rejected reload leads to a question about application of the change. A failed check leads to another observation. Diagnostic questions never submit commands. Identical route labels can describe different bodies, so the desk leaves ambiguous responses in Bash and the timeline.
 
@@ -62,10 +68,14 @@ The cold checks for delivery, uploads, prices, rollout, papers and coupon replay
 
 In rollout the router distributes requests across four actual processes. The starting fault varies. Papers uses a local broker with an in-memory queue and synthetic document files. The check interrupts workers before and after the output write. It does not test the loss of the broker itself. Coupon uses fixed UTC offsets and deterministic instants around a leap day and a year boundary. Daylight saving transitions are outside its scope.
 
+The two [interview paths](INTERVIEW.md) also repeat their checks against fresh service processes. In Latency the original capture stays in place. The checker regenerates the expected data from the pinned draw, checks the file and independently calculates the two numbers. It grades the report, never a learner script. Ledger starts with a damaged SQLite image. Its recovery test stages the standalone database and source files in a private directory. It covers snapshot reconciliation only. It does not replay a write-ahead log.
+
+Alerts evaluates discrete one-minute buckets. A series always starts from a clear state. Probes models one supervisor decision for each supplied state. Retries journals calls to a simulated provider without wall-clock backoff. Deploy replays jobs in completion order with a unique integer start order. These exercises use ordinary HTTP and files in the sandbox. They install no cluster, alert manager or CI runner.
+
 ## Coding exercises under consideration
 
 1. **Client retry logic** could build on delivery. Have learners implement a client that handles a lost reply, preserves the event payload across attempts and stays within a retry budget.
-2. **Log parsing in Bash** belongs in a follow-up on observability. Include empty and unreadable files, path quoting, ties, different sample sizes and a documented nearest-rank percentile. Compare typed JSON values.
+2. **Reusable Bash log parser** could extend Latency beyond a single shift report. Include empty and unreadable files, path quoting, ties, different sample sizes and a documented nearest-rank percentile. Compare typed JSON values.
 3. **Concurrent collection** needs a deterministic test harness first. Use controlled barriers, several limits, cancellation from outside the collector and a deadline that includes queue time. Check that work stops and resources close.
 
 None of these coding exercises ships in the learner image.

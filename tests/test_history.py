@@ -23,6 +23,15 @@ class History(unittest.TestCase):
     def setUp(self):
         self.enterContext(contextlib.chdir(self.enterContext(tempfile.TemporaryDirectory())))
 
+    def test_attempt_journal_allows_appends_but_invalidates_on_hard_links(self):
+        journal = Path("attempts.ndjson")
+        journal.touch()
+        before = history.fingerprint("retries")
+        journal.write_text('{"attempt":1}\n')
+        self.assertEqual(before, history.fingerprint("retries"))
+        Path("other").hardlink_to(journal)
+        self.assertNotEqual(before, history.fingerprint("retries"))
+
     def test_reads_have_no_side_effects_and_only_checks_affect_repeats(self):
         self.assertEqual(history.events(), [])
         self.assertIsNone(history.latest())
