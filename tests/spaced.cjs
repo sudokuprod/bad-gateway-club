@@ -98,9 +98,12 @@ async function practice(browser) {
   assert(await el("#verdict.fail").isVisible());
   await cmd("sed -i s/retention=none/retention=memory/ delivery.conf && reload delivery");
   await progress();
-  assert.equal(await el("#spaced-replay").count(), 0);
+  // Stock and the independent delivery replay are two distinct recoveries
+  // since rates. That lab now has its own second cause.
+  assert(await el("#spaced-replay").isVisible());
+  assert.equal(await el("dialog .study-content h3").first().textContent(), "Повтор · Расчёт доставки — 503");
   const topic = el(".study-skills tbody tr").filter({hasText:"Доставка и повторы"});
-  assert.deepEqual(await topic.locator("td").allTextContents(), ["1/5","1","1","1"]);
+  assert.deepEqual(await topic.locator("td").allTextContents(), ["1/7","1","1","1"]);
   await inspect("complete");
   await backToCatalogue();
   await page.keyboard.press("Escape");

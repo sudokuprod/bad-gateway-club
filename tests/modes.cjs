@@ -136,7 +136,11 @@ async function scenario(browser) {
     assert.equal(await page.locator("#preview-target li").count(), 3);
     const list = () => page.locator("#lab-rows button:visible").evaluateAll(nodes => nodes.map(n => n.dataset.case));
     const catalogueIDs = await list();
-    assert.equal(catalogueIDs.length, 39);
+    assert.equal(catalogueIDs.length, 46);
+    await click("#quick-topics [data-topic='5']");
+    assert((await list()).includes("artifact") && !(await list()).includes("checkout"));
+    assert.equal(await page.inputValue("#lab-skill"), "5");
+    await click("#quick-topics [data-topic=all]");
     const groups = await page.locator("#lab-skill option").evaluateAll(nodes => nodes.slice(1).map(n => n.value));
     const bySkill = [];
     for (const group of groups) {
@@ -166,6 +170,9 @@ async function scenario(browser) {
     await click("#clear-filters");
     await click("#path-shortcut");
     assert.deepEqual(await list(), ["checkout","uploads","checkout:repeat"]);
+    assert.equal(await page.locator("#path-steps button").count(), 3);
+    await click("#path-steps button:nth-child(2)");
+    assert.equal(await page.locator("#path-steps button:nth-child(2)").getAttribute("aria-current"), "step");
     await click("#path-shortcut");
     const onPaths = new Set();
     for (const track of await page.locator("#path-compact option").evaluateAll(nodes => nodes.slice(1).map(n => n.value))) {

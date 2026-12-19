@@ -92,6 +92,15 @@ async function run(browser) {
   await audit("decision");
   await click("#back-probes");
   await click("#fix");
+  async function prove(refused) {
+    const right = refused ? 0 : 1;
+    if (await page.locator("#demo-question").isVisible()) {
+      await click("#demo-question [data-option='" + (1-right) + "']");
+      assert(await page.locator("#repairs").isHidden());
+      await click("#demo-question [data-option='" + right + "']");
+    }
+  }
+  await prove(original.includes("ConnectionRefusedError"));
   await click("#repairs button:last-child");
   assert.match(await text("#output"), /HTTP 502/);
   assert.match(await text("#actions"), /Still failing/);
@@ -102,6 +111,7 @@ async function run(browser) {
     const refused = log.includes("ConnectionRefusedError");
     assert.equal(refused === original.includes("ConnectionRefusedError"), n === 0);
     await click("#fix");
+    await prove(refused);
     await click("#repairs button:nth-child(" + (refused ? 2 : 1) + ")");
     assert.match(await text("#output"), /HTTP 502/);
     await click("#fix");
@@ -177,10 +187,11 @@ async function run(browser) {
   await page.fill("#reader-query", "");
   const cases = await page.evaluate(() => Object.keys(INCIDENTS).filter(id => id !== "checkout"));
   assert.deepEqual(cases.sort(), [
+    "artifact","backup","pipeline","regression","slowquery","starvation","zombies",
     "alerts","backlog","billing","blindspot","canary","clients","copilot","coupon","cutover","delivery","deploy","digest","drain",
     "evals","events","flush","inference","latency","ledger","modelgate","papers","prices","probes","profile","queue","rates",
     "receipt","report","retries","returns","rollback","rollout","space","stock","storage","storefront","uploads","writers"
-  ]);
+  ].sort());
   for (const caseId of cases) {
     await click("[data-id=" + caseId + "]");
     assert.equal(await text("#start"), "./bgc start " + caseId + " --web");
@@ -189,6 +200,8 @@ async function run(browser) {
     assert.equal(await page.locator("#checks tr").count(), 1);
     assert(await page.locator("[data-id=" + caseId + "] svg").evaluate(el => el.getBBox().width > 0));
     await click("[data-phase='1']");
+    assert.equal(await page.locator("#reader-criteria [data-outcome=pass]").count(),3,caseId);
+    assert(await page.locator("#comparison").isVisible());
     assert.match(await text("#title"), /restored/);
     await click("[data-phase='0']");
     await fit();
@@ -265,7 +278,7 @@ async function run(browser) {
     assert.equal((await page.request.post(source)).status(),501);
   }
   assert.deepEqual(errors,[]);
-  console.log("PASS 39 cases, replay branches, recovery, hints, keyboard, imports, 320–1366, large text, file access");
+  console.log("PASS 46 cases, replay branches, recovery, hints, keyboard, imports, 320–1366, large text, file access");
   await page.close();
 }
 

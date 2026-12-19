@@ -28,13 +28,16 @@ Export runs a new check and reads the timeline, `notes.md` up to 64 KiB and the 
 
 | Mode | Access |
 | --- | --- |
-| Local `web/index.html` or `preview.py` | Offline demo and report viewer. The preview serves ten fixed files on IPv4 loopback and has no access to Docker or the live lab. Imported reports render as text in the tab and carry no proof of authenticity. |
+| Local `web/index.html` or `preview.py` | Offline demo and report viewer. The preview serves eleven fixed files on IPv4 loopback and has no access to Docker or the live lab. Imported reports render as text in the tab and carry no proof of authenticity. |
+| `showcase.py` | One read-only page with synthetic lab captures and bundled fonts. It can be opened as a local file or served on IPv4 loopback. A content security policy restricts embedded scripts and styles by digest and disables connections. |
 | `--watch` | Read-only checks and timeline. Type in the original terminal. The server has no terminal endpoint. |
 | `--web` | An interactive Bash shell in the selected container, checks and timeline. Anyone with the live link and access to the listener can control this shell when it is available. |
 
 Both live modes require an interactive launch. Each invocation binds a host listener to `127.0.0.1` and creates a fresh 128-bit key. Keep the link private. The key travels to the browser in the URL fragment. The interactive page hides that fragment and keeps the key in the current history entry for reloads. The original link may remain in browser or system history. Use the launcher locally and never forward the port or put a reverse proxy in front of it.
 
 The listener verifies the exact Host and any Origin header, disables HTTP caching and grants no cross-origin access. `GET /state` requires the key as a bearer token. A background thread reads the verified container independently of HTTP requests. The snapshot contains the ticket ID, session name, status, timeline and latest valid check. Note text becomes “Note added”. Shell input, note files and log tails stay out of this snapshot. Reading it sends no service probes.
+
+The portable build takes its fixed probes and public check rows from fresh test containers only. Never substitute personal exports or terminal history. The live desk receives a comparison choice only after a recorded probe or check. It receives a short opening observation once the primary check passes. The pager exercise uses a local socket pair with synthetic acknowledgements. It has no destination setting or external callback.
 
 The interactive snapshot also carries bounded traffic and worker measurements. Each service retains up to 1,024 completion records on tmpfs with time, elapsed duration, status, method and a route code. The host validates the numeric fields, reconstructs fixed route families and exposes at most 64 recent entries across services. The graph covers up to 30 seconds at the primary service. Worker CPU time and resident pages come from the lab's process table. The read-only observer removes these measurements. The interactive desk can wait for a new snapshot by sending its last `X-BGC-Revision`. Terminal output activity wakes the sampler. Command text is never parsed for this purpose.
 

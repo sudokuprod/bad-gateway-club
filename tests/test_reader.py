@@ -21,6 +21,38 @@ class Reader(unittest.TestCase):
         self.assertFalse(any(f.is_symlink() for f in files))
         self.assertEqual({f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in files}, expected)
 
+    def test_difficulty_tables_cover_the_live_catalogue_once(self):
+        for name in ("README.md", "README.ru.md"):
+            lines = (ROOT / name).read_text().splitlines()
+            listed = []
+            for line in lines:
+                group = re.match(r"^\| [^|]+ · (\d+) \| (.+) \|$", line)
+                if group:
+                    ids = re.findall(r"\x60([a-z]+)\x60", group[2])
+                    self.assertEqual(len(ids), int(group[1]), line)
+                    listed.extend(ids)
+            self.assertCountEqual(listed, CASES.keys())
+
+    def test_read_only_showcase_uses_fixed_recordings_and_no_terminal(self):
+        import showcase
+        page = showcase.build().decode()
+        self.assertIn("connect-src 'none'", page)
+        self.assertNotIn("terminal.js", page)
+        self.assertNotIn("chooser.js", page)
+        self.assertNotIn("<script defer src=", page)
+        self.assertNotIn(str(ROOT), page)
+        self.assertFalse(hasattr(showcase.PublicReader, "do_POST"))
+        for source in re.findall(r"<script>(.*?)</script>", page, re.S):
+            self.assertIn(showcase.digest(source), page)
+        archive = json.loads((ROOT / "web/recordings.json").read_text())
+        self.assertEqual(archive.keys(), CASES.keys())
+        for case, (first, second) in archive.items():
+            self.assertNotEqual(first["output"], second["output"], case)
+            for draw in (first, second):
+                self.assertEqual([r["passed"] for r in draw["reports"]], [False, True, False])
+                self.assertTrue(all(r["case"] == case for r in draw["reports"]))
+                self.assertNotRegex(str(draw), r"#(?:desk|choose|live)=[a-f0-9]{32}")
+
     def test_terminal_distribution(self):
         self.check_distribution("vendor", {
             "LICENSE-addon-fit": "e256f01188af527e4d06d21d06fbf785ae9c50d4b328bf03cbe0ba7f0aa4228f",
@@ -84,7 +116,7 @@ class Reader(unittest.TestCase):
         from engine import BASE
         self.assertIn("docker pull " + BASE, (ROOT / "web/index.html").read_text())
         self.assertEqual(set(preview.ASSETS), {
-            "index.html", "desk.css", "desk.js", "data.js", "ru.js", "locale.js",
+            "index.html", "desk.css", "training.js", "desk.js", "data.js", "ru.js", "locale.js",
             "fonts/onest-cyrillic.v1.woff2", "fonts/onest-latin.v1.woff2",
             "fonts/sofia-sans-extra-condensed-cyrillic.v1.woff2", "fonts/sofia-sans-extra-condensed-latin.v1.woff2",
         })

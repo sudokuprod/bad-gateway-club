@@ -1,4 +1,5 @@
 """Refresh the static reader after a local synthetic matrix run."""
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -37,8 +38,35 @@ def replays(report):
     return result
 
 
+def recordings(report, runs):
+    """Pair only fixed synthetic diagnostic output and sanitized measurements."""
+    examples = {}
+    if set(runs) != set(CASES):
+        raise ValueError("Missing guided captures")
+    for case in CASES:
+        draws = []
+        for output, suffix in zip(runs[case], ("", "-alt"), strict=True):
+            rows = report["cases"][case + suffix]
+            if rows["codes"] != [1, 1, 0, 0, 1] or len(output) != 4:
+                raise ValueError("Incomplete verification")
+            checks = [{k: rows[stage][k] for k in ("case", "checkedAt", "passed", "checks")}
+                      for stage in ("initial", "restored", "rejected")]
+            draws.append(dict(output=output, reports=checks))
+        examples[case] = draws
+    return examples
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--showcase", action="store_true", help="also package the synthetic guided captures")
+    args = parser.parse_args()
     measurements = json.loads((root / "out/verification.json").read_text())
+    if args.showcase:
+        captures = json.loads((root / "out/synthetic.json").read_text())
+        archive = recordings(measurements, captures)
+        (root / "web/recordings.json").write_text("{\n" + ",\n".join(
+            f'  "{key}":' + json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
+            for key, rows in archive.items()) + "\n}\n")
     data = samples(measurements)
     (root / "web/data.js").write_text(
         "// Recorded synthetic checks. Regenerate with tests/samples.py.\n"

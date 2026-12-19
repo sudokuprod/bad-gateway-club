@@ -61,6 +61,34 @@ function selectField(control) {
 
 // Preview obligations are descriptive. Only a measured report can mark a check as passed.
 const criteria = {
+  slowquery: [
+    ["SQLite uses indexed search", "Both exact matches returned", "New inserts visible after restart"],
+    ["Поиск SQLite по индексу", "Оба точных совпадения на месте", "Новые строки видны и после перезапуска"]
+  ],
+  regression: [
+    ["Prove adjacent good and bad builds", "Spend at most four comparisons", "Reproduce the boundary after restart"],
+    ["Подтверждены соседние сборки до и после сбоя", "Не больше четырёх сравнений", "Повтор после перезапуска"]
+  ],
+  artifact: [
+    ["Production matches the tested bytes", "A failing smoke test stops promotion", "Staging stays unchanged"],
+    ["В проде проверенный файл", "Провал smoke-теста останавливает выпуск", "Стенд не изменился"]
+  ],
+  pipeline: [
+    ["At most 11 ticks on two runners", "All three gates can block a release", "New dependencies installed after a lock change"],
+    ["До 11 тактов на двух исполнителях", "Сохранены три обязательные проверки", "Изменившиеся зависимости обновлены"]
+  ],
+  backup: [
+    ["No gaps, losses or duplicate payments", "Keep the source ZIP, restore separately", "Repeat from a clean start"],
+    ["Все платежи на месте без дублей", "Архив цел, результат в отдельной папке", "Восстановление повторяется с нуля"]
+  ],
+  zombies: [
+    ["No child left waiting for collection", "Keep all exit codes including errors", "Repeat with a new parent"],
+    ["Родитель собрал всех потомков", "Сохранены коды выхода и ошибки", "Повтор с новым родителем"]
+  ],
+  starvation: [
+    ["Each interactive wait ≤1 tick", "No dropped jobs or queue reordering", "Same guarantees after restart"],
+    ["Запрос API ждёт не больше такта", "Очереди обработаны по порядку без потерь", "Гарантии сохраняются после перезапуска"]
+  ],
   checkout: [
     ["Create and read back 5/5 orders on :8080","Both services stay up","A new order passes after restart"],
     ["Создать и прочитать 5 из 5 заказов через :8080","Оба сервиса работают","Новый заказ проходит после перезапуска"]
@@ -70,16 +98,16 @@ const criteria = {
     ["Расчёт для севера работает на :8080","Файл региона читает только владелец","Процесс и настройки сохранены"]
   ],
   stock: [
-    ["Reservations work on :8080","One process and one listener","Same client after restart"],
-    ["Бронь проходит через :8080","Один процесс и один слушающий сокет","После запуска клиент тот же"]
+    ["Read all 5 reservations on :8080","Original neighbor on :8082, no spare listener","Both endpoints survive restart"],
+    ["Все 5 броней читаются через :8080","Сосед на :8082, лишних сокетов нет","Оба адреса работают после перезапуска"]
   ],
   space: [
     ["At least 110 MiB free in /work","New exports appear in audit.log","The original process stays up"],
     ["В /work свободно от 110 МиБ","Новые выгрузки видны в audit.log","Исходный процесс работает"]
   ],
   events: [
-    ["Fewer than 20 open files between batches","Every new event reaches journal.ndjson","Keep the original collector"],
-    ["Между сериями открыто менее 20 дескрипторов","Каждое событие попало в journal.ndjson","Коллектор тот же"]
+    ["Under 20 open files and ≤240 KiB retained","Every new event reaches journal.ndjson","Keep the original collector"],
+    ["До 19 открытых файлов и до 240 КиБ буферов","Каждое событие попало в journal.ndjson","Коллектор тот же"]
   ],
   returns: [
     ["Write and read 5/5 returns on :8080","JSON up to 4096 bytes works","Keep orders.local across restart"],
@@ -114,8 +142,8 @@ const criteria = {
     ["Скидка работает до 23:59:59 включительно","С местной полуночи скидки нет","Проверить UTC+02 и UTC−05"]
   ],
   alerts: [
-    ["Page on minute 3 at ≥5% errors","Clear on the first minute below 5%","Each replay starts fresh"],
-    ["Тревога на 3-й минуте при ≥5% ошибок","Сброс в первую минуту ниже 5%","Каждый повтор начинает новый ряд"]
+    ["Page on minute 3 at ≥5% errors","Ignore spikes, clear below 5%","One acknowledged page and clear per incident"],
+    ["Тревога на 3-й минуте при ≥5% ошибок","Без всплесков, сброс ниже 5%","Один вызов и один отбой с подтверждением"]
   ],
   latency: [
     ["Count timed /orders 2xx responses","p95 uses rank ⌈0.95 × count⌉ by total_ms","Save in latency.conf, preserve log and seed"],
@@ -130,8 +158,8 @@ const criteria = {
     ["Трафик получают готовые процессы","Перезапуск только при зависании","Проверить старт, сбой зависимости и возврат"]
   ],
   deploy: [
-    ["Newest start wins per environment","Completion order does not matter","An explicit rollback can ship an older build"],
-    ["В каждом окружении побеждает последний запуск","Порядок завершения не важен","Откат на старую версию разрешён"]
+    ["Newest start wins per environment","Running artifact matches selected build","An explicit rollback can ship an older build"],
+    ["В каждом окружении побеждает последний запуск","Запущенный файл совпадает с выбранной сборкой","Откат на старую версию разрешён"]
   ],
   ledger: [
     ["Serve restored.db","Match all seq and cents in confirmed.csv exactly","Preserve originals and test a fresh start"],
@@ -142,8 +170,8 @@ const criteria = {
     ["Одна отправка после перезапуска","При повторе та же квитанция","Второй заказ того же товара отправлен отдельно"]
   ],
   billing: [
-    ["One charge per event","2¢ before minute 60, then 4¢","Count separate calls to the same API"],
-    ["Одно начисление за событие","До 60-й минуты 2 цента, затем 4","Разные вызовы одного API учтены"]
+    ["Charge once at the original 2¢ or 4¢ rate","Keep separate calls to the same API","Repeat with saved settings after restart"],
+    ["По одному начислению по исходной ставке 2 или 4 цента","Разные вызовы одного API учтены","Повтор после перезапуска с сохранёнными настройками"]
   ],
   drain: [
     ["Finish every accepted order","No traffic during warm-up","Route to the worker again when ready"],
@@ -154,24 +182,24 @@ const criteria = {
     ["Очередь разобрана после двух всплесков","Каждый принятый ID доставлен один раз","В работе до 4 заданий"]
   ],
   clients: [
-    ["Both client trust stores work","Known hostnames pass","Unknown names and unrelated roots fail"],
-    ["Оба набора доверенных корней работают","Известные имена приняты","Чужие имена и корни отклонены"]
+    ["Both clients reach the listed host","Reject unknown names and unrelated roots","Repeat with saved settings after restart"],
+    ["Оба клиента подключаются к указанному узлу","Чужие имена и корни отклонены","Повтор после перезапуска с сохранёнными настройками"]
   ],
   cutover: [
     ["New calls reach green by tick 3","Earlier blue request finishes","Repeat after restart"],
     ["К шагу 3 новые вызовы идут в green","Прежний запрос в blue завершён","Повтор после перезапуска"]
   ],
   storage: [
-    ["Write 3 exports within 8 files","Keep 2 pending files byte for byte","Only retire acknowledged work"],
-    ["Записать 3 выгрузки при лимите 8 файлов","2 ожидающих файла сохранены побайтно","Убраны только подтверждённые"]
+    ["Write 3 exports within 8 files","Preserve both pending files byte for byte","Repeat with saved settings after restart"],
+    ["Записать 3 выгрузки при лимите 8 файлов","Оба ожидающих файла сохранены побайтно","Повтор после перезапуска с сохранёнными настройками"]
   ],
   writers: [
-    ["Commit each increment once","Keep both changes and close the first transaction","The next write succeeds"],
-    ["Оба изменения учтены по одному разу","Первая транзакция закрыта","Следующая запись проходит"]
+    ["The second credit succeeds","Apply both credits once and release the lock","Repeat with saved settings after restart"],
+    ["Вторая операция проходит","Обе суммы зачислены по одному разу, блокировка снята","Повтор после перезапуска с сохранёнными настройками"]
   ],
   profile: [
-    ["Author sees the edit immediately","Other readers use the replica","Return to the replica once caught up"],
-    ["Правка сразу видна автору","Другие читатели используют реплику","После синхронизации автор возвращается на неё"]
+    ["The author sees the edit immediately","Other readers and synchronized reads use the replica","Repeat with saved settings after restart"],
+    ["Правка сразу видна автору","Другие читатели и автор после синхронизации читают с реплики","Повтор после перезапуска с сохранёнными настройками"]
   ],
   report: [
     ["p95 uses timed successes","Error rate covers all requests","Missing durations counted separately"],
@@ -186,8 +214,8 @@ const criteria = {
     ["Обе версии API читают сохранённое имя","Параллельные настройки сохранены","Повтор после отката"]
   ],
   inference: [
-    ["At most 800 ms per summary","At most 12 credits","Keep the measured signal and source"],
-    ["До 800 мс на сводку","Не более 12 кредитов","Замер и источник сохранены"]
+    ["At most 800 ms and 12 credits per summary","Keep the measured signal and source","Repeat with saved settings after restart"],
+    ["До 800 мс и 12 кредитов на сводку","Замер и источник сохранены","Повтор после перезапуска с сохранёнными настройками"]
   ],
   evals: [
     ["At least 4 distinct examples per language","Success ≥75% in each language","Eligible releases can ship"],
@@ -202,20 +230,20 @@ const criteria = {
     ["Откат при потере качества или росте цены хотя бы в одном языке","Каждый запрос завершён один раз","Здоровые версии выходят"]
   ],
   storefront: [
-    ["Both carts correct in either order after edits","Unknown shop gets no data","Two cache hits per run"],
-    ["Обе корзины верны при смене порядка и после правки","Чужой магазин не получает данных","Два попадания в кеш за опыт"]
+    ["Isolate both carts and reject unknown shops","Two cache hits per run","Repeat with saved settings after restart"],
+    ["Корзины изолированы, чужому магазину доступ закрыт","Два попадания в кеш за опыт","Повтор после перезапуска с сохранёнными настройками"]
   ],
   blindspot: [
-    ["Count failures, distinguish gaps from zeros","Page once per outage or two missing windows","Rearm after recovery"],
-    ["Ошибки учтены, пропуски отделены от нулей","Одна тревога на сбой или два пропуска подряд","Новый сбой виден после восстановления"]
+    ["Count failures, distinguish gaps from zeros","One page per outage or two missing windows, then rearm","Repeat with saved settings after restart"],
+    ["Ошибки учтены, пропуски отделены от нулей","Одна тревога на сбой или два пропуска с повтором при новом сбое","Повтор после перезапуска с сохранёнными настройками"]
   ],
   digest: [
-    ["Both shifts published in a clean process","Each order counted once on rerun","Source journal unchanged"],
-    ["В чистом процессе вышли обе сводки","При повторе каждый заказ учтён один раз","Исходный журнал цел"]
+    ["Both shifts published in a clean process","Count each order once and preserve the journal","Repeat with saved settings after restart"],
+    ["В чистом процессе вышли обе сводки","Заказ учтён один раз, исходный журнал цел","Повтор после перезапуска с сохранёнными настройками"]
   ],
   flush: [
-    ["All 3 IDs survive either stop","Reject late intake","No duplicates in a new worker"],
-    ["Все 3 ID сохранены в обеих точках остановки","Поздний запрос отклонён","В новом процессе нет дублей"]
+    ["All 3 IDs survive either stop","Reject late work and handle retries once","Repeat with saved settings after restart"],
+    ["Все 3 ID сохранены в обеих точках остановки","Поздний запрос отклонён, повтор не вызвал дубль","Повтор после перезапуска с сохранёнными настройками"]
   ],
 };
 
@@ -225,9 +253,29 @@ function renderCriteria(node, id) {
     caption("li", () => criteria[id]?.[isRussian() ? 1 : 0]?.[i] || translate(INCIDENTS[id].goal))));
 }
 
+const keywords = {
+  slowquery: "SQL SQLite EXPLAIN SELECT index индекс план запроса оптимизация",
+  writers: "SQL SQLite lock транзакции блокировки",
+  ledger: "SQL SQLite backup restore бэкап резервная копия",
+  regression: "CI/CD git bisect поиск регрессии сборка релиз",
+  artifact: "CI/CD sha256 хеш хэш контрольная сумма артефакт",
+  pipeline: "CI/CD DAG кеш кэш build сборка зависимости",
+  backup: "ZIP replay restore RPO бэкап восстановление резервная копия",
+  zombies: "Linux child waitpid процессы зомби процесс",
+  starvation: "worker scheduler queue планировщик очередь голодание",
+  alerts: "pager alertmanager мониторинг оповещение",
+  events: "Linux FD memory leak память утечка дескрипторов",
+  uploads: "HTTP 413 504 timeout сеть таймаут",
+  stock: "Linux port listen address in use конфликт портов",
+  cutover: "DNS TTL keepalive pool пул соединений",
+  deploy: "CI/CD sha256 rollback откат релиз",
+  evals: "AI LLM ИИ evals качество", modelgate: "AI LLM ИИ rollout canary канарейка",
+  inference: "AI LLM ИИ токены бюджет latency", copilot: "AI LLM ИИ ответ подсказка"
+};
+
 function ticketSearch(id) {
   const tickets = [INCIDENTS[id], window.RU_CASES?.[id]];
-  return [id, services[id], ...tickets.flatMap(t => t ? [t.title, t.impact] : [])].join(" ").toLowerCase();
+  return [id, services[id], keywords[id], ...tickets.flatMap(t => t ? [t.title, t.impact] : [])].join(" ").toLowerCase();
 }
 
 function announce(text) {
@@ -268,29 +316,11 @@ function renderTicket(report, stale = false) {
 
 function ticketCriteria(report, reveal) {
   const target = $("#reader-criteria");
-  const checkout = now.id === "checkout";
-  const live = document.body.classList.contains("live");
-  target.hidden = live && !checkout;
+  target.hidden = !TRAINING[now.id];
   $("#goal").hidden = !target.hidden;
   if (target.hidden) return;
   renderCriteria(target, now.id);
-  if (!checkout) return;
-  if (!report || $(".report").classList.contains("stale")) return;
-  // A replay, a disconnected desk or a skipped cold check must never invent a pass.
-  const checks = new Map(report.checks.map(row => [row.name, row.ok]));
-  const steps = [["Customer request", "Order integrity"], ["Service path"], ["Saved route", "Cold start"]];
-  steps.forEach((names, i) => {
-    const item = target.children[i];
-    const missing = names.some(name => !checks.has(name));
-    const show = report.passed || reveal || checks.get("Customer request");
-    if (missing || !show) {
-      if (i === 2 && !checks.has("Cold start")) item.append(caption("small", "Not run"));
-      return;
-    }
-    const ok = names.every(name => checks.get(name) === true);
-    item.dataset.outcome = ok ? "pass" : "fail";
-    item.append(caption("small", ok ? "Pass" : "Fail"));
-  });
+  measuredCriteria(target, now.id, report, reveal, $(".report").classList.contains("stale"));
 }
 
 function renderChecks(report, reveal = false) {
@@ -332,7 +362,10 @@ function renderChecks(report, reveal = false) {
 
 function renderReport() {
   const imported = now.report?.case === now.id;
-  const report = imported ? now.report : SAMPLES[now.id][now.phase];
+  const pair = window.fieldPair?.(now.id) || SAMPLES[now.id];
+  const report = imported ? now.report : pair[now.phase];
+  comparison(report, !imported && now.phase ? pair[0] : null, report.timeline);
+  window.fieldReplay?.(now.id, imported);
   renderTicket(report);
   $("#samples").hidden = imported;
   $("#reset").hidden = !imported;
@@ -341,7 +374,7 @@ function renderReport() {
   }
   const origin = () => imported ? translate("Imported session") + " " + report.session : translate("Sample run");
   label("#source", () => origin() + " · " + utc(report.checkedAt) + " UTC");
-  renderChecks(report);
+  renderChecks(report, now.phase === 2);
   $("#evidence").onclick = () => renderChecks(report, $("#evidence").getAttribute("aria-expanded") !== "true");
   for (const tab of $("#record").children) tab.open = false;
   $("#history").hidden = !report.timeline?.length;
@@ -381,6 +414,18 @@ function startCommand() {
   $("#start").textContent = "./bgc start " + now.id + ($("#with-web").checked ? " --web" : "");
 }
 
+function revealSelected() {
+  requestAnimationFrame(() => {
+    const list = $("#incidents");
+    const selected = list.querySelector("button[aria-current]");
+    if (!selected || !menu.open || selected.hidden) return;
+    const {top, bottom} = selected.getBoundingClientRect();
+    const bounds = list.getBoundingClientRect();
+    if (top < bounds.top || bottom > bounds.bottom)
+      list.scrollTop += (top + bottom - bounds.top - bounds.bottom) / 2;
+  });
+}
+
 function choose(id, focus = true) {
   now.id = id;
   now.phase = 0;
@@ -404,6 +449,7 @@ function choose(id, focus = true) {
   $("#hints").replaceChildren();
   $("#more").hidden = false;
   menu.open = !narrow.matches;
+  revealSelected();
   setMode(id === "checkout" && now.report?.case !== id);
   if (focus) $("#title").focus();
 }
@@ -650,13 +696,40 @@ function deciding(enabled) {
   $("#investigate").hidden = enabled;
   $("#decision").hidden = !enabled;
   $("#fix").hidden = enabled;
-  if (enabled) $("#decision h2").focus();
+  if (enabled) {
+    const box = $("#demo-question");
+    const plans = $("#repairs");
+    plans.hidden = !shift.proven;
+    box.hidden = !!shift.proven;
+    if (!shift.proven) {
+      if (!shift.seen.has("log")) {
+        const inspect = caption("button", "Read proxy log");
+        inspect.onclick = () => {
+          deciding(false);
+          probe("log");
+          $(".console").focus();
+        };
+        box.replaceChildren(caption("strong", bilingual("Read the proxy log before proposing a change.",
+          "Перед правкой изучите журнал прокси.")), inspect);
+      } else {
+        evidenceQuestion(box, "checkout", shift.index, () => {
+          shift.proven = true;
+          logAction(bilingual("Diagnosis supported", "Диагноз подтверждён"),
+            () => TRAINING.checkout.evidence[Number(isRussian())][shift.index], "pass");
+          box.hidden = true;
+          plans.hidden = false;
+          $("#repairs button").focus();
+        });
+      }
+    }
+    $("#decision h2").focus();
+  }
   else $("#demo-probes button").focus({preventScroll: true});
 }
 
 function repair(plan) {
   deciding(false);
-  if (plan !== shift.index) {
+  if (!shift.proven || plan !== shift.index) {
     trace("request");
     logAction("Still failing", () => translate(plans[plan]) + " · HTTP 502", "fail");
     feedback("That leaves the request unchanged. Which observation could rule out this fix?");
@@ -774,6 +847,7 @@ function initReader() {
     }
     $("#transfer-title").hidden = $("#transfer-question").hidden = $("#transfer button").hidden;
     $("#reader-empty").hidden = count !== 0;
+    if (!search.value.trim()) revealSelected();
     $("#reader-count").textContent = count === buttons.length ? count : count + "/" + buttons.length;
   };
   search.oninput = refreshReader;
@@ -804,7 +878,7 @@ function initReader() {
     label("#clue", "Next hint");
     if (number === 3) {
       $("#clue").hidden = true;
-      ($("#fix").hidden ? $("#repairs button") : $("#fix")).focus();
+      ($("#fix").hidden ? $("#decision h2") : $("#fix")).focus();
     }
   };
   $("#retry").onclick = () => {
@@ -813,6 +887,13 @@ function initReader() {
   };
   $("#demo-mode").onclick = () => setMode(true);
   $("#lab-mode").onclick = () => setMode(false);
+  label("#try-ai", bilingual("Next demo · review an AI release", "Следующее демо · проверить релиз ИИ"));
+  $("#try-ai").onclick = () => {
+    search.value = "";
+    refreshReader();
+    selectTicket("evals");
+    $("#split-results").focus();
+  };
   $("#try-lab").onclick = () => {
     setMode(false);
     $("#title").focus();
@@ -827,11 +908,12 @@ function initReader() {
     if (id === "evals") button.append(caption("small", "Demo"));
     button.prepend(icon(id));
     label(button, INCIDENTS[id].title, "title");
-    button.onclick = () => choose(id);
+    button.onclick = () => selectTicket(id);
     $(id === "returns" ? "#transfer" : "#incidents").append(button);
   }
   refreshReader();
   narrow.onchange = () => { menu.open = !narrow.matches; };
+  menu.addEventListener("toggle", () => { if (menu.open) revealSelected(); });
   menu.onkeydown = event => {
     if (event.key === "Escape" && narrow.matches) {
       menu.open = false;
@@ -882,7 +964,25 @@ function initReader() {
     $("#drop").hidden = true;
     readReport(event.dataTransfer.files);
   };
-  choose("checkout", false);
+  function linkedId() {
+    const value = location.hash.match(/^#lab=([a-z]+)$/)?.[1];
+    return Object.hasOwn(INCIDENTS, value) ? value : "checkout";
+  }
+  function selectTicket(id) {
+    if (location.hash !== "#lab=" + id) {
+      try { history.pushState(null, "", "#lab=" + id); }
+      catch { location.hash = "lab=" + id; }
+    }
+    choose(id);
+  }
+  window.addEventListener("hashchange", () => {
+    if (!location.hash || location.hash.startsWith("#lab=")) {
+      search.value = "";
+      refreshReader();
+      choose(linkedId());
+    }
+  });
+  choose(linkedId(), false);
   $(".sheet").hidden = false;
 }
 
@@ -929,6 +1029,8 @@ function liveChecks(data, disconnected = false, reveal = $("#evidence").getAttri
   const stale = disconnected || status === "checking" || status === "error" ||
     (status === "open" && (pending || latest?.passed));
   renderTicket(latest, stale);
+  comparison(latest, null, data.timeline, stale, data.opening);
+  liveEvidence(data, stale);
   $(".report").classList.toggle("stale", !!stale);
   renderChecks(latest, reveal);
   if (stale || !latest) {
@@ -996,6 +1098,8 @@ function initLive(savedKey) {
     if (!last) {
       now.id = data.case;
       label("#goal", INCIDENTS[data.case].goal);
+      $("#full-goal").hidden = data.case === "checkout" || !TRAINING[data.case];
+      label("#full-goal p", INCIDENTS[data.case].goal);
       $("#session").textContent = data.case + " / " + data.session;
       $("#resume").textContent = "./bgc shell " + data.case + (interactive ? " --web" : " --watch") +
         (data.session === "main" ? "" : " --session " + data.session);
@@ -1015,6 +1119,7 @@ function initLive(savedKey) {
       liveChecks(data);
       if (interactive) window.showFirstStep?.(data);
     }
+    if (activity && data.contrast !== last?.contrast) liveEvidence(data, $(".report").classList.contains("stale"));
     if (activity) updateActivity(data.timeline, last?.timeline || []);
     if (activity || changed) steps?.update(data);
     if (interactive) {
@@ -1199,7 +1304,7 @@ function init() {
     button.onclick = () => copy(button);
   }
   window.addEventListener("hashchange", () => {
-    if (/^#(desk|live)/.test(location.hash)) location.reload();
+    if (!window.fieldReplay && /^#(desk|live)/.test(location.hash)) location.reload();
   });
   window.addEventListener("practicechange", () => {
     if (!window.walkthrough?.guided()) return;
@@ -1207,6 +1312,7 @@ function init() {
     $("#hint").setAttribute("aria-expanded", "false");
     label("#hint", $("#hints").children.length ? "Show hints" : "Show a hint");
   });
+  if (window.fieldReplay) return initReader();
   if (window.startChooser?.()) return;
   const savedKey = !location.hash && window.createTerminal && history.state?.desk;
   if (savedKey || /^#(desk|live)/.test(location.hash)) initLive(savedKey);

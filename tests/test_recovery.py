@@ -149,13 +149,16 @@ class Recovery(unittest.TestCase):
     def test_late_job_rollback_and_independent_environments(self):
         self.start("deploy")
         trial = json.loads(Path("jobs.json").read_text())
-        self.assertEqual(self.fetch(8080, "/deploy", trial),
-                         (200, dict(id="race", active={"prod": 41}, decisions=["apply", "apply"])))
+        self.assertEqual(self.fetch(8080, "/deploy", trial)[1]["running"], {"prod": 41})
+        self.assertEqual({k:v for k,v in self.fetch(8080, "/deploy", trial)[1].items() if k in ("active","decisions","id")},
+                         dict(id="race", active={"prod": 41}, decisions=["apply", "apply"]))
         self.assertEqual(self.failures(guard="version", scope="environment"), ["Explicit rollback"])
         self.assertEqual(self.failures(guard="start", scope="global"), ["Independent environments"])
         self.assertEqual(self.failures(scope="environment"), [])
-        self.assertEqual(self.fetch(8080, "/deploy", {"id": "test"}),
-                         (200, dict(id="test", active={"prod": 42}, decisions=["apply", "skip"])))
+        report = self.fetch(8080, "/deploy", {"id": "test"})[1]
+        self.assertEqual(report["running"], report["active"])
+        self.assertEqual(report["decisions"], ["apply", "skip"])
+        self.assertTrue(report["artifacts"]["prod"])
         self.assert_cold()
 
     def test_no_stale_receipts_or_malformed_jobs(self):

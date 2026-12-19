@@ -155,16 +155,16 @@ window.LESSONS = {
       ]
     },
     {
-      command: "cat stock.conf",
+      command: "cat stock.conf neighbor.conf",
       en: [
         "Check the saved address",
-        "Read listen in the settings file. Compare it with the live port and the one the warehouse client expects.",
-        "Which value would the service use on its next start? Predict the single row you want sockets to show after your change."
+        "Compare both listen values with the live ports. Which process, if any, owns the port the warehouse uses?",
+        "Where will the neighbour listen after reload? Predict both rows. Will earlier reservations still be readable after a second write?"
       ],
       ru: [
         "Сверьте сохранённые настройки",
-        "Посмотрите значение listen в файле. Сравните его с портом работающего сервиса и портом из запроса склада.",
-        "Какой порт выберет сервис при следующем запуске? Представьте, какую единственную строку должна показать команда sockets после вашей правки."
+        "Сравните оба значения listen с таблицей сокетов. Какой процесс занимает порт склада? Свободен ли он?",
+        "Какие две строки должна показать команда sockets после правки? Удастся ли прочитать первую бронь после записи второй?"
       ]
     }
   ],
@@ -200,12 +200,12 @@ window.LESSONS = {
       command: "files",
       en: [
         "Find the open files",
-        "Scan BYTES for a size close to the gap. Read TARGET on that row and note the PID of the process that has it open.",
+        "Read TARGET for the biggest audit file. Compare its size to the gap between df and du. Is the log still visible by name?",
         "A file descriptor (FD) is a process’s open reference to a file. Does the path in TARGET still correspond to a name you can list in /work?"
       ],
       ru: [
         "Изучите открытые файлы",
-        "Поищите в BYTES размер, близкий к разнице. Посмотрите путь в TARGET и запишите PID процесса, у которого открыт этот файл.",
+        "Найдите самый большой журнал и запишите его PID. Сравните размер с разницей между df и du. Видно ли имя файла в каталоге?",
         "Дескриптор (FD) — номер открытого файла внутри процесса. Удаётся ли найти путь из TARGET среди имён в /work?"
       ]
     },
@@ -229,12 +229,12 @@ window.LESSONS = {
       command: INCIDENTS.events.probe,
       en: [
         "Measure the open files",
-        "Read open_fds in the response. It counts open descriptors, the numbers a process uses to track files and sockets. Compare it with the goal.",
+        "Compare open_fds (open files and sockets) with retained_kib (memory in buffers). Which value exceeds its limit?",
         "Run the request again after a few seconds. Does the count grow or level off? Even a steady count can exceed the target."
       ],
       ru: [
         "Измерьте число дескрипторов",
-        "Найдите open_fds в ответе. Это число открытых дескрипторов, по которым процесс обращается к файлам и сокетам. Сравните его с целью.",
+        "Сравните open_fds (открытые файлы и сокеты) и retained_kib (память буферов) с их пределами. Какое значение вышло за границу?",
         "Повторите запрос через несколько секунд. Число растёт или держится на месте? Даже постоянное значение может превышать предел."
       ]
     },
@@ -268,12 +268,12 @@ window.LESSONS = {
       command: "cat events.conf",
       en: [
         "Compare the collector settings",
-        "Read the pool and writing settings. Which controls how many files stay open between batches? Which controls delivery?",
+        "Compare pool_size with buffer_pages. Which sets a file limit and which sets a memory limit? Check that writing stays enabled.",
         "The total includes sockets and other files as well as journal descriptors. How much room do those leave for the pool?"
       ],
       ru: [
         "Сравните настройки сборщика",
-        "Найдите настройки пула и записи. Какая влияет на число открытых файлов между пакетами, а какая — на доставку событий?",
+        "Сравните pool_size и buffer_pages. Что ограничивает число открытых файлов, а что — память? Проверьте, включена ли запись.",
         "В общий счёт входят сокеты и другие файлы помимо журнала. Сколько дескрипторов остаётся для пула с учётом этого расхода?"
       ]
     }
@@ -373,15 +373,15 @@ window.LESSONS = {
       ]
     },
     {
-      command: "tail -n 4 dispatch.ndjson",
+      command: "cat delivery.conf dispatch.ndjson",
       en: [
         "Count the shipments",
-        "Count the lines for box-7 and compare them with the earlier order. Match each warehouse instruction to a request.",
+        "Count the lines for box-7. Compare dedupe_by with the fields in both attempts. Does retention keep earlier receipts?",
         "Try the previous request again without changing any field. Did the warehouse receive it twice? Compare this with a new attempt on the same order."
       ],
       ru: [
         "Посчитайте отправления",
-        "Сосчитайте строки с box-7 и сравните их с предыдущим заказом. Найдите запрос, после которого появилось каждое задание.",
+        "Сосчитайте строки с box-7. Сверьте ключ dedupe_by с полями обеих попыток. Остаются ли прошлые квитанции при этом значении retention?",
         "Повторите прошлый запрос без изменений. Пришло ли на склад второе задание? Сравните с новой попыткой для того же заказа."
       ]
     }
@@ -392,12 +392,12 @@ window.LESSONS = {
       en: [
         "Send the attached form",
         "The shell reads sample.json and sends its contents to the carrier. Read the status and the reason in the response.",
-        "If you see 413, the server considers the request too large. What would you measure to check that claim against the published limit?"
+        "413 means a size rejection. A 504 can reflect a simulated transfer stall. How many bytes reached the server in each case?"
       ],
       ru: [
         "Отправьте образец декларации",
         "Оболочка читает sample.json и передаёт содержимое перевозчику. Посмотрите код и причину отказа в ответе.",
-        "Код 413 означает, что сервер считает запрос слишком большим. Что нужно измерить, чтобы свериться с условиями перевозчика?"
+        "Код 413 означает отказ по размеру. При 504 передача могла прерваться в модели сети. Сколько байтов получил сервер в каждом случае?"
       ]
     },
     {
@@ -430,12 +430,12 @@ window.LESSONS = {
       command: "logs",
       en: [
         "Check the server’s count",
-        "Find the rejection in uploads.log. Compare the byte count with your measurement and the logged limit with the carrier’s promise.",
+        "Look in uploads.log. Did all bytes arrive? Distinguish a size rejection from a simulated transport stall.",
         "Check uploads.conf. Which two sizes, just one byte apart, would let you test both sides of the carrier’s limit?"
       ],
       ru: [
         "Сверьте подсчёт сервера",
-        "Найдите отказ в uploads.log. Сравните число байтов со своим замером, а предел из журнала с условиями перевозчика.",
+        "Сверьте число полученных байтов в uploads.log с размером файла. Чем отличается отказ по размеру от остановки передачи в модели сети?",
         "Загляните в uploads.conf. Какие два размера с разницей в один байт помогут проверить и приём допустимой формы, и отказ при превышении?"
       ]
     }
@@ -742,12 +742,12 @@ window.LESSONS = {
       en: [
         "Test the opposite risk",
         "Compare the first flag with the earlier sustained incident. The second minute is healthy.",
-        "How can the same rule be both noisy and silent?"
+        "Compare the firing flags with the pager acknowledgements. When should a second page be sent?"
       ],
       ru: [
         "Проверьте обратный риск",
         "Сопоставьте первый флаг с долгим сбоем из начала задания. На второй минуте ошибок больше нет.",
-        "Почему одно правило и пропускает аварии, и вызывает ложные тревоги?"
+        "Сверьте флаги с подтверждениями пейджера. Когда нужно повторное уведомление?"
       ]
     },
     {
@@ -769,12 +769,12 @@ window.LESSONS = {
       command: INCIDENTS.latency.probe,
       en: [
         "Read the shift report",
-        "Find the number of orders and the latency in milliseconds. A zero in both fields deserves a look at the source.",
+        "Find the number of orders and the latency in milliseconds. Check whether errors slipped into either measurement.",
         "Would a single fast order explain this report?"
       ],
       ru: [
         "Прочитайте отчёт за смену",
-        "Найдите число заказов и задержку в миллисекундах. Когда оба значения равны нулю, стоит проверить источник.",
+        "Найдите число заказов и задержку в миллисекундах. Проверьте, не попали ли в расчёт неуспешные запросы.",
         "Может ли один быстрый заказ объяснить такой отчёт?"
       ]
     },
@@ -1035,3 +1035,36 @@ window.LESSONS = {
     }
   ]
 };
+
+// Short probe names for the operations workbench and the recorded toolbar.
+for (const [id, [en,ru]] of Object.entries({
+  slowquery: [
+    ["Read the SQLite plan","Switch regions","Compare predicates","Check the index"],
+    ["Прочитайте план SQLite","Смените регион","Сравните условия","Проверьте индекс"]],
+  regression: [
+    ["Narrow the interval","Verify the report","Trace the search","Plan your probes"],
+    ["Сузьте интервал","Сверьте отчёт","Проследите поиск","Выберите порядок проб"]],
+  artifact: [
+    ["Match the binaries","Fail a smoke test","Trace the upload","Inspect promotion rules"],
+    ["Сверьте файлы","Сорвите smoke-тест","Найдите файл в логе","Проверьте правила выпуска"]],
+  pipeline: [
+    ["Time the runners","Change the lock file","Trace the jobs","Inspect dependencies"],
+    ["Замерьте сборку","Смените lock-файл","Найдите паузы","Сверьте зависимости"]],
+  backup: [
+    ["Read the ZIP","Reconcile the next batch","Trace the replay","Check the destination"],
+    ["Откройте ZIP","Сверьте вторую партию","Проследите повтор","Проверьте путь записи"]],
+  zombies: [
+    ["Count exit codes","Start another batch","Find the parent","Check how it waits"],
+    ["Сверьте коды выхода","Запустите ещё партию","Найдите родителя","Проверьте ожидание"]],
+  starvation: [
+    ["Measure queue wait","Extend the batch","Follow both queues","Review the scheduler"],
+    ["Замерьте ожидание","Увеличьте партию","Сравните очереди","Проверьте планировщик"]],
+  cutover: [
+    ["Compare the sockets","Wait for tick nine","Read the route history","Inspect the pool"],
+    ["Сравните сокеты","Проверьте такт 9","Проследите маршруты","Изучите пул"]]
+})) {
+  window.LESSONS[id].forEach((step,i) => {
+    step.en[0] = en[i];
+    step.ru[0] = ru[i];
+  });
+}

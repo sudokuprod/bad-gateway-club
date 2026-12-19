@@ -10,6 +10,7 @@ import sqlite3
 import subprocess
 
 import advanced_models as models
+import operations
 from catalog import checkout_draw
 
 
@@ -74,6 +75,10 @@ NOTES = {
 }
 
 RUN = {name: getattr(models, name) for name in OPTIONS}
+RUN.update({name: getattr(operations, name) for name in operations.OPTIONS})
+OPTIONS.update(operations.OPTIONS)
+NOTES.update(operations.NOTES)
+FAULTS.update(operations.FAULTS)
 
 
 def initialize(case):
@@ -86,6 +91,8 @@ def initialize(case):
 
 
 def validate(role, opts):
+    if role == "regression":
+        operations.probes(opts)
     for name, choices in OPTIONS[role].items():
         if opts.get(name) not in choices:
             raise ValueError(f"{name} must be one of {', '.join(choices)}")
@@ -111,6 +118,13 @@ def handle(app, method, path, body, host, log):
         log(f"id={key} trial={trial} {message}")
 
     try:
+        if role == "regression" and "build" in item:
+            build = item["build"]
+            if type(build) is not int or not 2 <= build <= 11:
+                return 400, {"error": "Choose a build from 2 to 11"}
+            probe = operations.regression(app.opts, key, False, trace, build=build)
+            trace(f"manual={probe['probe']}")
+            return 200, dict(id=key, trial=trial, **probe)
         run = RUN[role]
         data = (run(app.opts, key, trial == "control", trace, edge=trial == "edge") if role == "canary"
                 else run(app.opts, key, trial == "control", trace))
@@ -132,6 +146,8 @@ def ready(case, fetch):
     """Require the advertised failing observation, not an arbitrary non-200."""
     result = _request(fetch, case, "incident")
     try:
+        if case in operations.OPTIONS:
+            return operations.broken(case, result)
         if case == "storefront":
             return result["reads"][:2] == [["hill", result["id"]+"-tea"], ["bay", result["id"]+"-tea"]]
         if case == "blindspot":
@@ -280,6 +296,8 @@ def _windows(row, control):
 
 def _checks(case, live, control, fetch):
     both = (live, control)
+    if case in operations.OPTIONS:
+        return operations.checks(case, live, control)
     if case == "storefront":
         return (_shops(live, False) and _shops(control, True), all(r["hits"] == 2 for r in both))
     if case == "blindspot":
@@ -307,7 +325,8 @@ def _checks(case, live, control, fetch):
         return _clients(live, False), _clients(control, True)
     if case == "cutover":
         return (all(x["fresh"] == x["reused"] == "green" for x in (live, control)),
-                all(x["earlier_completed"] is True for x in (live, control)))
+                all(x["earlier_completed"] is True for x in (live, control)),
+                all(x["history"][1:] == [[t, "green", "green", "green"] for t in (3, 9)] for x in both))
     if case == "rollback":
         a, b = _rollback(live, False), _rollback(control, True)
         return a[0], a[1] and b[0] and b[1]
@@ -330,6 +349,23 @@ def _checks(case, live, control, fetch):
 # Exact strings are localized by advanced_cases. Public output uses only the
 # first row until the learner requests the underlying checks.
 LABELS = {
+    "slowquery": ("Query plan", "Lookup scans the table", "Lookup uses an index",
+        ("Matching orders", "Return every exact match and exclude other spellings"),
+        ("New writes", "Find the new order after insertion")),
+    "regression": ("Release boundary", "First failing build unproven", "Adjacent builds verified",
+        ("Probe budget", "Prove both neighbours in four comparisons or fewer")),
+    "artifact": ("Running binary", "Production differs from CI", "Production matches the tested binary",
+        ("Smoke gate", "Stop a release on a failed smoke test"),
+        ("Staging identity", "Leave the staging binary intact")),
+    "pipeline": ("Build duration", "Build exceeds eleven ticks", "Build meets the deadline",
+        ("Mandatory jobs", "Keep lint, unit and smoke and reject a red build"),
+        ("Fresh dependencies", "Install the changed lock on a second run")),
+    "backup": ("Restore contents", "Confirmed operations missing", "Confirmed operations restored once",
+        ("Original archive", "Restore to a separate directory and preserve the original bytes")),
+    "zombies": ("Child processes", "Exited children still waiting", "All children collected",
+        ("Worker results", "Record every exit including failures in both batches")),
+    "starvation": ("Interactive wait", "Interactive task waited too long", "Both requests served within one tick",
+        ("Batch completion", "Finish every task once in queue order without dropping work")),
     "storefront": ("Cart contents", "Wrong cart returned", "Both carts isolated",
                    ("Cache reuse", "Two cache hits in each shopping sequence")),
     "blindspot": ("Request coverage", "Failed requests missing", "Each measured failure is visible",
@@ -352,7 +388,8 @@ LABELS = {
     "clients": ("Store access", "Store connection failed", "Both clients reached the store",
                 ("Invalid peers", "Reject an unlisted hostname and an unrelated trust root")),
     "cutover": ("New requests", "Old release still serving", "New requests reach green",
-                ("Earlier request", "Preserve the request already assigned to blue")),
+                ("Earlier request", "Preserve the request already assigned to blue"),
+                ("DNS and pool", "Fresh and pooled connections agree at ticks three and nine")),
     "storage": ("Export writes", "Export write failed", "Three exports saved",
                 ("Pending exports", "Keep both pending files intact under different directory loads")),
     "writers": ("Second writer", "Second credit stalled", "Second credit committed",

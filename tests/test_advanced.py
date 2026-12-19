@@ -57,7 +57,7 @@ class Reliability(unittest.TestCase):
         return advanced.POLICIES[self.case](self.fetch, Path("."))
 
     def test_both_draws_have_the_same_symptom_and_reject_superficial_repairs(self):
-        self.assertEqual(len(content.CASES), 16)
+        self.assertEqual(len(content.CASES), 23)
         for group in (content.RU, content.LESSONS, content.OPENER, fixtures.TRIALS,
                       advanced.POLICIES, advanced.RUN, advanced.FAULTS):
             self.assertEqual(group.keys(), content.CASES.keys())
@@ -152,6 +152,13 @@ class Reliability(unittest.TestCase):
             "blindspot": lambda r: r["pages"].append([7, "missing"]),
             "digest": lambda r: r["orders"].pop(),
             "flush": lambda r: r.update(late=True),
+            "slowquery": lambda r: r["after_insert"].pop(),
+            "regression": lambda r: r["probes"].clear(),
+            "artifact": lambda r: r.update(promoted=True),
+            "pipeline": lambda r: r.update(installed_lock="v1"),
+            "backup": lambda r: r["restored"].pop(1),
+            "zombies": lambda r: r.update(exits=[]),
+            "starvation": lambda r: r["done"].pop(),
         }
         for case, mutate in mutations.items():
             self.start(case)
@@ -165,6 +172,30 @@ class Reliability(unittest.TestCase):
 
             rows = advanced.POLICIES[case](tampered, Path("."))
             self.assertTrue(any(not ok for _, ok, _ in rows), case)
+
+    def test_probe_order_must_bracket_the_regression_on_both_draws(self):
+        for seed, first in (("trial-a", 5), ("trial-c", 9)):
+            with patch.dict(os.environ, BF_DRAW=seed):
+                self.start("regression", seed)
+                for build in (1, 12, "7", True, [5]):
+                    self.assertEqual(self.fetch(8080, "/regression", dict(id="manual", build=build))[0], 400)
+                for build, status in ((first-1, "pass"), (first, "fail")):
+                    code, row = self.fetch(8080, "/regression", dict(id="test", build=build))
+                    self.assertEqual((code, row["probe"]), (200, [build, status]))
+                self.assertFalse(self.checks(order="custom", probes="6", report="pair")[0][1])
+                self.assertTrue(all(ok for _, ok, _ in self.checks(**settings("regression", 1))))
+                self.assertRaises(ValueError, self.checks, probes="6,6")
+
+    def test_controls_catch_stale_dependencies_and_overwritten_archives(self):
+        self.start("pipeline")
+        self.assertEqual([r[1] for r in self.checks(schedule="dag", checks="all", cache="branch")],
+                         [True, True, False])
+        self.start("backup")
+        self.assertTrue(all(ok for _, ok, _ in self.checks(snapshot="noon", replay="merge")))
+        self.assertFalse(self.checks(destination="source")[-1][1])
+        self.start("zombies")
+        self.assertFalse(self.checks(jobs="skip")[-1][1])
+        self.assertEqual(self.trial()["started"], 0)
 
     def test_receipt_crosses_a_real_process_boundary(self):
         self.start("receipt")

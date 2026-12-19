@@ -105,8 +105,8 @@ async function exercise(browser) {
   await catalog.waitFor();
   await item("stock").waitFor();
   const ids = await catalog.locator("[data-case]").evaluateAll(nodes => nodes.map(n => n.dataset.case));
-  assert.equal(new Set(ids).size, 40);
-  assert.equal(await catalog.locator("[data-case]:visible").count(), 39);
+  assert.equal(new Set(ids).size, 47);
+  assert.equal(await catalog.locator("[data-case]:visible").count(), 46);
   assert(await page.evaluate(() => performance.getEntriesByType("resource").every(r => !r.name.includes("xterm"))));
   await page.selectOption("#path-compact", "first");
   assert.equal(await catalog.locator("[data-case]:visible").count(), 3);
@@ -151,6 +151,10 @@ async function exercise(browser) {
   assert(await page.locator("#begin-lab").evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
   await page.setViewportSize(desktop);
   for (const [track, names] of [["linux", ["rates", "queue", "space"]],
+                                ["build", ["pipeline", "artifact", "regression"]],
+                                ["capacity", ["events", "zombies", "starvation"]],
+                                ["dbops", ["slowquery", "writers", "backup"]],
+                                ["cascade", ["stock", "flush", "ledger"]],
                                 ["truth", ["prices", "profile", "report"]],
                                 ["shiftwork", ["digest", "events", "flush"]],
                                 ["shops", ["storefront", "blindspot", "canary"]],
@@ -233,6 +237,17 @@ async function exercise(browser) {
   await enter("echo active-$marker");
   await screen("\nactive-retained\n");
   await shot("stock");
+  assert.equal(await page.locator("#reader-criteria li").count(), 3);
+  await page.locator("#live-proof summary").click();
+  await page.locator("#live-proof [data-option='1']").click();
+  assert(await page.locator("#live-proof .fail").isVisible());
+  await page.locator("#live-proof [data-option='0']").click();
+  assert(await page.locator("#live-proof .pass").isVisible());
+  await page.locator("#live-proof summary").click();
+  await page.locator("#all-labs").click();
+  await page.locator("#resume-training").click();
+  await catalog.waitFor({state:"hidden"});
+  await screen("active-retained");
   await page.locator("#step-next").click();
   await page.reload();
   await page.locator("#connection.pass").waitFor();
@@ -277,6 +292,9 @@ async function exercise(browser) {
   await enter("sed -i s/threshold=10/threshold=5/ alerts.conf && reload alerts");
   await page.locator("#activity [data-kind=reload]").first().waitFor();
   await page.locator("#activity [data-kind=check]").first().waitFor();
+  assert.equal(await page.locator("#reader-criteria [data-outcome=pass]").count(), 1);
+  assert(await page.locator("#comparison").isVisible());
+  assert.match(await page.locator("#comparison").innerText(), /При длительном сбое оповещение не сработало/);
   await shot("partial");
   await enter("sed -i s/minutes=1/minutes=3/ alerts.conf && reload alerts");
   await page.locator("#activity [data-kind=restored]").first().waitFor();
@@ -301,7 +319,7 @@ async function exercise(browser) {
   assert.match(await page.locator("#reopen").textContent(), /^\.\/bgc --web --session choose-/);
   assert.match(await page.locator("#connection").innerText(), /закрыта/);
   assert.deepEqual(errors, []);
-  console.log("PASS ", browser.version(), "39 labs, default EN, persistent RU, keyboard, 320–1440, " +
+  console.log("PASS ", browser.version(), "46 labs, default EN, persistent RU, keyboard, 320–1440, " +
     "unchanged Bash and input, translated timeline, switch to another lab");
 }
 

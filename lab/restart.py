@@ -23,7 +23,7 @@ def _worker(case, role, address):
     import service
 
     if not ipaddress.IPv4Address(address).is_loopback or role not in (
-            "proxy", "orders", "stock", "delivery", "uploads", "prices",
+            "proxy", "orders", "stock", "neighbor", "delivery", "uploads", "prices",
             "rollout", "papers", "coupon", *service.scenarios.REPLICAS, *service.DRILLS):
         raise ValueError("Invalid cold start target")
     # Bound orphaned workers but leave time for traffic after all listeners bind.

@@ -297,3 +297,42 @@ body:not(.browsing):has(#offline:not([hidden])) #all-labs { display: none }
 @media (forced-colors: active) {
   #catalog button[aria-pressed=true] { border: 2px solid ButtonText }
 }
+
+#resume-training {
+  flex:none; display:grid; grid-template-columns:auto 1fr auto; text-align:left; align-items:center;
+  gap:.65rem; background:var(--blue); color:var(--cream); padding:.66rem .82rem; border-radius:.4rem;
+}
+#resume-training svg { width:1.28rem }
+#resume-training small { display:block; font-size:.84rem; margin-top:.15rem }
+#resume-training:enabled:hover { background:#19368c }
+#attempts li button { justify-self:start; font-size:.9rem; text-decoration:underline; padding:.25rem .4rem }
+#quick-topics {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.22rem; flex:none;
+}
+#quick-topics button, #path-steps button {
+  min-height:2.06rem; color:var(--tag); background:transparent; font-size:.83rem;
+  font-weight:690; line-height:1.2; border-radius:.3rem; padding:.32rem .15rem;
+}
+#quick-topics button[aria-pressed=true], #path-steps button[aria-current=step] {
+  background:var(--selected); color:var(--on-selected);
+}
+#quick-topics button:enabled:hover, #path-steps button:enabled:hover {
+  background:var(--mint); color:var(--plum);
+}
+#quick-topics { border-block:1px solid var(--line); padding-block:.26rem }
+#path-steps { display:flex; flex:none; justify-content:space-between; margin:.1rem .7rem;
+  background:linear-gradient(var(--tag),var(--tag)) center / 100% 2px no-repeat }
+#path-steps button { border-radius:50%; font-weight:800; font-size:1rem;
+  width:2.3rem; height:2.3rem; background:var(--row); box-shadow:0 0 0 3px var(--index) }
+#path-steps button.finished { background:var(--mint); color:var(--plum) }
+#path-steps button[aria-current=step] { box-shadow:0 0 0 2px var(--index), 0 0 0 4px var(--ink) }
+@media (pointer:coarse) {
+  #quick-topics button, #path-steps button { min-height:44px }
+  #path-steps button { width:44px }
+}
+@media (max-width:23rem) {
+  #quick-topics button { padding-inline:0; font-size:.78rem }
+  .catalog-tools button { font-size:.76rem; flex:1; justify-content:center }
+  .catalog-tools #open-containers { font-size:.76rem }
+  .catalog-tools svg { display:none }
+}

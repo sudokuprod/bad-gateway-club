@@ -11,7 +11,7 @@ import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-from catalog import checkout_draw
+from catalog import alternate as second_draw, checkout_draw
 import recovery
 import advanced
 import aiops
@@ -59,8 +59,12 @@ def validate_policy(role, opts):
             raise ValueError("use dedupe_by attempt, id or sku")
         if opts.get("retention", "memory") not in ("memory", "last", "none"):
             raise ValueError("use retention memory, last or none")
-    if role == "prices" and opts.get("cache") not in ("manual", "off", "invalidate", "write_through"):
+    if role == "prices" and opts.get("cache") not in ("manual", "off", "invalidate", "write_through", "previous"):
         raise ValueError("use cache manual, off, invalidate or write_through")
+    if role == "stock" and opts.get("retain", "all") not in ("all", "latest"):
+        raise ValueError("use retain all or latest")
+    if role == "uploads" and opts.get("transport", "stream") not in ("stream", "stall"):
+        raise ValueError("use transport stream or stall")
     if role == "uploads" and not 1 <= int(opts.get("max_body", 0)) <= 4096:
         raise ValueError("max_body must be 1..4096 bytes")
 
@@ -88,36 +92,48 @@ def enqueue(item):
 
 def initialize(case):
     Path("notes.md").touch()
+    alt = second_draw()
     if case in DRILLS:
         return DRILLS[case].initialize(case)
     if case in ("rollout", "papers", "coupon"):
         return scenarios.initialize(case)
     if case in ("checkout", "returns"):
         if case == "returns":
-            settings = "upstream=9120\nhost=orders.local\nheader_budget=512\n"
+            settings = "upstream=9120\nhost=orders.local\nheader_budget=" + ("2048\n" if alt else "512\n")
         elif checkout_draw() == 0:
             settings = "upstream=9210\nhost=orders.local\n"
         else:
             settings = "upstream=9120\nhost=archive.local\n"
         Path("proxy.conf").write_text("listen=8080\n" + settings)
-        Path("orders.conf").write_text("listen=9120\nhost=orders.local\n")
+        extra = "# Rule headers: single or duplicate\nrules=duplicate\n" if alt and case == "returns" else ""
+        Path("orders.conf").write_text("listen=9120\nhost=orders.local\n" + extra)
         return ["orders", "proxy"]
     if case == "rates":
-        Path("zone.ini").write_text("region=north\n")
-        Path("zone.ini").chmod(0)
+        Path("zone.ini").write_text("area=north\n" if alt else "region=north\n")
+        Path("zone.ini").chmod(0o600 if alt else 0)
+    if case == "stock":
+        Path("neighbor.conf").write_text("listen=" + ("8080" if alt else "8082") + "\n")
+        policy = "# Reserve every order: all or latest\nretain=latest\n" if alt else ""
+        Path("stock.conf").write_text("listen=8081\n" + policy)
+        return ["neighbor", "stock"]
     if case == "queue":
         Path("spool").mkdir(mode=0o700)
         enqueue({"id": "pending", "copies": 3})
-        Path("spool").chmod(0o500)
+        Path("spool").chmod(0o700 if alt else 0o500)
     if case == "uploads":
         sample = {"id": "customs", "form": ""}
         sample["form"] = "x" * (1024 - len(json.dumps(sample)))
         Path("sample.json").write_text(json.dumps(sample))
-    port = 8081 if case == "stock" else 8080
+    port = 8080
     extra = {
-        "events": "pool_size=80\nwrite_events=yes\n",
-        "uploads": "# Request body in bytes, 1..4096\nmax_body=512\n",
-        "prices": "# Cache: manual, off, invalidate or write_through\ncache=manual\n",
+        "events": ("pool_size=2\nbuffer_pages=80\n" if alt else "pool_size=80\n") +
+                  "# buffer_pages defaults to pool_size. Each retained page is 16 KiB, max 80.\nwrite_events=yes\n",
+        "space": "# The expired archive audit.log.1 may be truncated once rotation finishes.\n" if alt else "",
+        "queue": "# Target directory: spool or retired\ndirectory=retired\n" if alt else "",
+        "uploads": "# Bytes 1..4096. Simulated transport: stream or stall\n" +
+                   ("max_body=1024\ntransport=stall\n" if alt else "max_body=512\ntransport=stream\n"),
+        "prices": "# Cache: manual, previous, off, invalidate or write_through\ncache=" +
+                  ("previous\n" if alt else "manual\n"),
     }.get(case, "")
     if case == "delivery":
         alternate = "BF_DRAW" in os.environ and checkout_draw()
@@ -158,6 +174,7 @@ class Service:
         self.server = None
         self.logfile = None
         self.pool = []
+        self.buffers = []
         self.pending = True
         self.next_event = 0
         if role == "events":
@@ -184,6 +201,10 @@ class Service:
             limit = int(opts["pool_size"])
             if not 0 <= limit <= 80 or opts["write_events"] not in ("yes", "no"):
                 raise ValueError("use pool_size 0..80, write_events yes/no")
+            pages = int(opts.get("buffer_pages", limit))
+            if not 0 <= pages <= 80:
+                raise ValueError("use buffer_pages 0..80")
+            del self.buffers[pages:]
             for handle in self.pool[limit:]:
                 handle.close()
             del self.pool[limit:]
@@ -197,8 +218,12 @@ class Service:
                 block = b"2026-01-01 export audit entry   " * 32768
                 for _ in range(48):
                     self.logfile.write(block)
-                os.unlink("audit.log")
-                log("rotation complete")
+                if second_draw():
+                    os.rename("audit.log", "audit.log.1")
+                    log("rotation complete, expired audit.log.1 still allocated")
+                else:
+                    os.unlink("audit.log")
+                    log("rotation complete")
         if not self.server or self.server.server_port != port:
             listener = HTTPServer((HOST, port), Request)
             listener.app = self
@@ -212,6 +237,8 @@ class Service:
 
     def event(self, key):
         if self.opts["write_events"] == "yes":
+            if len(self.buffers) < int(self.opts.get("buffer_pages", self.opts["pool_size"])):
+                self.buffers.append(bytearray(16384))
             stream = open("journal.ndjson", "a")
             stream.write(json.dumps({"id": key}) + "\n")
             stream.flush()
@@ -333,7 +360,9 @@ class Service:
                 return 503, {"error": "Region unavailable"}
         if self.role == "events":
             status["open_fds"] = len(os.listdir("/proc/self/fd")) - 1
-            if method == "GET" and path == self.route and status["open_fds"] > 20:
+            status["retained_kib"] = sum(map(len, self.buffers)) // 1024
+            if (method == "GET" and path == self.route and
+                    (status["open_fds"] > 20 or status["retained_kib"] > 240)):
                 return 503, status
         if method == "GET" and path == self.route:
             return 200, status
@@ -342,6 +371,9 @@ class Service:
             if key in self.records:
                 return 200, self.price(key) if self.role == "prices" else self.records[key]
         if method == "POST" and path == self.route:
+            if self.role == "uploads" and self.opts.get("transport") == "stall" and len(body) >= 1024:
+                log(f"simulated transport stall after 768 of {len(body)} bytes, upstream not reached")
+                return 504, {"error": "Simulated transport timeout", "received": 768}
             if self.role == "uploads" and len(body) > int(self.opts["max_body"]):
                 log(f"rejected body of {len(body)} bytes · limit={self.opts['max_body']}")
                 return 413, {"error": "Payload too large"}
@@ -361,11 +393,17 @@ class Service:
                 if result[0] != 201:
                     return result
             if self.role == "queue":
+                if self.opts.get("directory", "spool") != "spool":
+                    log("cannot create job in retired/: No such directory")
+                    return 503, {"error": "Queue unavailable"}
                 result = enqueue(item)
                 if result[0] != 201:
                     return result
             if self.role == "prices":
                 log(f"catalog write id={key!r} cents={item.get('cents')!r}")
+                if self.opts["cache"] == "previous" and key in self.records:
+                    self.cache[key] = self.records[key]
+                    log(f"refresh before write id={key!r} old_cents={self.records[key].get('cents')}")
                 if self.opts["cache"] == "invalidate":
                     self.cache.pop(key, None)
                 elif self.opts["cache"] == "write_through":
@@ -374,6 +412,8 @@ class Service:
                 self.event(key)
             if self.role == "space":
                 self.logfile.write((json.dumps(item) + "\n").encode())
+            if self.role == "stock" and self.opts.get("retain") == "latest":
+                self.records.clear()
             self.records[key] = item
             if len(self.records) > 1024:
                 oldest = next(iter(self.records))
@@ -417,6 +457,9 @@ class Request(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         if self.server.app.case == "returns" and self.server.app.role == "orders" and self.path != "/health":
             self.send_header("X-Return-Rules", RETURN_RULES)
+            if self.server.app.opts.get("rules") == "duplicate":
+                self.send_header("X-Return-Rules", RETURN_RULES)
+                log("duplicate rules appended to response")
         self.end_headers()
         self.wfile.write(data)
         return status

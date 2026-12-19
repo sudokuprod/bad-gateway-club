@@ -15,6 +15,11 @@ def checkout_draw(seed=None):
     return hashlib.sha256(seed.encode("ascii")).digest()[0] % 2
 
 
+def alternate():
+    import os
+    return "BF_DRAW" in os.environ and checkout_draw() == 1
+
+
 def incident(title, impact, goal, probe, hints, review):
     return dict(title=title, impact=impact, goal=goal, probe=probe, hints=hints, review=review)
 
@@ -45,9 +50,9 @@ CASES = {
         "The health route skips the region lookup. Which log entry distinguished access failure from bad data? What risk remains if you restore reads for every local account?",
     ),
     "stock": incident(
-        "Stock requests cannot connect",
-        "Warehouse staff cannot reserve stock. The client sees a connection failure before any HTTP response.",
-        "Restore reservations on :8080 without changing the client. Keep one stock process and a single listening socket. Persist the working configuration.",
+        "Stock reservations fail",
+        "Warehouse staff cannot reserve stock. The expected endpoint does not serve stock.",
+        "Restore reservations on :8080 without changing the client. Keep the original neighbor on :8082 and retire the temporary listener. Verify all five reservations again after new writes and a restart.",
         "http 8080/stock",
         [
             "Was the request rejected by HTTP, or did it fail before a handler could run?",
@@ -58,7 +63,7 @@ CASES = {
     ),
     "space": incident(
         "Storage stays full after cleanup",
-        "An export batch is on hold. Operations removed the old audit log but /work still lacks the required headroom.",
+        "An export batch is on hold. Operations rotated the old audit log but /work still lacks the required headroom.",
         "Recover at least 110 MiB free on /work. Keep the space process running and each new export visible in audit.log.",
         "df -h /work",
         [
@@ -69,9 +74,9 @@ CASES = {
         "Removing a name leaves allocated blocks while a process holds the file. Which observation linked them to this worker? Explain how free space can recover while future audit records still disappear.",
     ),
     "events": incident(
-        "Open file count keeps climbing",
-        "The event collector reports pressure. New scans still arrive, but the readiness probe turns red as file counts rise.",
-        "Keep the original collector below 20 open descriptors between batches. Every new event must still reach journal.ndjson.",
+        "Collector resources keep growing",
+        "The event collector reports pressure. New scans still arrive, but readiness fails across batches.",
+        "Keep the original collector below 20 open descriptors and at most 240 KiB of retained buffers between batches. Every new event must still reach journal.ndjson.",
         "http 8080/events",
         [
             "What would distinguish more real work from resources retained after work has finished?",
@@ -105,8 +110,8 @@ CASES = {
         "Did the duplicate key change, or did the service forget a previous order? Try the identical request twice, then change the attempt. What else must survive a restart to protect earlier orders?",
     ),
     "uploads": incident(
-        "Valid uploads return 413",
-        "Small customs forms still arrive. The carrier rejects the attached sample even though it fits the published limit.",
+        "Valid uploads fail",
+        "Small customs forms still arrive. The 1024-byte sample fails. A local transport model can also interrupt a transfer.",
         "Accept and read back JSON bodies up to and including 1024 bytes. Reject larger bodies with 413 and store nothing for them. Preserve this boundary after a cold start.",
         'http POST 8080/uploads "$(cat sample.json)"',
         [
@@ -114,7 +119,7 @@ CASES = {
             "Try http POST 8080/uploads '{\"id\":\"small\"}'. Compare wc -c sample.json with uploads.log. Count all bytes sent, including the JSON field names.",
             "Compare uploads.conf with the carrier contract. What should happen exactly at the limit and one byte above it? Check which forms were stored.",
         ],
-        "The service enforced a smaller request limit than the carrier promised. Why would raising the limit until the sample passed leave one risk untested? Compare the rejected request with the oversized response in returns.",
+        "How can you tell a simulated transport stall from a size limit? Why would raising the limit until the sample passed leave one risk untested? Compare the rejected request with the oversized response in returns.",
     ),
     "queue": incident(
         "New print jobs return 503",
@@ -174,23 +179,23 @@ CASES = {
             "Compare trial.json and coupon.log. At what instant in UTC does each store reach midnight?",
             "Review the policy in coupon.conf. Can one common cutoff satisfy both stores? Try a second on either side of the boundary.",
         ],
-        "A common warehouse cutoff dropped the last hour for east. Which two UTC times represent the same local midnight in east and west? Why test both at midnight and a second earlier?",
+        "Did a clock offset or a boundary comparison drop the last second? Which two UTC times represent the same local midnight in east and west? Why test both at midnight and a second earlier?",
     ),
     "alerts": incident(
         "Missed page at checkout",
-        "Three bad minutes in a row went unnoticed. A short spike woke the team later that night.",
-        "Page from the third consecutive minute with at least 5% errors. Clear on the first minute below 5%. Each replay starts a new series.",
+        "Three bad minutes in a row went unnoticed. The local pager needs to distinguish incidents from brief spikes.",
+        "Page from the third consecutive minute with at least 5% errors. Clear on the first minute below 5%. Verify one local pager acknowledgement per incident and one clear on recovery.",
         "http POST 8080/alerts '{\"id\":\"sample\",\"samples\":[5,5,5,4]}'",
         [
             "Match one firing value to each minute. When should the first true appear?",
             "Compare the sample with two minutes at 20%. Which case should wake someone up?",
             "Read alerts.conf and compare it with http 8080/alerts. Can the rule distinguish a long incident from two short ones?",
         ],
-        "One threshold missed a sustained fault. The short window also let brief spikes through. Sketch a series that would catch either mistake. When would you page on a single sample?",
+        "Did the percentage, the window or duplicate delivery affect the on-call engineer? Sketch a series that would catch either mistake. When would you page on a single sample?",
     ),
     "latency": incident(
-        "The latency report is empty",
-        "Orders went through, but the shift report shows zero requests and a p95 of zero. You have the original access log.",
+        "The latency report is wrong",
+        "Orders went through, but the shift count and p95 disagree with the traffic. You have the original access log.",
         "Publish count and p95_ms in latency.conf for /orders with 2xx and numeric total_ms. Sort numerically and take rank ⌈0.95 × count⌉, starting at 1. Keep the log and seed intact.",
         "http 8080/latency",
         [
@@ -198,7 +203,7 @@ CASES = {
             "Read the header of access.tsv. Compare a health check, a failed order and a successful order without a duration.",
             "Try awk on a few rows. Check the sort order of 9, 20 and 100 before choosing the rank. Which time includes the whole trip?",
         ],
-        "The report had lost both measurements. Explain which rows you discarded and why. Can a healthy p95 for successful orders hide a serious customer incident? Name the second metric you would show.",
+        "Which values disagreed with the measured traffic? Explain which rows you discarded and why. Can a healthy p95 for successful orders hide a serious customer incident? Name the second metric you would show.",
     ),
     "retries": incident(
         "Nine calls for one quote",
@@ -227,14 +232,14 @@ CASES = {
     "deploy": incident(
         "Yesterday’s release is back",
         "Two deployments finished successfully. Production now serves the older build. Replay their completion order locally.",
-        "Keep the most recently started job in each environment, regardless of completion order. Allow a newer job to roll back to an older version.",
+        "Keep the most recently started job in each environment, regardless of completion order. Allow deliberate rollback. Match the running binary to the chosen build in both environments.",
         "http POST 8080/deploy \"$(cat jobs.json)\"",
         [
             "Which version is active when both jobs finish?",
             "Read jobs.json in completion order. Compare the sequence with start and version. Which clock represents operator intent?",
             "Try a newer job with a lower version. Then interleave jobs in two environments. Could one affect the other?",
         ],
-        "The last writer undid a newer deployment. Explain why sorting by build number blocks a deliberate rollback. Would serialising jobs alone reject an obsolete release?",
+        "Did the release decision or the running build disagree with intent? Explain why sorting by build number blocks a deliberate rollback. Would serialising jobs alone reject an obsolete release?",
     ),
     "ledger": incident(
         "Payments won’t reconcile",

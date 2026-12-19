@@ -221,6 +221,11 @@ if __name__ == "__main__":
         import pulse
         view = state(ticket)
         view["pulse"] = pulse.snapshot(ticket)
+        # Only identify the exercise after the learner has taken an observation.
+        # Neither the seed nor a command, file or terminal transcript leaves the lab.
+        if "BF_DRAW" in os.environ and any(e["kind"] in ("probe", "check", "restored") for e in view["timeline"]):
+            from catalog import checkout_draw
+            view["contrast"] = checkout_draw()
         view["timeline"] = [e for e in view["timeline"] if e["kind"] != "error"]
         print(json.dumps(view))
     elif sys.argv[1] == "browser":

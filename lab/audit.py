@@ -10,6 +10,7 @@ import time
 from functools import partial
 from pathlib import Path
 
+import advanced
 import evidence
 from restart import cold_start
 from service import DRILLS, HOST, header_budget, parse_config, validate_policy
@@ -265,45 +266,48 @@ POLICIES = {"delivery": delivery, "uploads": uploads, "prices": prices,
 POLICIES.update({case: module.POLICIES[case] for case, module in DRILLS.items()})
 
 
-def ready(case):
+def ready(case, request=None):
+    request = request or fetch
     if case in PROXY:
         return (owns("proxy", 8080) and owns("orders", 9120)
-                and fetch(9120, "/orders")[0] == 200
-                and fetch(8080, "/orders")[0] == 502)
+                and request(9120, "/orders")[0] == 200
+                and request(8080, "/orders")[0] == 502)
     if case == "stock":
-        return (owns(case, 8081) and not any(port == 8080 for port, _ in listeners())
-                and fetch(8081, "/stock")[0] == 200
-                and fetch(8080, "/stock")[0] == "ConnectionRefusedError")
+        if not owns(case, 8081) or request(8081, "/stock")[0] != 200:
+            return False
+        code = request(8080, "/stock")[0]
+        return ((code == "ConnectionRefusedError" and owns("neighbor", 8082))
+                or (code == 404 and owns("neighbor", 8080)))
     if not owns(case, 8080):
         return False
-    code, data = fetch(8080, "/" + case)
+    code, data = request(8080, "/" + case)
     if case == "rates":
         return code == 503 and data.get("error") == "Region unavailable"
     if case == "space":
-        return code == 200 and free() < 90 * MIB and audit_state()[1] >= 45 * MIB
+        return code == 200 and free() < 90 * MIB and (audit_state()[1] >= 45 * MIB or Path("audit.log.1").is_file())
     if case == "events":
         before = fd_count()
-        return (code == 503 and before > 20 and fetch(8080, "/events", {"id": "probe"})[0] == 201
-                and fd_count() > before)
+        return (code == 503 and (before > 20 or data.get("retained_kib", 0) > 240) and request(8080, "/events", {"id": "probe"})[0] == 201
+                and (fd_count() > before or request(8080, "/events")[1].get("retained_kib", 0) > data.get("retained_kib", 0)))
     if code != 200 or data.get("service") != case:
         return False
     if case in DRILLS:
-        return DRILLS[case].ready(case, fetch)
+        return DRILLS[case].ready(case, request)
     if case in ("rollout", "papers", "coupon"):
-        return evidence.ready(case, fetch, owns)
+        return evidence.ready(case, request, owns)
     if case == "delivery":
         order = {"id": "parcel-7", "attempt": "a", "sku": "tea"}
         retry = dict(order, attempt="b")
-        return (fetch(8080, "/delivery", order) == (201, order)
-                and fetch(8080, "/delivery", retry) == (201, retry)
+        return (request(8080, "/delivery", order) == (201, order)
+                and request(8080, "/delivery", retry) == (201, retry)
                 and shipments(Path("."), order) == [order, retry])
     if case == "uploads":
-        return upload(fetch, 128)[0] and upload(fetch, 1024)[1] == 413
+        return upload(request, 128)[0] and upload(request, 1024)[1] in (413, 504)
     if case == "queue":
         return (queued({"id": "pending", "copies": 3})
-                and fetch(8080, "/queue", {"id": "probe"})[0] == 503)
+                and request(8080, "/queue", {"id": "probe"})[0] == 503)
     if case == "prices":
-        written, read, _ = price_change(fetch, "tea", 400)
+        written, read, _ = price_change(request, "tea", 400)
         return written and read == (200, {"id": "tea", "cents": 400})
     return False
 
@@ -330,7 +334,7 @@ def delivered(case, file, count, windows):
             completed += 1
         if case == "events":
             time.sleep(.10)
-            samples.append(fd_count())
+            samples.append((fd_count(), fetch(8080, "/events")[1].get("retained_kib", -1)))
     return True, f"{completed}/{count * windows} new ids in {file.name}", samples
 
 
@@ -372,9 +376,11 @@ def replay(case, copies):
         return True, f"Fresh {case} process passed the same checks with new requests"
     with cold_start(case, copies) as address:
         route, direct = ("/orders", 9120) if case in PROXY else ("/stock", 8080)
+        if case == "stock" and fetch(8082, "/health", host=address) != (200, {"service": "neighbor"}):
+            return False, "Neighbor unavailable after restart"
         sizes = RETURN_SIZES if case == "returns" else None
-        ok, _ = journey(route, direct, len(sizes) if sizes else 1,
-                        partial(fetch, host=address), sizes=sizes)
+        ok, _ = journey(route, direct, len(sizes) if sizes else (5 if case == "stock" else 1),
+                        partial(fetch, host=address), sizes=sizes, revisit=case == "stock")
     if not ok:
         return False, "New write or read failed with the saved settings"
     if case in PROXY:
@@ -382,11 +388,64 @@ def replay(case, copies):
     return True, "A fresh stock process created and read back a new reservation"
 
 
+def _opening(case, code, row):
+    """Report only observations certified by ready(), never request or response bodies."""
+    if case in PROXY:
+        return "GET /orders via :8080 · 502"
+    if case in ("stock", "rates"):
+        return f"GET /{case} via :8080 · {code}"
+    if case == "space":
+        return f"{free() // MIB} MiB available · need 110 MiB"
+    if case == "events":
+        return f"{fd_count()} open descriptors · GET /events · 503"
+    if case == "uploads":
+        return f"1024 bytes · HTTP {code} · POST /uploads"
+    if case == "pipeline":
+        return f'{row["ticks"]} ticks · limit 11'
+    if case == "backup":
+        return f'{len(row["restored"])}/{len(row["confirmed"])} confirmed operations restored'
+    if case == "zombies":
+        return f'{len(row["states"])} uncollected children'
+    if case == "starvation":
+        return f'Longest interactive wait · {max(row["waits"])} ticks'
+    if case == "regression":
+        return f'{row["checks"]} comparisons · limit 4'
+    if case == "inference":
+        return f'{row["latency_ms"]} ms · {row["cost_credits"]} credits'
+    if case in advanced.LABELS:
+        return advanced.LABELS[case][1]
+    return {
+        "delivery": "2 shipments for one order · retry HTTP 201",
+        "queue": "POST /queue · HTTP 503",
+        "prices": "HTTP 200 · 400 cents · expected 450 · first read after update",
+        "rollout": "6/8 orders read back · HTTP 502 × 2",
+        "papers": "1/2 documents delivered · 2 accepted",
+        "coupon": "East store · missing discount at 23:59:59",
+        "alerts": "No page during sustained errors",
+        "latency": "Report misses successful orders",
+        "retries": "9 upstream attempts for one request",
+        "probes": "Restart requested during a dependency outage",
+        "deploy": "New release lost after two jobs",
+        "ledger": "POST /ledger · HTTP 503",
+        "evals": "Unsafe candidate was not blocked",
+        "copilot": "Unverified change suggested",
+        "modelgate": "Regressed canary promoted",
+    }.get(case, "Incident reproduced")
+
+
 def baseline(case):
+    def observe(port, path, item=None, **options):
+        nonlocal sample
+        reply = fetch(port, path, item, **options)
+        if port == 8080 and path == "/" + case:
+            sample = reply
+        return reply
+
     end = time.monotonic() + 8
     while time.monotonic() < end:
-        if ready(case):
-            return True
+        sample = (None, {})
+        if ready(case, observe):
+            return _opening(case, *sample)
         time.sleep(0.10)
     return False
 
@@ -458,13 +517,16 @@ def measure(case):
         else:
             ports = [port for port, _ in listeners()]
             observed = f"{len(ports)} TCP listener(s) · client endpoint absent"
-            if 8080 in ports:
+            if ok:
                 observed = f"Kernel TCP listeners: {sorted(ports)}"
-            add("Single listener", ports == [8080], observed)
+            add("Single listener", sorted(ports) == [8080, 8082] and owns(case, 8080), observed)
             stock, copies["stock"] = snapshot("stock")
-            persisted = stock.get("listen") == "8080"
+            neighbor, copies["neighbor"] = snapshot("neighbor")
+            persisted = stock.get("listen") == "8080" and neighbor.get("listen") == "8082"
             add("Saved endpoint", persisted, "Client contract · :8080" if persisted
                 else "Saved settings cannot restore :8080 on a fresh start")
+            add("Neighbor service", owns("neighbor", 8082) and
+                fetch(8082, "/health") == (200, {"service": "neighbor"}), "Keep the original neighbor on :8082")
         add("Service continuity", owns(case, 8080), "Original process must serve requests")
         add("Write and read", *journey("/" + case, 8080, 5, revisit=True))
     elif case == "space":
@@ -483,11 +545,16 @@ def measure(case):
         add("Collector pressure", code == 200 and 0 < first < 20, f"{first} open descriptors · GET /events · {code}")
         ok, message, samples = delivered(case, Path("journal.ndjson"), 10, 3)
         add("Event delivery", ok, message)
-        stable = len(samples) == 3 and min(samples) > 0 and max(samples) < 20 and samples[-1] <= samples[0] + 1
-        add("Descriptor trend", stable, f"After batches of ten · {samples}")
+        fds = [n for n, _ in samples]
+        memory = [n for _, n in samples]
+        stable = len(fds) == 3 and min(fds) > 0 and max(fds) < 20 and fds[-1] <= fds[0] + 1
+        add("Descriptor trend", stable, f"After batches of ten · {fds}")
+        bounded = len(memory) == 3 and min(memory) >= 0 and max(memory) <= 240 and memory[-1] <= memory[0]
+        add("Buffer trend", bounded, f"Retained KiB after batches of ten · {memory}")
         settings, _ = snapshot(case)
         try:
             safe = 0 <= int(settings.get("pool_size", "-1")) <= 15 and settings.get("write_events") == "yes"
+            safe = safe and 0 <= int(settings.get("buffer_pages", settings["pool_size"])) <= 15
         except ValueError:
             safe = False
         add("Collector continuity", safe and owns(case, 8080) and fetch(8080, "/events")[0] == 200,

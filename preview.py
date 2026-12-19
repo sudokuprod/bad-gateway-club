@@ -7,7 +7,7 @@ WEB = Path(__file__).resolve().parent / "web"
 ASSETS = {
     "index.html": "text/html", "data.js": "text/javascript",
     "ru.js": "text/javascript", "locale.js": "text/javascript",
-    "desk.js": "text/javascript", "desk.css": "text/css",
+    "training.js": "text/javascript", "desk.js": "text/javascript", "desk.css": "text/css",
     "fonts/onest-cyrillic.v1.woff2": "font/woff2",
     "fonts/onest-latin.v1.woff2": "font/woff2",
     "fonts/sofia-sans-extra-condensed-cyrillic.v1.woff2": "font/woff2",

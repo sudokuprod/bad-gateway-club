@@ -109,8 +109,14 @@ def cutover(opts, key, control, log):
     reused = "blue" if opts["retire"] == "forever" else resolved
     completed = opts["retire"] != "abort"
     log(f"tick=0 active={key}-A connected=blue migration=green")
-    log(f"tick={tick} resolved={resolved} pooled_connected={reused} active_request_completed={completed}")
-    return dict(tick=tick, fresh=resolved, reused=reused, earlier_completed=completed)
+    history = []
+    for t in (1, 3, 9):
+        dns = "green" if t >= int(opts["ttl"]) else "blue"
+        pooled = "blue" if opts["retire"] == "forever" else dns
+        history.append([t, "green", dns, pooled])
+        log(f"tick={t} authoritative=green resolved={dns} pooled_connected={pooled} active_request_completed={completed}")
+    return dict(tick=tick, authoritative="green", fresh=resolved, reused=reused,
+                history=history, earlier_completed=completed)
 
 
 def storage(opts, key, control, log):

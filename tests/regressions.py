@@ -12,7 +12,7 @@ from verify import CASES, D, Engine, cli, intervene, listed, require, run
 def exercise(client, case, *flags):
     key = "proof-" + secrets.token_hex(6)
     target = (case, "--session", key)
-    cli("start", *target, "--detach", *flags)
+    cli("start", *target, "--detach", *(flags or ("--seed", "trial-c")))
     try:
         yield client.get(case, key), target
     finally:

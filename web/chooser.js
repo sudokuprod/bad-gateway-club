@@ -50,6 +50,10 @@
     all: Object.keys(labs),
     first: ["checkout", "uploads", "checkout:repeat"],
     linux: ["rates", "queue", "space"],
+    build: ["pipeline", "artifact", "regression"],
+    capacity: ["events", "zombies", "starvation"],
+    dbops: ["slowquery", "writers", "backup"],
+    cascade: ["stock", "flush", "ledger"],
     truth: ["prices", "profile", "report"],
     shiftwork: ["digest", "events", "flush"],
     shops: ["storefront", "blindspot", "canary"],
@@ -67,6 +71,10 @@
   const again = slot => slot.endsWith(":repeat");
   const middleOf = (track, slot) => track !== "all" && routes[track].slice(1,-1).includes(slot);
   const trackNames = {
+    build: ["From CI to production", "От CI до прода"],
+    capacity: ["Shared resources", "Общие ресурсы"],
+    dbops: ["Database recovery", "Работа с базой"],
+    cascade: ["A chain of failures", "Цепочка сбоев"],
     linux: ["Linux on call", "Linux на дежурстве"],
     truth: ["Can you trust a 200?", "Можно ли верить 200"],
     shiftwork: ["Jobs and shutdown", "Задания и остановка"],
@@ -84,6 +92,14 @@
     edge: ["Edge cases", "Пограничные случаи"]
   };
   const introductions = {
+    build: ["Speed up the build, verify the running file and isolate the first failing revision.",
+      "Ускорьте сборку, проверьте запущенный файл и найдите первую сбойную версию."],
+    capacity: ["Track retained buffers, observe exited workers and protect the smaller queue.",
+      "Измерьте память буферов, проверьте завершённые процессы и защитите меньшую очередь."],
+    dbops: ["Read an SQLite plan, protect concurrent writes and reconcile an archive against its journal.",
+      "Изучите план SQLite, сохраните параллельные записи и сверьте архив с журналом."],
+    cascade: ["Restore access first. Check earlier reservations, then keep writes through shutdown and reconcile payments.",
+      "Верните доступ. Проверьте прежние брони, сохраните записи при остановке и сверьте платежи."],
     linux: ["Read a protected file, recover a queue and release space while keeping the services up.",
       "Верните доступ к файлу, восстановите очередь и освободите место без остановки сервисов."],
     truth: ["Check what readers actually see after a write. Then decide which requests belong in the report.",
@@ -114,6 +130,14 @@
       "Проверьте доступность сервиса, границу суток и нерегулярный сбой. Сколько успешных запросов достаточно?"]
   };
   const reflections = {
+    build: ["Which build did you test, and how did you identify it in production?",
+      "Какую сборку вы проверили и как узнали её в проде?"],
+    capacity: ["Which counts stayed bounded while work was still completed?",
+      "Какие счётчики перестали расти при сохранении полезной работы?"],
+    dbops: ["What did you compare beyond the last operation?",
+      "Что вы сверили, кроме последней операции?"],
+    cascade: ["Which data check was still failing after service came back?",
+      "Какая проверка данных не прошла после возврата сервиса?"],
     linux: ["What proved you recovered space while keeping the original process?",
       "Как вы доказали, что освободили место и сохранили исходный процесс?"],
     truth: ["Which successful responses would you exclude from p95, and why?",
@@ -298,6 +322,16 @@
           activeAttempt ? pick("In progress", "В процессе") : pick("Unfinished", "Без зачёта"));
         if (a.passed) status.classList.add("done");
         li.append(element("time", utc(a.passed || a.opened).slice(0,16)), title, element("span", kind + " · " + how), status);
+        const slot = a.case + (a.repeat ? ":repeat" : "");
+        if (!a.passed && library.identities[slot] === a.id && library.running.includes(slot) &&
+            !library.blocked.includes(slot)) {
+          const button = element("button", pick("Resume", "Продолжить"));
+          button.disabled = starting || !!catalogueError;
+          button.onclick = () => {
+            if (library.identities[slot] === a.id && !refreshRequest) choose(slot);
+          };
+          li.append(button);
+        }
         return li;
       }));
     }
@@ -320,12 +354,87 @@
     const level = dropdown("#lab-filters", "lab-level", ["all", "1", "2", "3"]);
     const shortcut = $("#path-shortcut");
     const clear = $("#clear-filters");
+    const quick = $("#quick-topics");
+    const groups = [["All", "Все"], ["Linux", "Linux"], ["HTTP", "HTTP"], ["Jobs", "Задачи"],
+      ["Data", "Данные"], ["Metrics", "Метрики"], ["CI/CD", "CI/CD"], ["AI", "ИИ"]];
+    groups.forEach((names, i) => {
+      const btn = element("button");
+      btn.type = "button";
+      btn.dataset.topic = i ? String(i - 1) : "all";
+      btn.setAttribute("aria-controls", "lab-rows");
+      btn.onclick = () => {
+        if (starting) return;
+        skill.value = skill.value === btn.dataset.topic ? "all" : btn.dataset.topic;
+        filterRows();
+      };
+      quick.append(btn);
+    });
+
+    function drawRoute(path) {
+      const rail = $("#path-steps");
+      rail.hidden = track === "all";
+      if (rail.hidden) return;
+      rail.setAttribute("aria-label", pick("Path progress", "Прогресс маршрута"));
+      if (rail.dataset.track !== track) {
+        rail.dataset.track = track;
+        rail.replaceChildren(...path.map(slot => {
+          const btn = element("button");
+          btn.type = "button";
+          btn.onclick = () => rows.get(slot).click();
+          return btn;
+        }));
+      }
+      path.forEach((slot, i) => {
+        const button = rail.children[i];
+        const done = completed(slot);
+        button.textContent = done ? "✓" : String(i+1);
+        button.classList.toggle("finished", done);
+        button.setAttribute("aria-current", chosen === slot ? "step" : "false");
+        button.title = (i+1) + " · " + slotLabel(slot) + (done ? pick(" · Complete", " · Пройдено") : "");
+        button.setAttribute("aria-label", button.title);
+        button.disabled = starting;
+      });
+    }
+
+    function drawResume() {
+      const resume = $("#resume-training");
+      const slots = (library?.running || []).filter(slot =>
+        library.identities[slot] && !library.blocked.includes(slot) && !currentAttempt(slot)?.passed &&
+        Object.hasOwn(labs, idOf(slot)));
+      const slot = slots.includes(active()) ? active() :
+        slots.sort((a,b) => (currentAttempt(b)?.opened || "").localeCompare(currentAttempt(a)?.opened || ""))[0];
+      resume.hidden = !slot || !!catalogueError || !!retry;
+      if (resume.hidden) return;
+      const identity = library.identities[slot];
+      resume.disabled = starting || !!refreshRequest;
+      text("#resume-training strong", pick("Continue training", "Продолжить тренировку"));
+      text("#resume-training small", views()[idOf(slot)].title +
+        (again(slot) ? pick(" · Replay", " · Повтор") : "") +
+        (library.paused?.includes(slot) ? pick(" · Paused", " · На паузе") : ""));
+      resume.onclick = () => {
+        if (library?.identities[slot] === identity && library.running.includes(slot) &&
+            !library.blocked.includes(slot) && !catalogueError && !refreshRequest) choose(slot);
+      };
+    }
+
+    function volume(id) {
+      const material = TRAINING[id];
+      if (!material) return scope(id);
+      const measured = library?.attempts.find(a => a.case === id && a.passed && a.opened && a.passed > a.opened);
+      const seconds = measured ? Math.round((Date.parse(measured.passed)-Date.parse(measured.opened))/1000) : 0;
+      const elapsed = seconds > 0 ? pick(" · Last elapsed ", " · В прошлый раз ") +
+        (seconds < 60 ? seconds + pick(" s", " с") : Math.round(seconds/60) + pick(" min", " мин")) : "";
+      const checks = SAMPLES[id][1].checks;
+      return pick(...material.scope) + " · " + pick("4 probes", "4 пробы") +
+        (checks.some(c => c.name === "Cold start") ? pick(" · restart", " · перезапуск") : "") + elapsed;
+    }
     $("#empty-preview button").onclick = () => clear.click();
     const toggle = $("#toggle-filters");
     toggle.onclick = () => {
       const open = toggle.getAttribute("aria-expanded") !== "true";
       toggle.setAttribute("aria-expanded", String(open));
       if (open) query.focus();
+      else compactPath.scrollIntoView({block:"nearest"});
     };
     let visible = routes.all;
     function resetFilters() {
@@ -445,7 +554,16 @@
       const switching = current && !returning;
       const txt = text;
       drawHistory();
+      drawResume();
       drawModes?.();
+      quick.hidden = track !== "all";
+      quick.setAttribute("aria-label", pick("Filter by topic", "Быстрый выбор темы"));
+      [...quick.children].forEach((btn, i) => {
+        btn.textContent = pick(...groups[i]);
+        btn.disabled = starting;
+        btn.setAttribute("aria-pressed", String(skill.value === btn.dataset.topic));
+      });
+      drawRoute(visible);
       const pathLabel = pick("Practice paths", "Учебные маршруты");
       compactPath.setAttribute("aria-label", pathLabel);
       compactPath.disabled = shortcut.disabled = query.disabled = skill.disabled = level.disabled = clear.disabled = starting;
@@ -541,7 +659,7 @@
       txt("#preview-impact", selected.impact);
       txt("#target-title", pick("Recovery checks", "Условия восстановления"));
       renderCriteria($("#preview-target"), id);
-      txt("#preview-scope", scope(id));
+      txt("#preview-scope", volume(id));
       $("#first-help").hidden = !guided || middle;
       $("#solo-plan").hidden = guided && !middle;
       txt("#solo-plan", pick("What are two possible causes? Find one observation that would distinguish them.",

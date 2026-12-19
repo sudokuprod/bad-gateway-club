@@ -9,6 +9,7 @@ import re
 import secrets
 import sqlite3
 import stat
+import tempfile
 
 
 BACKUPS = ("backup-0900.db", "backup-1000.db", "backup-1100.db")
@@ -25,6 +26,7 @@ def _snapshot(rows):
 
 
 def _originals(rows):
+    from catalog import alternate
     # Rebuild the draw independently on live and cold checks. A later snapshot
     # can be missing a middle entry even when its final sequence number matches.
     full = _snapshot(rows)
@@ -32,7 +34,7 @@ def _originals(rows):
     middle, latest = (full, partial) if rows[0][1] % 2 else (partial, full)
     return {
         "confirmed.csv": ("seq,cents\n" + "".join(f"{n},{c}\n" for n, c in rows)).encode(),
-        "damaged.db": full[:256],
+        "damaged.db": (b"BAD" + full[3:]) if alternate() else full[:256],
         BACKUPS[0]: _snapshot(rows[:-2]),
         BACKUPS[1]: middle,
         BACKUPS[2]: latest,
@@ -47,8 +49,11 @@ RACE = [_job("prod", 2, 42), _job("prod", 1, 41)]
 
 
 def initialize(case):
+    from catalog import alternate
     if case == "ledger":
         rows = [(101 + i, 100 + secrets.randbelow(9900)) for i in range(3 + secrets.randbelow(4))]
+        if "BF_DRAW" in os.environ:
+            rows[0] = (101, (rows[0][1] // 2) * 2 + int(alternate()))
         for name, data in _originals(rows).items():
             Path(name).write_bytes(data)
         policy = "# Standalone database: damaged.db or restored.db\ndatabase=damaged.db"
@@ -56,7 +61,9 @@ def initialize(case):
         Path("jobs.json").write_text(json.dumps({"id": "race", "jobs": RACE}, indent=2) + "\n")
         policy = ("# Compare by arrival, version or start (jobs arrive in finish order)\n"
                   "guard=arrival\n# Track progress globally or per environment: global, environment\n"
-                  "scope=global")
+                  "scope=global\n# Runtime artifact: pinned or latest\nartifact=pinned")
+        if alternate():
+            policy = policy.replace("guard=arrival", "guard=start").replace("artifact=pinned", "artifact=latest")
     else:
         raise ValueError("Unknown incident")
     Path(case + ".conf").write_text("listen=8080\n" + policy + "\n")
@@ -66,7 +73,8 @@ def initialize(case):
 def validate(role, opts):
     if role == "ledger" and opts.get("database") not in ("damaged.db", "restored.db"):
         raise ValueError("use database damaged.db or restored.db")
-    if role == "deploy" and (opts.get("guard") not in ("arrival", "version", "start")
+    if role == "deploy" and (opts.get("artifact", "pinned") not in ("pinned", "latest")
+                             or opts.get("guard") not in ("arrival", "version", "start")
                              or opts.get("scope") not in ("global", "environment")):
         raise ValueError("use guard arrival, version or start and scope global or environment")
 
@@ -120,7 +128,12 @@ def _summary(key, rows):
 def _deploy(key, jobs, opts, log):
     if not isinstance(jobs, list) or not 1 <= len(jobs) <= 12:
         raise ValueError("Supply 1..12 jobs in finish order")
-    active, high, decisions = {}, {}, []
+    with tempfile.TemporaryDirectory() as work:
+        return _publish(key, jobs, opts, log, Path(work))
+
+
+def _publish(key, jobs, opts, log, root):
+    active, high, decisions, running = {}, {}, [], {}
     for arrival, job in enumerate(jobs):
         if (not isinstance(job, dict) or job.get("env") not in ("prod", "staging")
                 or any(type(job.get(k)) is not int or not 1 <= job[k] <= 999999
@@ -133,10 +146,17 @@ def _deploy(key, jobs, opts, log):
         if apply:
             active[env] = job["version"]
             high[scope] = rank
+        if apply or opts.get("artifact") == "latest":
+            # A mutable release pointer can change the bytes served even
+            # when the admission controller correctly ignored the job.
+            image = root / env
+            image.write_bytes(f"release-{job['version']}".encode())
+            running[env] = int(image.read_text().split("-")[1])
         decisions.append("apply" if apply else "skip")
         log(f"id={key} env={env} start={job['start']} version={job['version']} "
-            f"finish={arrival + 1} decision={decisions[-1]} active={active.get(env)}")
-    return 200, dict(id=key, active=active, decisions=decisions)
+            f"finish={arrival + 1} decision={decisions[-1]} active={active.get(env)} running={running.get(env)}")
+    return 200, dict(id=key, active=active, decisions=decisions, running=running,
+                     artifacts={env: sha256((root / env).read_bytes()).hexdigest() for env in running})
 
 
 def handle(app, method, path, body, host, log):
@@ -209,10 +229,15 @@ def ledger(fetch, folder):
     ]
 
 
-def _replay(fetch, jobs, active, decisions):
+def _replay(fetch, jobs, active, decisions, *, metadata=False):
     key = secrets.token_hex(6)
     reply = fetch(8080, "/deploy", {"id": key, "jobs": jobs})
-    return reply == (200, {"id": key, "active": active, "decisions": decisions})
+    if metadata:
+        code, result = reply
+        return (code == 200 and isinstance(result, dict) and result.get("id") == key and result.get("active") == active
+                and result.get("decisions") == decisions)
+    return reply == (200, {"id": key, "active": active, "decisions": decisions, "running": active,
+                           "artifacts": {env: sha256(f"release-{v}".encode()).hexdigest() for env, v in active.items()}})
 
 
 def deploy(fetch, folder):
@@ -227,16 +252,20 @@ def deploy(fetch, folder):
                        {"prod": v}, ["apply", "apply", "apply", "skip"])
     separate = _replay(fetch, [current, _job("staging", t, v)],
                        {"prod": v + 1, "staging": v}, ["apply", "apply"])
+    identity = _replay(fetch, [old, current], {"prod": v + 1}, ["apply", "apply"])
+    admission = _replay(fetch, [current, old], {"prod": v + 1}, ["apply", "skip"], metadata=True)
     return [
         ("Late deployment", late, "Production kept the new release" if late else "New release lost after two jobs"),
         ("Explicit rollback", rollback, "A new job can restore a previous version and keep it active"),
+        ("Running artifact", identity and (not admission or late), "Match the tested build and the running artifact digest"),
         ("Independent environments", separate, "Production and staging each accept their own release"),
     ]
 
 
 def ready(case, fetch):
     if case == "deploy":
-        return _replay(fetch, RACE, {"prod": 41}, ["apply", "apply"])
+        code, result = fetch(8080, "/deploy", {"id": "probe", "jobs": RACE})
+        return code == 200 and result.get("running") == {"prod": 41}
     try:
         return (fetch(8080, "/ledger", {"id": "probe"}) == (503, {"error": "Ledger unavailable"})
                 and _intact(fetch, Path("."), _confirmed(Path("."))))

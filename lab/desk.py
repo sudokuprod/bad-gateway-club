@@ -140,7 +140,7 @@ def read_file(path, tail=False):
 
 
 def logs(case):
-    roles = ("proxy", "orders") if case in ("checkout", "returns") else (case,)
+    roles = ("proxy", "orders") if case in ("checkout", "returns") else (("stock", "neighbor") if case == "stock" else (case,))
     return "\n".join(f"{role}.log\n{read_file(Path(role + '.log'), True)}" for role in roles)
 
 
@@ -168,9 +168,10 @@ def main(args):
     cmd = args[0]
     os.chdir("/work")
     if cmd == "baseline":
-        if not audit.baseline(case):
+        opening = audit.baseline(case)
+        if not opening:
             return 2
-        history.record("start", ticket["title"])
+        history.record("start", ticket["title"], opening=opening)
         return 0
     if cmd == "brief":
         brief(case)

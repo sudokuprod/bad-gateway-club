@@ -8,6 +8,8 @@ Leave the launcher open. In the [catalogue](catalogue.png), select **Checkout re
 
 **Guided** gives you four observations to make and a fifth step to test your explanation. Click **Look closer** for a question about the current output. You can step back, skip ahead or switch to **Independent** without losing the shell. Only a service check can mark the incident as restored. Use **I’m stuck** on the last step for help with a tool, an unchanged symptom or an open check. **Keep open in Bash** pins the explanation. The title collapses the step so you can read more output.
 
+Use the topic shortcuts to narrow the list. Open a path to see its steps. If your original container is still available, the resume action returns to that attempt. Previous elapsed time includes breaks. After a probe or check, **Test your diagnosis** asks for evidence that distinguishes the two causes. Opening it before recovery counts as help. It never submits a command.
+
 At the `bf /work $` prompt, compare what a shopper sees with the service's own health signal. Click **Insert** for the suggested request or type it yourself. Press Enter to run each command.
 
 ```sh
@@ -84,29 +86,29 @@ Run `./bgc list` on the host. Use `./bgc start prices --web` to investigate stal
 | --- | --- | --- |
 | `checkout` | A proxy returns 502 | Five distinct orders round-trip and saved settings work on a fresh start. |
 | `rates` | Shipping quotes return 503 | The north region works and only the owner can read its settings. |
-| `stock` | Clients cannot connect | Reservations succeed at the original address with a single listener. |
+| `stock` | The warehouse cannot reserve an item | Read all five reservations after later writes. Keep the neighbour listening on 8082 and verify both services after restart. |
 | `space` | Storage stays full after cleanup | Exports have room and new audit entries remain visible. |
-| `events` | Open file counts keep climbing | The collector stays below its limit and writes every event. |
+| `events` | The collector is under pressure | Keep the original process below 20 open descriptors and at most 240 KiB of retained buffers between batches. Deliver all thirty new IDs. |
 | `delivery` | One order ships twice | Retries produce one shipment and distinct orders still ship. |
-| `uploads` | Valid forms return 413 | A 1,024-byte form survives readback. Oversized bodies leave no record. |
+| `uploads` | A valid form fails with 413 or 504 | Compare the received byte count with the encoded size. Read back 1,024 bytes and reject oversized forms without storing them. |
 | `queue` | A label printer refuses new jobs | Earlier work survives, new jobs queue and access stays private. |
 | `prices` | The storefront shows yesterday's price with HTTP 200 | The next read is fresh and repeated reads still use the cache. |
 | `returns` | Support gets a 502 registering returns | A third cause. Explain which observation rules out the previous two. |
 | `rollout` | Every fourth order fails | Each of four replicas handles two orders. Check creation and readback after a fresh start too. |
 | `papers` | An invoice is missing | Accepted invoices arrive once with the correct page count even after worker interruptions. |
 | `coupon` | A discount ends an hour early | Both stores honor the advertised local date through the last second of the day. |
-| `alerts` | No page for a sustained outage | Trigger on the third consecutive minute at or above 5%, ignore short spikes and clear promptly. |
+| `alerts` | No page for a sustained outage | Trigger on minute three at or above 5%, ignore short spikes, verify one local acknowledgement per opening and clear, then test a new episode. |
 | `latency` | An empty performance report | Recover the successful order count and the nearest-rank p95 from this shift’s original log. |
 | `retries` | Nine calls for one quote | Bound retries, recover temporary reads and avoid duplicating a write when the response is lost. |
 | `probes` | Database trouble restarts the API | Distinguish readiness from liveness during startup, a dependency outage, a hang and recovery. Run `http 8080/probes` to list valid `state` values. |
-| `deploy` | A release disappears | Honour the latest rollout intent per environment, including an explicit rollback. |
+| `deploy` | A release disappears | Honour the latest intent per environment, including rollback. Match the bytes of the running artifact to the intended build. |
 | `ledger` | Payments cannot be read | Serve every confirmed entry from a separate SQLite copy while keeping the source evidence intact. |
 | `receipt` | Two shipments after a restart | Preserve the first receipt and ship once across a worker restart. Honour a second order for the same item. |
 | `billing` | The API bill is too high | Charge each event once at the price in effect when it occurred. Keep separate calls to the same API. |
 | `drain` | Orders stall during an update | Finish accepted work and route new calls to the returning worker only when ready. |
 | `backlog` | The queue stays full | Drain two bursts, delivering each accepted ID once with at most four jobs in flight. |
 | `clients` | Older clients fail to connect | Support both documented trust stores and hostnames. Reject unrelated roots and unknown names. |
-| `cutover` | Traffic reaches the old release | Route all new calls to green by tick 3 while allowing earlier blue work to finish. |
+| `cutover` | The old release serves new calls | Compare fresh DNS and reused connections at ticks 3 and 9. New calls reach green and earlier work on blue finishes. |
 | `storage` | Writes fail with free space | Write three exports under an eight-file limit, preserving both pending files byte for byte. |
 | `writers` | Concurrent writes stall | Commit both increments exactly once, close the first transaction and allow another write. |
 | `profile` | A profile update disappears | Show each writer their own change immediately. Keep unrelated and caught-up reads on the replica. |
@@ -117,14 +119,21 @@ Run `./bgc list` on the host. Use `./bgc start prices --web` to investigate stal
 | `blindspot` | A dashboard goes quiet during an outage | Track failed requests, distinguish one late interval from sustained loss and page again after recovery. |
 | `digest` | The scheduled shift summary is empty | Match the IDs and totals of both shifts in a clean process. Preserve the journal and survive a rerun. |
 | `flush` | Events vanish at shutdown | Persist three accepted IDs at either stop point. Reject late work and handle retries in a fresh process without duplicates. |
+| `slowquery` | A lookup scans the order archive | Use indexed SQLite search for exact references. Keep both matches and find a new row after insertion. |
+| `regression` | One of twelve builds broke checkout | Prove the adjacent last pass and first failure in at most four comparisons. |
+| `artifact` | Production runs a different file from CI | Match the tested binary, block promotion on a failed smoke test and preserve staging. |
+| `pipeline` | A release exceeds its build window | Finish within eleven ticks on two runners. Keep the gates, block red builds and honour a changed lock file. |
+| `backup` | The ZIP opens but payments are missing | Replay confirmed operations exactly once in a separate directory. Keep the source archive unchanged. |
+| `zombies` | Workers finish but process slots stay occupied | Collect all seven exit statuses in two batches, including failures. |
+| `starvation` | Batch jobs crowd out interactive calls | Bound API wait to one tick and finish both queues in order without dropping work. |
 | `inference` | AI summaries exceed budget | Retain the measured signal and source within 800 ms and 12 credits per summary. |
 | `evals` | A weaker model passed review | Require four distinct examples and 75% success per language. Allow qualifying releases. |
 | `modelgate` | A model rollout hurt one language | Protect requests across the switch. [Inspect the canary](#inspect-a-model-canary) and keep healthy candidates moving. |
 | `copilot` | AI suggests an unsupported action | Withhold unsupported advice, allow verified diagnostics and require human approval for justified changes. |
 
-`checkout`, `delivery`, `probes`, `retries` and the last 20 cases in the table (starting with `receipt`) each have two possible causes. For a repeatable draw use `./bgc start inference --seed monday`. An unseeded fresh start can repeat a previous draw. To switch causes after saving your work, run `./bgc reset inference --shuffle`, then `./bgc shell inference --web`.
+All 46 built-in incidents have two possible causes. For a repeatable draw use `./bgc start inference --seed monday`. An unseeded fresh start can repeat a previous draw. To switch causes after saving your work, run `./bgc reset inference --shuffle`, then `./bgc shell inference --web`.
 
-Each new `latency` or `ledger` attempt draws fresh data. You may recognise the incident and still need to measure it again. The [interview guide](INTERVIEW.md) suggests follow-up questions for On-call signals and Safe releases. See [learning design](LEARNING.md) for all 39 incidents.
+Each new `latency` or `ledger` attempt draws fresh data. You may recognise the incident and still need to measure it again. The [interview guide](INTERVIEW.md) suggests follow-up questions for On-call signals and Safe releases. See [learning design](LEARNING.md) for all 46 incidents.
 
 The desk identifies checks repeated after a fresh start. Rates, queue, events and space focus on the live service. Rates and queue also validate saved settings. An open prerequisite can leave the cold test pending. A fresh start proves that a new operation works with saved configuration. This test does not migrate historical data.
 
@@ -153,7 +162,7 @@ For a paused lab, run `./bgc unpause checkout` before exporting, checking or rea
 ./bgc stop checkout
 ```
 
-To retry instead, run `./bgc reset checkout` and rejoin with `./bgc`. A regular reset preserves the cause in a two-cause lab. Add `--shuffle` to switch to the other failure. Both reset and stop ask for confirmation. Use `--session night-2` on each command for a separate attempt.
+To retry instead, run `./bgc reset checkout` and rejoin with `./bgc`. A regular reset preserves the cause. Add `--shuffle` to switch to the other failure. Both reset and stop ask for confirmation. Use `--session night-2` on each command for a separate attempt.
 
 ## Evaluate a candidate release
 

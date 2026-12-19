@@ -16,7 +16,8 @@ PROC = Path("/proc")
 LIMIT = 64 * 1024
 LAB_ROUTES = ("receipt", "billing", "drain", "backlog", "clients", "cutover", "storage", "writers",
              "profile", "report", "canary", "rollback", "inference", "evals", "copilot", "modelgate",
-             "storefront", "blindspot", "digest", "flush", "studio")
+             "storefront", "blindspot", "digest", "flush",
+             "slowquery", "regression", "artifact", "pipeline", "backup", "zombies", "starvation", "studio")
 
 
 def visible(text):
@@ -230,7 +231,7 @@ def edit(path, replace=None):
                     f.truncate()
                 print(f"Saved {len(lines)} lines.")
                 known = {"orders.conf", "proxy.conf", "zone.ini", "rates.conf",
-                         "events.conf", "space.conf", "stock.conf", "delivery.conf",
+                         "events.conf", "space.conf", "stock.conf", "neighbor.conf", "delivery.conf",
                          "uploads.conf", "queue.conf", "prices.conf", "rollout.conf", "papers.conf", "coupon.conf",
                          "latency.conf", "alerts.conf", "probes.conf", "retries.conf", "deploy.conf", "ledger.conf"}
                 known.update(name + ".conf" for name in LAB_ROUTES)

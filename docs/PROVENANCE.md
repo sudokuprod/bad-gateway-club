@@ -6,6 +6,8 @@ The original Bad Gateway Club code, incident tickets, lessons, documentation and
 
 The screenshots show practice sessions with synthetic data. The terminal illustrations reproduce output recorded by `tests/terminal.py`. The offline demo in `web/data.js` uses probes and check results from synthetic test runs. The [sample generator](../tests/samples.py) excludes learner notes and personal reports.
 
+The portable reader combines the same synthetic matrix with four fixed diagnostic commands per draw. The commands come from the bilingual lessons. Their captured output in `web/recordings.json` comes from `tests/lessons.py`. Both proposed repairs use recorded check results. The release search infers the series between the known endpoints from the measured transition. See the [verification guide](VERIFY.md) to regenerate the collection.
+
 The two animated README walkthroughs are edited recordings of synthetic Checkout sessions in English and Russian. They use the actual catalogue, terminal, timeline and recovery result. The cursor and closing graphic are overlays. The repair itself is omitted. The cover uses original SVG lettering and artwork. The commands and HTTP statuses come from the same lab.
 
 ## Browser dependencies

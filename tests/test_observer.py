@@ -158,6 +158,23 @@ class Snapshots(unittest.TestCase):
                                      timeline=[event, dict(note, text="Note added")]))
         engine.exec.assert_called_once_with("verified", ["python", "-Bs", "/opt/bf/shift.py", "state"], timeout=3)
 
+    def test_diagnosis_and_opening_require_distinct_public_evidence(self):
+        engine = Mock()
+        def view(**fields):
+            sample = dict(OPEN, **fields)
+            engine.exec.return_value = SimpleNamespace(returncode=0, stdout=json.dumps(sample))
+            return observer._snapshot(engine, "verified", "checkout", "trial")
+
+        event = dict(at=AT, kind="probe", text="GET /orders")
+        self.assertNotIn("contrast", view(contrast=0))
+        self.assertNotIn("contrast", view(contrast=True, timeline=[event]))
+        self.assertEqual(view(contrast=1, timeline=[event])["contrast"], 1)
+        self.assertNotIn("opening", view(opening="HTTP 502", timeline=[event]))
+        latest = dict(case="checkout", checkedAt=AT, passed=True,
+                      checks=[dict(name="Customer request", ok=True, detail="HTTP 200")])
+        self.assertNotIn("opening", view(opening="x" * 181, latest=latest))
+        self.assertEqual(view(opening="HTTP 502", latest=latest)["opening"], "HTTP 502")
+
     def test_unavailable_never_preserves_a_previous_verdict(self):
         engine = Mock()
         invalid = [dict(OPEN, case="returns"), dict(OPEN, status="restored"), dict(OPEN, timeline=[{}]),

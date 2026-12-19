@@ -19,7 +19,9 @@ def watched(case):
     if case == "rates":
         return ("rates.conf", "zone.ini")
     if case == "space":
-        return ("space.conf", "audit.log")
+        return ("space.conf", "audit.log", "audit.log.1")
+    if case == "stock":
+        return ("stock.conf", "neighbor.conf")
     if case == "retries":
         return ("retries.conf", "attempts.ndjson")
     if case == "latency":
@@ -73,6 +75,10 @@ def fingerprint(case):
             # identity, permissions and existence without a feedback loop.
             if name == "attempts.ndjson":
                 result.append((s.st_ino, s.st_mode, s.st_nlink))
+            elif name == "audit.log.1":
+                # Check writes append to this inode before reopen. Only a
+                # transition across the retention threshold changes headroom.
+                result.append((s.st_ino, s.st_mode, s.st_size >= 18 * 1024 * 1024))
             elif name in {"spool", "audit.log", "accepted.ndjson", "delivered.ndjson"}:
                 result.append((s.st_ino, s.st_mode))
             else:
@@ -113,7 +119,10 @@ def state(case, data=None):
         elif data["validity"] == "measured" and not changed(case, data, fingerprint(case)):
             last = data["latest"]
             status = "restored" if last["passed"] else "open"
-        return dict(case=case, latest=last, timeline=data["events"], status=status)
+        view = dict(case=case, latest=last, timeline=data["events"], status=status)
+        if last and last["checks"][0]["ok"] and "opening" in data:
+            view["opening"] = data["opening"]
+        return view
     finally:
         os.close(fd)
 
@@ -152,7 +161,8 @@ def _read():
     try:
         data = json.loads(raw.decode("utf-8"))
         items = data["events"]
-        if (len(raw) == info.st_size and set(data) - {"stamp"} == {"events", "latest", "repeats", "validity"}
+        if (len(raw) == info.st_size and set(data) - {"stamp", "opening"} == {"events", "latest", "repeats", "validity"}
+                and ("opening" not in data or (isinstance(data["opening"], str) and len(data["opening"]) <= 180))
                 and ("stamp" not in data or (isinstance(data["stamp"], str) and len(data["stamp"]) == 64))
                 and data["validity"] in ("new", "changed", "error", "measured")
                 and isinstance(items, list) and len(items) <= 60
@@ -170,7 +180,7 @@ def _failures(report):
     return [(row["name"], row["detail"]) for row in report["checks"] if not row["ok"]]
 
 
-def record(kind, text, *, report=None, inputs=None):
+def record(kind, text, *, report=None, inputs=None, opening=None):
     """Append one public summary and return the streak of matching failed checks."""
     if kind not in KINDS or not isinstance(text, str):
         raise ValueError("Invalid activity")
@@ -179,6 +189,8 @@ def record(kind, text, *, report=None, inputs=None):
     try:
         fcntl.flock(directory, fcntl.LOCK_EX)
         data = _read()
+        if kind == "start" and isinstance(opening, str) and opening.isprintable():
+            data["opening"] = opening[:180]
         if report is not None:
             current, previous = _report(report), data["latest"]
             if (not previous or current["case"] != previous["case"]

@@ -50,7 +50,9 @@ def directory(create):
 # The first attempt key is internal and never sent in the skill summary.
 # Previous builds allowed same-cause practice in these labs. A historical
 # replay alone is insufficient evidence of independent work on a new cause.
-NEW_VARIANTS = frozenset({"delivery", "retries", "probes"})
+NEW_VARIANTS = frozenset({"delivery", "retries", "probes", "returns", "rates", "stock", "space",
+                          "events", "uploads", "queue", "prices", "rollout", "papers", "coupon",
+                          "alerts", "latency", "deploy", "ledger"})
 FACTS = {"recovered", "guided", "solo", "firstSolo", "replay", "alternate"}
 
 

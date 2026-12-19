@@ -73,10 +73,10 @@ class ColdContracts(unittest.TestCase):
     def setUp(self):
         folder = self.enterContext(tempfile.TemporaryDirectory())
         self.enterContext(contextlib.chdir(folder))
-        for role, data in [("proxy", PROXY), ("orders", ORDERS), ("stock", STOCK)]:
+        for role, data in [("proxy", PROXY), ("orders", ORDERS), ("stock", STOCK), ("neighbor", b"listen=8082")]:
             Path(role + ".conf").write_bytes(data)
         self.enterContext(patch.object(audit, "owns", return_value=True))
-        self.enterContext(patch.object(audit, "listeners", return_value=[(8080, "test")]))
+        self.enterContext(patch.object(audit, "listeners", return_value=[(8080, "test"), (8082, "neighbor")]))
         self.cold = self.enterContext(patch.object(audit, "cold_start"))
         self.address = "127.42.42.42"
         self.cold.return_value = contextlib.nullcontext(self.address)
@@ -89,6 +89,8 @@ class ColdContracts(unittest.TestCase):
         if item:
             self.records[host, item["id"]] = item
             return 201, item
+        if port == 8082 and path == "/health":
+            return 200, {"service": "neighbor"}
         if path in ("/stock", "/orders"):
             return 200, {"service": path[1:]}
         return 200, self.records.get((host, path.split("/")[-1]))
@@ -100,13 +102,14 @@ class ColdContracts(unittest.TestCase):
             rows = audit.measure(case)
             self.assertTrue(all(row["ok"] for row in rows))
             self.assertEqual(rows[-1]["name"], "Cold start")
-            copies = {"stock": STOCK} if case == "stock" else {"proxy": PROXY, "orders": ORDERS}
+            copies = {"stock": STOCK, "neighbor": b"listen=8082"} if case == "stock" else {"proxy": PROXY, "orders": ORDERS}
             self.cold.assert_called_with(case, copies)
-            count = 5 if case == "returns" else 1
+            count = 5 if case != "checkout" else 1
             self.assertEqual(len(self.records), 5 + count)
             calls = [call for call in self.calls if call[0] == self.address]
             ports = [8080, 8080] if case == "stock" else [8080, 8080, 9120]
-            self.assertEqual([port for _, port, _, _ in calls], ports * count)
+            expected = [8082] + [8080] * 15 if case == "stock" else ports * count
+            self.assertEqual([port for _, port, _, _ in calls], expected)
             for _, _, _, item in calls:
                 if item:
                     self.assertNotIn((audit.HOST, item["id"]), self.records)

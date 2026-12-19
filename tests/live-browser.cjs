@@ -41,7 +41,7 @@ module.exports = async function testLive(browser, controls) {
     if (headers.referer) errors.push("Unexpected referer");
     if (resource !== "/state") {
       if (headers.authorization) errors.push("Credentials on a public asset");
-      if (!["/", "/desk.js", "/desk.css", "/data.js", "/locale.js", "/ru.js",
+      if (!["/", "/training.js", "/desk.js", "/desk.css", "/data.js", "/locale.js", "/ru.js",
             "/fonts/sofia-sans-extra-condensed-latin.v1.woff2", "/fonts/sofia-sans-extra-condensed-cyrillic.v1.woff2",
             "/fonts/onest-latin.v1.woff2", "/fonts/onest-cyrillic.v1.woff2"].includes(resource)) {
         errors.push("Unexpected asset");

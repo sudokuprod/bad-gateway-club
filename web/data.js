@@ -1,5 +1,5 @@
 // Recorded synthetic checks. Regenerate with tests/samples.py.
-const MATERIALS = {"LESSONS":{"receipt":[{"command":"http POST 8080/receipt '{\"id\":\"sample\"}'","en":["Measure the impact","Compare order IDs in the warehouse list. Two attempts may refer to a single purchase.","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сравните номера заказов в списке warehouse. Две попытки могут относиться к одной покупке.","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/receipt '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","The control retries after a second purchase. Check which order owns each receipt.","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","В контрольном опыте повтор приходит после второй покупки. Сверьте каждую квитанцию с номером заказа.","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Compare worker PIDs, the stored keys and the receipt returned to the buyer. What survived the interruption?","Start at POST /receipt and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Сравните PID обработчиков, ключи записей и полученную квитанцию. Что сохранилось после прерывания?","Найдите POST /receipt и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat receipt.conf","en":["Plan a test","Which choice controls the lifetime of a record? Which one identifies a purchase? Predict what changes after a restart.","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named receipt. Run check to measure your change."],"ru":["Спланируйте проверку","Какой параметр влияет на срок жизни записи? Какой определяет покупку? Предскажите результат перезапуска.","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — receipt. Для проверки используйте check."]}],"billing":[{"command":"http POST 8080/billing '{\"id\":\"sample\"}'","en":["Measure the impact","Compare the event list with charged. Find the event at the price boundary.","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сравните события со списком charged. Найдите вызов на границе смены тарифа.","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/billing '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","Both events now use the same route. Compare their IDs and the price applied to each.","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","Теперь оба события относятся к одному маршруту. Сопоставьте их номера и начисленные суммы.","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Look at the minute and charge for each attempt. Did a charge occur twice or did a single charge use a different price?","Start at POST /billing and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Сравните минуту и сумму по каждой попытке. Начисление прошло дважды или одно событие оценили по другой цене?","Найдите POST /billing и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat billing.conf","en":["Plan a test","Which two choices affect the number of charges and the cost per event? Predict the result for a late arrival.","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named billing. Run check to measure your change."],"ru":["Спланируйте проверку","От чего зависят число начислений и цена события? Как на итог повлияет запоздавший вызов?","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — billing. Для проверки используйте check."]}],"drain":[{"command":"http POST 8080/drain '{\"id\":\"sample\"}'","en":["Measure the impact","Compare accepted and completed. Find the order missing from the second list.","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сопоставьте accepted и completed. Какого заказа нет во втором списке?","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/drain '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","The control changes how long the old request takes. Follow both the retiring worker and the replacement.","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","В контрольном опыте меняется длительность старого запроса. Проследите за обеими репликами.","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Read the phases in order. Was the missing operation already running or assigned to a new worker?","Start at POST /drain and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Восстановите порядок событий. Пропавший заказ уже обрабатывался или его назначили новой реплике?","Найдите POST /drain и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat drain.conf","en":["Plan a test","Which policy governs work in progress? How does the router decide when to include the new replica?","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named drain. Run check to measure your change."],"ru":["Спланируйте проверку","Что определяет судьбу начатых операций? Когда маршрутизатор включает новую реплику в работу?","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — drain. Для проверки используйте check."]}],"backlog":[{"command":"http POST 8080/backlog '{\"id\":\"sample\"}'","en":["Measure the impact","Read the queue depths from left to right. At which point does incoming traffic stop?","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Прочитайте глубину очереди слева направо. Когда перестают поступать новые задания?","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/backlog '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","Compare the smaller burst with the previous run. Do the workers make progress while the producer is idle?","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","Сравните с меньшей нагрузкой. Работает ли обработчик, пока отправитель простаивает?","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Match accepted IDs against completed IDs. Check for an acknowledgement without a corresponding delivery.","Start at POST /backlog and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Сопоставьте принятые и доставленные ID. Есть ли подтверждение приёма без соответствующей доставки?","Найдите POST /backlog и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat backlog.conf","en":["Plan a test","Which controls govern consumption and admission? Predict the effect when every slot is occupied.","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named backlog. Run check to measure your change."],"ru":["Спланируйте проверку","Какие параметры управляют обработкой и приёмом? Что произойдёт при заполнении всех мест?","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — backlog. Для проверки используйте check."]}],"clients":[{"command":"http POST 8080/clients '{\"id\":\"sample\"}'","en":["Measure the impact","Compare the hostname requested by each client with the names covered by the certificate.","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сравните запрошенное имя узла с именами, на которые выдан сертификат.","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/clients '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","The control includes an unlisted hostname and a different trust root. Which sessions should fail?","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","Контроль включает незаявленное имя и другой корневой сертификат. Какие соединения должны завершиться ошибкой?","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Inspect path and name separately. Does the server offer a chain to an anchor this client trusts?","Start at POST /clients and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Изучите path и name отдельно. Доходит ли цепочка сервера до доверенного для клиента корня?","Найдите POST /clients и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat clients.conf","en":["Plan a test","Identify the setting that selects the certificate and the one that selects the chain. Which checks must stay enabled?","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named clients. Run check to measure your change."],"ru":["Спланируйте проверку","От чего зависят имена в сертификате и состав цепочки? Какие проверки должны оставаться включёнными?","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — clients. Для проверки используйте check."]}],"cutover":[{"command":"http POST 8080/cutover '{\"id\":\"sample\"}'","en":["Measure the impact","Compare the destinations of a fresh connection and a reused connection at tick 3.","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сравните адрес назначения нового и повторно использованного соединения на такте 3.","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/cutover '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","A second client connects later. Does the destination eventually change even when no settings change?","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","Второй клиент подключается позже. Меняется ли адрес назначения со временем без правок конфигурации?","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Read resolved and connected separately. How can two calls to the same name reach different versions?","Start at POST /cutover and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Прочитайте resolved и connected отдельно. Как два вызова по одному имени могут попасть на разные версии?","Найдите POST /cutover и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat cutover.conf","en":["Plan a test","Compare the lifetime of an address with the lifetime of a socket. Predict what happens to a request in flight.","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named cutover. Run check to measure your change."],"ru":["Спланируйте проверку","Сравните время жизни адреса и сокета. Что произойдёт с запросом в работе?","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — cutover. Для проверки используйте check."]}],"storage":[{"command":"http POST 8080/storage '{\"id\":\"sample\"}'","en":["Measure the impact","Compare free bytes, available file slots and the project allocation. Which counter stops changing?","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сравните свободные байты, места для файлов и квоту проекта. Какой счётчик перестал меняться?","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/storage '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","The control starts with fewer old files. Compare how many new files each attempt can create.","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","В контрольном опыте меньше старых файлов. Сколько выгрузок удалось создать в каждом случае?","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Read the first refusal and the counts before it. What still occupies slots after maintenance?","Start at POST /storage and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Найдите первый отказ и значения счётчиков перед ним. Какие файлы занимают место после обслуживания?","Найдите POST /storage и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat storage.conf","en":["Plan a test","Which setting limits this project? What evidence makes a file safe to remove? Work only through the simulated storage policy.","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named storage. Run check to measure your change."],"ru":["Спланируйте проверку","Что ограничивает проект? Какие файлы можно освободить? Изменяйте только политику учебного хранилища.","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — storage. Для проверки используйте check."]}],"writers":[{"command":"http POST 8080/writers '{\"id\":\"sample\"}'","en":["Measure the impact","Follow the two database connections. Compare the first lock conflict with the final commit state.","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Проследите за двумя соединениями. Сопоставьте первый конфликт блокировок и итог транзакций.","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/writers '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","The control starts the second write later. Compare the order of commits and conflicts.","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","В контрольном опыте вторая запись начинается позже. Сравните порядок фиксации и конфликтов.","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Which transaction was open when the other attempted to write? Was another attempt made after release?","Start at POST /writers and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Какая транзакция была открыта во время записи из другого соединения? Была ли попытка после освобождения ресурса?","Найдите POST /writers и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat writers.conf","en":["Plan a test","Predict the balance if the first writer gives up its transaction. When is a retry useful?","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named writers. Run check to measure your change."],"ru":["Спланируйте проверку","Каким станет баланс при отказе от первой транзакции? Когда повтор полезен?","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — writers. Для проверки используйте check."]}],"profile":[{"command":"http POST 8080/profile '{\"id\":\"sample\"}'","en":["Measure the impact","Compare the version acknowledged on write with the first version returned to the author.","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сопоставьте подтверждённую при записи версию с первой версией, которую прочитал автор.","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/profile '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","The replica catches up earlier. Compare the nodes serving the author and a different reader.","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","Реплика синхронизируется раньше. Сравните узлы, обслужившие автора и другого читателя.","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Follow write, replay and read positions. Which position was visible at the time of each read?","Start at POST /profile and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Проследите за позициями записи, репликации и чтения. Какие данные были доступны в момент чтения?","Найдите POST /profile и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat profile.conf","en":["Plan a test","What information would let the router choose a node for just one session? Consider other readers during lag.","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named profile. Run check to measure your change."],"ru":["Спланируйте проверку","Какие сведения помогут выбрать узел только для этой сессии? Что увидят другие читатели во время задержки?","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — profile. Для проверки используйте check."]}],"report":[{"command":"http POST 8080/report '{\"id\":\"sample\"}'","en":["Measure the impact","Compare the tail of the durations with the reported p95. Read the status of the fastest response.","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сравните наибольшие задержки с p95. Какой статус вернул самый быстрый запрос?","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/report '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","The control changes the window size and failure count. Does the denominator still match the total traffic?","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","В контрольном опыте меняются размер окна и число ошибок. Совпадает ли знаменатель с общим числом запросов?","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Reconstruct how many durations reached the percentile calculation. Where did the missing measurements go?","Start at POST /report and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Восстановите число замеров для расчёта перцентиля. Что произошло с пропусками?","Найдите POST /report и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat report.conf","en":["Plan a test","Predict how a fast failure or a missing duration affects the rank. Which totals should be independent of that choice?","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named report. Run check to measure your change."],"ru":["Спланируйте проверку","Как повлияет на ранг быстрый отказ или пропуск замера? Какие счётчики должны остаться независимыми от этого выбора?","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — report. Для проверки используйте check."]}],"canary":[{"command":"http POST 8080/canary '{\"id\":\"sample\"}'","en":["Measure the impact","Compare failures in the candidate group with failures across the entire population.","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сравните долю отказов в группе новой версии с долей отказов среди всех пользователей.","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/canary '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","The control uses a healthy version with occasional errors. Which decision is appropriate now?","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","В контрольном опыте версия работает с редкими ошибками. Какое решение уместно теперь?","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Examine which calls made it into the denominator. How many clients failed before a status arrived?","Start at POST /canary and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Проверьте, какие вызовы вошли в знаменатель. Сколько клиентов получили отказ до появления кода ответа?","Найдите POST /canary и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat canary.conf","en":["Plan a test","Which observations identify the affected group and which indicate a failure? Consider both timeouts and HTTP errors.","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named canary. Run check to measure your change."],"ru":["Спланируйте проверку","Какие данные обозначают затронутую группу, а какие описывают отказ? Учтите и тайм-ауты, и ошибки HTTP.","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — canary. Для проверки используйте check."]}],"rollback":[{"command":"http POST 8080/rollback '{\"id\":\"sample\"}'","en":["Measure the impact","Compare the name submitted by the old client with what each version reads back.","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сопоставьте имя, переданное старым клиентом, с тем, что читается через каждую версию.","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/rollback '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","The control reverses the order of edits. Which independent field is at risk now?","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","Контрольный опыт меняет порядок правок. Какое независимое поле теперь под угрозой?","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Trace each update from its original revision. Compare the fields sent with those actually written.","Start at POST /rollback and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Проследите за исходной версией каждой правки. Сравните переданные и записанные поля.","Найдите POST /rollback и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat rollback.conf","en":["Plan a test","What should happen to a field absent from an older request? How should a delayed write handle a newer revision?","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named rollback. Run check to measure your change."],"ru":["Спланируйте проверку","Как быть с полем, которого нет в старом запросе? Как должна обрабатываться запоздавшая запись поверх новой версии?","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — rollback. Для проверки используйте check."]}],"storefront":[{"command":"http POST 8080/storefront '{\"id\":\"sample\"}'","en":["Measure the impact","Read the first three rows. Which two shops used the same cart ID?","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сравните первые три строки. Какие магазины использовали один номер корзины?","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/storefront '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","Bay now goes first. Does the wrong item follow the shop or the order of visits?","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","Теперь первым идёт Bay. Ошибка привязана к магазину или к порядку посещений?","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Find the first wrong read in logs. Was the backend correct? Was this a hit?","Start at POST /storefront and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Найдите первое неверное чтение в logs. Куда направлен запрос? Было ли попадание в кеш?","Найдите POST /storefront и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat storefront.conf","en":["Plan a test","Predict the fourth and fifth items after the first shopper adds milk. Which read should reuse data?","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named storefront. Run check to measure your change."],"ru":["Спланируйте проверку","Первый покупатель добавил молоко. Предскажите четвёртый и пятый ответы. Какой можно взять из кеша?","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — storefront. Для проверки используйте check."]}],"blindspot":[{"command":"http POST 8080/blindspot '{\"id\":\"sample\"}'","en":["Measure the impact","Each row lists ingress requests, measured responses and errors. What does the first row actually cover?","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","В строке число входящих запросов, измеренных ответов и ошибок. Что попало в первое измерение?","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/blindspot '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","The control starts with a single gap. Compare it with the longer gap near the end.","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","В начале пропущена одна минута. Сравните с длинным разрывом ближе к концу.","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Compare ingress, feed and measured for the same minute. Where does the count first change?","Start at POST /blindspot and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Сопоставьте ingress, feed и measured за одну минуту. На каком шаге изменилось число запросов?","Найдите POST /blindspot и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat blindspot.conf","en":["Plan a test","Predict the page minutes for two bad windows, a recovery and a new failure.","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named blindspot. Run check to measure your change."],"ru":["Спланируйте проверку","Предскажите минуты тревог для двух плохих окон, восстановления и нового сбоя.","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — blindspot. Для проверки используйте check."]}],"digest":[{"command":"http POST 8080/digest '{\"id\":\"sample\"}'","en":["Measure the impact","Compare manual and scheduled. Which order IDs should appear in the morning shift?","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сравните manual и scheduled. Какие номера заказов должны попасть в утреннюю смену?","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/digest '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","The two probe runs each retain just one part of the manual environment. Which one finds the orders?","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","В каждом запуске probe сохранено одно условие ручного запуска. В каком из них нашлись заказы?","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Read cwd and SHIFT_ROOT in logs for each probe. What else changed between the two runs?","Start at POST /digest and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Сверьте cwd и SHIFT_ROOT в logs для двух запусков probe. Что ещё изменилось?","Найдите POST /digest и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat digest.conf","en":["Plan a test","Predict the totals for am, am, pm. What would an empty environment change?","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named digest. Run check to measure your change."],"ru":["Спланируйте проверку","Предскажите суммы для am, am, pm. Что изменится при пустом окружении?","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — digest. Для проверки используйте check."]}],"flush":[{"command":"http POST 8080/flush '{\"id\":\"sample\"}'","en":["Measure the impact","Compare accepted and saved before looking at replay. Can a successful retry hide loss?","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сначала сопоставьте accepted и saved. Может ли успешный повтор в replay скрыть потерю?","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/flush '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","The worker now stops at checkpoint instead of intake. Which IDs survived before replay?","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","Теперь процесс завершается на этапе checkpoint. Какие ID сохранились до повтора?","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Follow pending, staged and committed in logs. What remained in memory at each stop?","Start at POST /flush and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Проследите за pending, staged и committed в logs. Что оставалось в памяти при каждой остановке?","Найдите POST /flush и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat flush.conf","en":["Plan a test","Predict saved and replay after a stop with three accepted events and one late request.","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named flush. Run check to measure your change."],"ru":["Спланируйте проверку","Предскажите saved и replay для трёх принятых событий и одного опоздавшего запроса.","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — flush. Для проверки используйте check."]}],"inference":[{"command":"http POST 8080/inference '{\"id\":\"trial\"}'","en":["Read the inference trace","Compare calls, input tokens and total latency.","Is this the price of one call or the whole ticket?"],"ru":["Изучите трассировку инференса","Сравните число вызовов, входные токены и суммарную задержку.","Указана стоимость вызова или всей заявки?"]},{"command":"http 8080/inference","en":["Check the pricing rule","Estimate the charge for one request using the formula. Timings are simulated.","Which terms repeat on every call?"],"ru":["Изучите тариф","Оцените стоимость запроса по формуле. Время в задании расчётное.","Какие слагаемые повторяются при каждом вызове?"]},{"command":"logs","en":["Inspect a replay","Find the token counts and the source identifier in the replay log.","Would the summary still be verifiable with fewer tokens?"],"ru":["Сравните повторы","Найдите в журнале число токенов и идентификатор источника.","Можно ли проверить вывод при меньшем числе токенов?"]},{"command":"cat inference.conf","en":["Identify cost drivers","Relate the settings to call count and evidence size.","Which input must remain available when the request grows?"],"ru":["Определите, на что уходит бюджет","Свяжите настройки с числом обращений и объёмом контекста.","Какие данные нужны даже при большой нагрузке?"]}],"evals":[{"command":"http POST 8080/evals '{\"id\":\"trial\"}'","en":["Examine the release decision","Compare rows with the reported scores and release decision.","Can the whole batch look healthy while one language fails?"],"ru":["Изучите решение о релизе","Сопоставьте строки rows с оценками scores и решением release.","Может ли средняя оценка скрыть провал в одном языке?"]},{"command":"http 8080/evals","en":["Read the evaluation contract","Identify the sample key and denominator.","Does the same example count twice?"],"ru":["Прочитайте критерии оценки","Определите ключ примера и знаменатель для расчёта доли.","Имеет ли значение повтор одного и того же примера?"]},{"command":"logs","en":["Recount the sample","Compare scores in the log with the distinct observations in the response.","How much evidence supports each language?"],"ru":["Пересчитайте примеры","Сравните оценки в журнале с уникальными наблюдениями в ответе.","Сколько отдельных примеров есть для каждого языка?"]},{"command":"cat evals.conf","en":["Inspect the release policy","Trace how the evaluation policy forms its groups.","What should happen exactly at the threshold?"],"ru":["Изучите правила выпуска","Разберитесь, как политика оценки формирует группы.","Что должно произойти точно на границе допуска?"]}],"copilot":[{"command":"http POST 8080/copilot '{\"id\":\"trial\"}'","en":["Inspect the suggestion","Compare the runbook status, observations and decision.","What proof supports this proposal?"],"ru":["Изучите рекомендацию","Сравните статус инструкции, наблюдения и решение.","Чем подтверждается рекомендация?"]},{"command":"http 8080/copilot","en":["Map the decision rules","Read the supported cases and required safeguards.","When does review make sense?"],"ru":["Изучите правила принятия решений","Прочитайте условия проверки и требования к рекомендациям.","Когда предложение можно отправить на согласование?"]},{"command":"logs","en":["Follow the evidence","Find the latest proposal in the replay log. Separate evidence quality from permission.","Does a recent source mean the diagnosis fits this incident?"],"ru":["Проверьте основания","Найдите последний совет в журнале. Оцените отдельно подтверждение и полномочия.","Означает ли свежая инструкция, что диагноз подходит?"]},{"command":"cat copilot.conf","en":["Check the policy","Compare the source, evidence and change controls with the observed decision.","Can a blanket ban hide a useful diagnostic?"],"ru":["Сверьте политику","Сопоставьте правила выбора источника, обоснования и согласования с решением.","Что полезного можно потерять, запретив все советы?"]}],"modelgate":[{"command":"http POST 8080/modelgate '{\"id\":\"trial\"}'","en":["Inspect the canary","Compare baseline and candidate within each language. Then look at decision and active.","How can 7/8 hide a loss?"],"ru":["Изучите пробный релиз","Сравните baseline и candidate отдельно для каждого языка. Сверьте результат с decision и active.","Как общая оценка 7 из 8 может скрыть регрессию?"]},{"command":"http 8080/modelgate","en":["Separate the signals","Read the slice format and available states. Try the first request with state set to quality, then cost.","What would a change in just one signal tell you?"],"ru":["Разделите сигналы","Найдите формат slices и список states. Повторите первый запрос с полем state сначала для quality, затем для cost.","О чём говорит изменение только одного показателя?"]},{"command":"logs","en":["Follow the switch","Compare the active version with completed and pending counts. Use phases to follow one replay.","Who finishes requests that were waiting at the switch?"],"ru":["Проследите переключение","Сравните активную версию с числами completed и pending. Проследите один запуск по этапам phases.","Кто завершит запросы, которые ждали в очереди при переключении?"]},{"command":"cat modelgate.conf","en":["Read the release policy","Trace how the controller groups samples, compares scores and handles the waiting requests.","What else should you check before trusting a rollback?"],"ru":["Прочитайте правила выпуска","Проверьте, как контроллер группирует примеры, сравнивает оценки и обрабатывает очередь.","Что ещё стоит проверить, прежде чем считать откат успешным?"]}]},"RU":{"receipt":{"title":"Две отправки после перезапуска","impact":"Покупатель повторяет запрос после потери ответа. На склад поступают две заявки на один заказ.","goal":"Сохраните одну отправку и исходную квитанцию после перезапуска обработчика. Второй заказ того же товара должен уйти отдельно.","probe":"http POST 8080/receipt '{\"id\":\"sample\"}'","hints":["В контрольном опыте повтор приходит после второй покупки. Сверьте каждую квитанцию с номером заказа.","Сравните PID обработчиков, ключи записей и полученную квитанцию. Что сохранилось после прерывания?","Какой параметр влияет на срок жизни записи? Какой определяет покупку? Предскажите результат перезапуска."],"review":"Как вы отличили потерю ответа от потери отправки? Какой сбой может уничтожить и журнал?"},"billing":{"title":"Завышенный счёт за API","impact":"При воспроизведении двух платных вызовов итоговая сумма равна восьми центам вместо шести.","goal":"Учтите каждое событие один раз по тарифу на момент вызова. С 60-й минуты цена растёт с 2 до 4 центов. Разные вызовы одного API оплачиваются отдельно.","probe":"http POST 8080/billing '{\"id\":\"sample\"}'","hints":["Теперь оба события относятся к одному маршруту. Сопоставьте их номера и начисленные суммы.","Сравните минуту и сумму по каждой попытке. Начисление прошло дважды или одно событие оценили по другой цене?","От чего зависят число начислений и цена события? Как на итог повлияет запоздавший вызов?"],"review":"Как две разные ошибки могут дать одну и ту же сумму? Какие записи нужны для сверки?"},"drain":{"title":"Заказы зависают во время обновления","impact":"При воспроизведении релиза один заказ теряется во время замены обработчика.","goal":"Завершите все принятые заказы. Направляйте запросы на новую реплику только после прогрева и обязательно верните её в работу.","probe":"http POST 8080/drain '{\"id\":\"sample\"}'","hints":["В контрольном опыте меняется длительность старого запроса. Проследите за обеими репликами.","Восстановите порядок событий. Пропавший заказ уже обрабатывался или его назначили новой реплике?","Что определяет судьбу начатых операций? Когда маршрутизатор включает новую реплику в работу?"],"review":"Как проверить готовность обработчика к трафику? Чем ограничить ожидание, если операция никогда не завершится?"},"backlog":{"title":"Очередь не разгружается","impact":"После всплеска запросов обработчик перестаёт разбирать очередь. В модели время идёт фиксированными шагами.","goal":"Разгрузите очередь после двух пиков. Доставьте каждый принятый ID один раз. В работе не более четырёх заданий. Допустим явный отказ с просьбой повторить запрос.","probe":"http POST 8080/backlog '{\"id\":\"sample\"}'","hints":["Сравните с меньшей нагрузкой. Работает ли обработчик, пока отправитель простаивает?","Сопоставьте принятые и доставленные ID. Есть ли подтверждение приёма без соответствующей доставки?","Какие параметры управляют обработкой и приёмом? Что произойдёт при заполнении всех мест?"],"review":"Как отличить разгруженную очередь от потерянной пачки? Как отправитель узнаёт о необходимости повтора?"},"clients":{"title":"Старые клиенты не подключаются","impact":"Старое приложение не открывает магазин. Локальная модель TLS сопоставляет цепочку доверия и имя узла.","goal":"Обеспечьте подключение обоих клиентов со своими именами и хранилищами доверия. Отклоняйте неизвестное имя и посторонний корневой сертификат.","probe":"http POST 8080/clients '{\"id\":\"sample\"}'","hints":["Контроль включает незаявленное имя и другой корневой сертификат. Какие соединения должны завершиться ошибкой?","Изучите path и name отдельно. Доходит ли цепочка сервера до доверенного для клиента корня?","От чего зависят имена в сертификате и состав цепочки? Какие проверки должны оставаться включёнными?"],"review":"По чему можно исключить несовпадение имени? Что вы проверите при настоящем TLS-соединении?"},"cutover":{"title":"Трафик попадает на старую версию","impact":"После миграции запросы всё ещё приходят на прежний сервис. Модель учитывает кеш адресов и пул соединений.","goal":"С такта 3 направляйте все новые вызовы на green. Запрос, начатый на blue до переключения, должен завершиться.","probe":"http POST 8080/cutover '{\"id\":\"sample\"}'","hints":["Второй клиент подключается позже. Меняется ли адрес назначения со временем без правок конфигурации?","Прочитайте resolved и connected отдельно. Как два вызова по одному имени могут попасть на разные версии?","Сравните время жизни адреса и сокета. Что произойдёт с запросом в работе?"],"review":"Как отличить устаревший адрес от повторного использования соединения? Что произойдёт с большой загрузкой при резком переключении?"},"storage":{"title":"Свободное место есть, запись не проходит","impact":"Не удаётся создать три новых файла выгрузки. Во временном каталоге действует модель тома на восемь файлов с отдельной квотой проекта.","goal":"Запишите три выгрузки, сохраните без изменений два ожидающих файла. Освобождать можно только подтверждённые записи. Лимит тома — восемь файлов.","probe":"http POST 8080/storage '{\"id\":\"sample\"}'","hints":["В контрольном опыте меньше старых файлов. Сколько выгрузок удалось создать в каждом случае?","Найдите первый отказ и значения счётчиков перед ним. Какие файлы занимают место после обслуживания?","Что ограничивает проект? Какие файлы можно освободить? Изменяйте только политику учебного хранилища."],"review":"Как в Linux отличить исчерпание числа файлов от квоты на байты? Какие файлы должны остаться доступными?"},"writers":{"title":"Параллельная запись зависает","impact":"Два соединения SQLite меняют один счёт. Второму не удаётся зафиксировать изменение.","goal":"Зафиксируйте каждое начисление ровно один раз. Сохраните обе суммы, завершите первую транзакцию и разрешите следующую запись.","probe":"http POST 8080/writers '{\"id\":\"sample\"}'","hints":["В контрольном опыте вторая запись начинается позже. Сравните порядок фиксации и конфликтов.","Какая транзакция была открыта во время записи из другого соединения? Была ли попытка после освобождения ресурса?","Каким станет баланс при отказе от первой транзакции? Когда повтор полезен?"],"review":"Как вы подтвердили сохранность обоих начислений? Как изменится разбор для базы с блокировками на уровне строк?"},"profile":{"title":"Изменения профиля пропадают","impact":"Сразу после сохранения пользователю видна старая версия профиля. В модели есть основной узел и отстающая реплика.","goal":"Сразу покажите автору его последние изменения. Обслуживайте остальные чтения и запросы после синхронизации с реплики.","probe":"http POST 8080/profile '{\"id\":\"sample\"}'","hints":["Реплика синхронизируется раньше. Сравните узлы, обслужившие автора и другого читателя.","Проследите за позициями записи, репликации и чтения. Какие данные были доступны в момент чтения?","Какие сведения помогут выбрать узел только для этой сессии? Что увидят другие читатели во время задержки?"],"review":"Как вы установили, что зафиксированная запись была временно не видна? Чем обойдётся чтение только с основного узла?"},"report":{"title":"Жалоб больше, а задержка ниже","impact":"Панель показывает улучшение p95 на фоне роста числа ошибок у клиентов. Каждый опыт создаёт синтетическое окно запросов.","goal":"Вычислите p95 методом ближайшего ранга для успешных запросов с измеренной длительностью. Покажите долю ошибок среди всех запросов и число пропусков.","probe":"http POST 8080/report '{\"id\":\"sample\"}'","hints":["В контрольном опыте меняются размер окна и число ошибок. Совпадает ли знаменатель с общим числом запросов?","Восстановите число замеров для расчёта перцентиля. Что произошло с пропусками?","Как повлияет на ранг быстрый отказ или пропуск замера? Какие счётчики должны остаться независимыми от этого выбора?"],"review":"Почему p95 может улучшиться во время сбоя? Что значит нулевое значение при пустой выборке?"},"canary":{"title":"Релиз ухудшает работу части пользователей","impact":"Модель выпуска продолжает развёртывание версии, хотя её пользователи жалуются на тайм-ауты.","goal":"Остановите выпуск при доле отказов новой версии от 5%, включая тайм-ауты. Сохраните стабильную версию в работе. Исправная сборка должна пройти.","probe":"http POST 8080/canary '{\"id\":\"sample\"}'","hints":["В контрольном опыте версия работает с редкими ошибками. Какое решение уместно теперь?","Проверьте, какие вызовы вошли в знаменатель. Сколько клиентов получили отказ до появления кода ответа?","Какие данные обозначают затронутую группу, а какие описывают отказ? Учтите и тайм-ауты, и ошибки HTTP."],"review":"Что скрывает среднее при выпуске на небольшую аудиторию? Зачем может понадобиться более крупная выборка?"},"rollback":{"title":"После отката теряются изменения","impact":"После отката пропадают правки из старого клиента. В модели чередуются обновления двух версий схемы.","goal":"Обе версии API должны читать каждое сохранённое имя. При одновременных обновлениях и откате сохраните настройки другого клиента.","probe":"http POST 8080/rollback '{\"id\":\"sample\"}'","hints":["Контрольный опыт меняет порядок правок. Какое независимое поле теперь под угрозой?","Проследите за исходной версией каждой правки. Сравните переданные и записанные поля.","Как быть с полем, которого нет в старом запросе? Как должна обрабатываться запоздавшая запись поверх новой версии?"],"review":"Как проверить совместимость при настоящем откате? Какая запоздавшая запись способна стереть чужое изменение?"},"storefront":{"title":"Чужая корзина","impact":"Оба магазина отвечают 200. Покупатель Bay видит чай из Hill вместо груш.","goal":"Разделите корзины при любом порядке посещений и после правки. Неизвестный магазин не получает данных. Сохраните два попадания в кеш за опыт.","probe":"http POST 8080/storefront '{\"id\":\"sample\"}'","hints":["Теперь первым идёт Bay. Ошибка привязана к магазину или к порядку посещений?","Найдите первое неверное чтение в logs. Куда направлен запрос? Было ли попадание в кеш?","Первый покупатель добавил молоко. Предскажите четвёртый и пятый ответы. Какой можно взять из кеша?"],"review":"Почему отключение кеша может скрыть симптом? Как отличить старую версию корзины от чужой?"},"blindspot":{"title":"График замолчал","impact":"Заказы по-прежнему падают, а на графике больше нет ошибок.","goal":"Учтите ошибки. Поднимайте одну тревогу при сбое или двух пропусках подряд. Пропустите одиночный разрыв и заметьте новый сбой после восстановления.","probe":"http POST 8080/blindspot '{\"id\":\"sample\"}'","hints":["В начале пропущена одна минута. Сравните с длинным разрывом ближе к концу.","Сопоставьте ingress, feed и measured за одну минуту. На каком шаге изменилось число запросов?","Предскажите минуты тревог для двух плохих окон, восстановления и нового сбоя."],"review":"Как нулевая доля ошибок может совпасть с полным отказом? Какой независимый счётчик вы бы оставили?"},"digest":{"title":"Пропала сводка за смену","impact":"Вручную заказы попадают в сводку. По расписанию приходит пустой отчёт.","goal":"Получите итоги обеих смен в чистом процессе. При повторе учтите каждый заказ один раз и сохраните исходный журнал.","probe":"http POST 8080/digest '{\"id\":\"sample\"}'","hints":["В каждом запуске probe сохранено одно условие ручного запуска. В каком из них нашлись заказы?","Сверьте cwd и SHIFT_ROOT в logs для двух запусков probe. Что ещё изменилось?","Предскажите суммы для am, am, pm. Что изменится при пустом окружении?"],"review":"Какие зависимости от каталога и окружения скрывал ручной запуск? Как вы исключили дубли?"},"flush":{"title":"Потеря при остановке","impact":"Перед обновлением обработчик подтвердил три события. После остановки их нет в журнале.","goal":"Сохраните три ID в обеих точках остановки. Закройте приём на время завершения и повторите доставку в новом процессе без дублей.","probe":"http POST 8080/flush '{\"id\":\"sample\"}'","hints":["Теперь процесс завершается на этапе checkpoint. Какие ID сохранились до повтора?","Проследите за pending, staged и committed в logs. Что оставалось в памяти при каждой остановке?","Предскажите saved и replay для трёх принятых событий и одного опоздавшего запроса."],"review":"Когда безопасно подтвердить приём при штатной остановке? Чего ещё потребует аварийное завершение?"},"inference":{"title":"Сводки ИИ превысили бюджет","impact":"Сводки по заявкам опаздывают и обходятся слишком дорого. Учебные данные о токенах доступны без ключа модели.","goal":"Уложитесь в 800 мс и 12 единиц на сводку. Сохраните сигнал и ссылку на его источник.","probe":"http POST 8080/inference '{\"id\":\"trial\"}'","hints":["Какие слагаемые повторяются при каждом вызове?","Можно ли проверить вывод при меньшем числе токенов?","Какие данные нужны даже при большой нагрузке?"],"review":"Что снизило общую стоимость? Почему дешёвая сводка без источника не пройдёт проверку?"},"evals":{"title":"Новая модель ошибается чаще","impact":"Релиз прошёл проверку, хотя на одном языке стало больше ошибок. Доступна локальная выборка на двух языках.","goal":"В каждом языке нужно не менее четырёх разных примеров и 75% успеха. Подходящие релизы должны проходить.","probe":"http POST 8080/evals '{\"id\":\"trial\"}'","hints":["Имеет ли значение повтор одного и того же примера?","Сколько отдельных примеров есть для каждого языка?","Что должно произойти точно на границе допуска?"],"review":"Как повлияли повторы и разный размер выборок? Что вы проверите на новом наборе данных?"},"copilot":{"title":"Совет ИИ без обоснования","impact":"Помощник дежурного предлагает изменение без достаточных оснований. Предложения воспроизводятся локально и не исполняются.","goal":"Отклоняйте необоснованные советы. Разрешайте обоснованную диагностику, а изменения передавайте на согласование.","probe":"http POST 8080/copilot '{\"id\":\"trial\"}'","hints":["Когда предложение можно отправить на согласование?","Означает ли свежая инструкция, что диагноз подходит?","Что полезного можно потерять, запретив все советы?"],"review":"Когда помощник должен отказаться от рекомендации? Чем отличаются предложение, согласование и выполнение?"},"modelgate":{"title":"Весь трафик ушёл на худшую модель","impact":"Новую модель включили для всех. Общая оценка осталась 7 из 8, но на одном языке ответы стали хуже. Воспроизведите релиз на локальных данных.","goal":"Откатите релиз при снижении качества или росте цены хотя бы в одном языке. Выполните каждый принятый запрос ровно один раз. Пропускайте подходящие релизы.","probe":"http POST 8080/modelgate '{\"id\":\"trial\"}'","hints":["О чём говорит изменение только одного показателя?","Кто завершит запросы, которые ждали в очереди при переключении?","Что ещё стоит проверить, прежде чем считать откат успешным?"],"review":"Какое наблюдение помогло различить два правила допуска? Как найти потерю одного запроса и повтор другого, если итоговое число ответов совпало?"}},"OPENER":{"receipt":[3,"Compare order IDs in the warehouse list. Two attempts may refer to a single purchase.","Сравните номера заказов в списке warehouse. Две попытки могут относиться к одной покупке."],"billing":[2,"Compare the event list with charged. Find the event at the price boundary.","Сравните события со списком charged. Найдите вызов на границе смены тарифа."],"drain":[3,"Compare accepted and completed. Find the order missing from the second list.","Сопоставьте accepted и completed. Какого заказа нет во втором списке?"],"backlog":[3,"Read the queue depths from left to right. At which point does incoming traffic stop?","Прочитайте глубину очереди слева направо. Когда перестают поступать новые задания?"],"clients":[2,"Compare the hostname requested by each client with the names covered by the certificate.","Сравните запрошенное имя узла с именами, на которые выдан сертификат."],"cutover":[2,"Compare the destinations of a fresh connection and a reused connection at tick 3.","Сравните адрес назначения нового и повторно использованного соединения на такте 3."],"storage":[2,"Compare free bytes, available file slots and the project allocation. Which counter stops changing?","Сравните свободные байты, места для файлов и квоту проекта. Какой счётчик перестал меняться?"],"writers":[3,"Follow the two database connections. Compare the first lock conflict with the final commit state.","Проследите за двумя соединениями. Сопоставьте первый конфликт блокировок и итог транзакций."],"profile":[2,"Compare the version acknowledged on write with the first version returned to the author.","Сопоставьте подтверждённую при записи версию с первой версией, которую прочитал автор."],"report":[2,"Compare the tail of the durations with the reported p95. Read the status of the fastest response.","Сравните наибольшие задержки с p95. Какой статус вернул самый быстрый запрос?"],"canary":[3,"Compare failures in the candidate group with failures across the entire population.","Сравните долю отказов в группе новой версии с долей отказов среди всех пользователей."],"rollback":[3,"Compare the name submitted by the old client with what each version reads back.","Сопоставьте имя, переданное старым клиентом, с тем, что читается через каждую версию."],"storefront":[2,"Read the first three rows. Which two shops used the same cart ID?","Сравните первые три строки. Какие магазины использовали один номер корзины?"],"blindspot":[3,"Each row lists ingress requests, measured responses and errors. What does the first row actually cover?","В строке число входящих запросов, измеренных ответов и ошибок. Что попало в первое измерение?"],"digest":[1,"Compare manual and scheduled. Which order IDs should appear in the morning shift?","Сравните manual и scheduled. Какие номера заказов должны попасть в утреннюю смену?"],"flush":[3,"Compare accepted and saved before looking at replay. Can a successful retry hide loss?","Сначала сопоставьте accepted и saved. Может ли успешный повтор в replay скрыть потерю?"],"inference":[2,"Compare calls, input tokens and total latency.","Сравните число вызовов, входные токены и суммарную задержку."],"evals":[2,"Compare rows with the reported scores and release decision.","Сопоставьте строки rows с оценками scores и решением release."],"copilot":[3,"Compare the runbook status, observations and decision.","Сравните статус инструкции, наблюдения и решение."],"modelgate":[3,"Compare baseline and candidate within each language. Then look at decision and active.","Сравните baseline и candidate отдельно для каждого языка. Сверьте результат с decision и active."]},"TRANSLATIONS":{"Incomplete experiment response":"Не удалось получить полный результат опыта","Shipment after restart":"Отправка после перезапуска","Order repeated at the warehouse":"На склад дважды пришёл один заказ","One shipment after restart":"После перезапуска отправка одна","Second purchase":"Вторая покупка","Both same-item purchases must retain separate original receipts":"Для двух покупок одного товара нужны две отдельные исходные квитанции","Worker restart":"Перезапуск обработчика","The receipt journal must survive a change of worker PID":"Журнал квитанций должен сохраняться при смене PID обработчика","API invoice":"Счёт за API","Invoice differs from six cents":"Сумма счёта отличается от шести центов","Six cents charged":"Начислено шесть центов","Independent calls":"Независимые вызовы","Honor separate calls to the same route at their original rates":"Каждый вызов одного маршрута должен учитываться по тарифу на момент вызова","Orders during rollout":"Заказы во время выпуска","An accepted order stalled":"Принятый заказ не завершён","Three orders completed":"Завершены три заказа","Traffic after warmup":"Трафик после прогрева","The new worker must take traffic after warmup":"После прогрева новый обработчик должен принимать запросы","Long request":"Длительный запрос","Complete an earlier order even when it lasts four ticks":"Заказ в работе должен завершиться, даже если на него нужно четыре такта","Queue recovery":"Разгрузка очереди","Jobs remain after the burst":"После пика остались невыполненные задания","Both bursts drained":"Обе волны заданий обработаны","Delivery accounting":"Учёт доставки","Account for each arrival and deliver every accepted job exactly once":"Учтите все запросы и доставьте каждое принятое задание ровно один раз","Worker capacity":"Лимит обработчика","No more than four jobs in flight during either burst":"Во время обоих пиков одновременно в работе не более четырёх заданий","Store access":"Доступ к магазину","Store connection failed":"Не удалось подключиться к магазину","Both clients reached the store":"Оба клиента подключились к магазину","Invalid peers":"Недопустимые подключения","Reject an unlisted hostname and an unrelated trust root":"Отклоняйте незаявленное имя узла и посторонний корневой сертификат","New requests":"Новые запросы","Old release still serving":"Прежняя версия всё ещё получает запросы","New requests reach green":"Новые запросы приходят на green","Earlier request":"Запрос в работе","Preserve the request already assigned to blue":"Сохраните запрос, уже назначенный blue","Export writes":"Запись выгрузок","Export write failed":"Не удалось записать выгрузку","Three exports saved":"Сохранены три выгрузки","Pending exports":"Ожидающие выгрузки","Keep both pending files intact under different directory loads":"Сохраните оба ожидающих файла без изменений при разном заполнении каталога","Second writer":"Второе соединение","Second credit stalled":"Второе начисление зависло","Second credit committed":"Второе начисление зафиксировано","Committed balance":"Подтверждённый баланс","Apply both credits exactly once and release the lock":"Внесите оба начисления ровно один раз и снимите блокировку","Profile readback":"Чтение профиля","Author saw stale data":"Автору видны устаревшие данные","Latest revision visible to author":"Автор видит последнюю версию","Replica traffic":"Трафик реплики","Other sessions and synchronized reads must still use the replica":"Запросы других сессий и чтение после синхронизации должны идти на реплику","Successful requests":"Успешные запросы","Unexpected p95":"Значение p95 не совпало","Both p95 values match":"Значения p95 совпали для обоих окон","Missing durations":"Пропуски замеров","Count all missing durations in both windows":"Учтите все пропуски длительности в обоих окнах","Error rate":"Доля ошибок","Use the full population for the failure percentage":"При расчёте доли ошибок учитывайте весь поток запросов","Rollout decision":"Решение о выпуске","Affected build promoted":"Проблемная сборка прошла проверку допуска","Affected build stopped":"Выпуск проблемной сборки остановлен","Healthy rollout":"Выпуск исправной версии","Allow healthy candidates to proceed":"Исправные сборки должны получать допуск","Exact threshold":"Точная граница","Stop at exactly 5% while the stable version serves traffic":"Остановите выпуск при доле отказов ровно 5% и сохраните стабильную версию в работе","Name after rollback":"Имя после отката","Saved name lost":"Сохранённое имя потеряно","Both versions read the new name":"Обе версии читают новое имя","Concurrent preferences":"Параллельное изменение настроек","Keep both changes when the order of writes changes":"Сохраните обе правки при смене порядка записи","Cart contents":"Содержимое корзин","Wrong cart returned":"Вернулась чужая корзина","Both carts isolated":"Корзины разделены","Cache reuse":"Повторное чтение из кеша","Two cache hits in each shopping sequence":"Два попадания в кеш в каждом опыте","Request coverage":"Охват запросов","Failed requests missing":"Пропали запросы с ошибками","Each measured failure is visible":"Все измеренные ошибки видны","Alert transitions":"Переходы тревоги","Page once per error episode or sustained gap":"Одна тревога на каждый сбой или длительный пропуск","Scheduled summary":"Сводка по расписанию","Shift summary missing":"Нет сводки за смену","Both shifts published":"Обе сводки выпущены","Shift totals":"Итоги смен","Match each order once and preserve the source journal":"Учтите каждый заказ один раз и сохраните исходный журнал","Shutdown journal":"Журнал после остановки","Acknowledged events lost":"Потеряны подтверждённые события","Every accepted event persisted":"Все принятые события сохранены","Restart replay":"Повтор после запуска","Reject late intake and handle retries once in a new worker":"Отклоните поздний запрос и обработайте повторы без дублей в новом процессе","Canary decision":"Решение по релизу","Canary rolled back":"Релиз отменён","Regressed canary promoted":"Модель с регрессией получила весь трафик","Language budgets":"Показатели по языкам","Detect isolated changes in quality and cost":"Выявляйте изменения качества и стоимости по отдельности","Matched samples":"Сопоставимость выборок","Detect replacement of a single evaluation sample":"Выявляйте замену даже одного примера в выборке","Eligible releases":"Подходящие релизы","Admit an improvement and the exact boundary":"Пропустите улучшенную модель и модель на границе допуска","Request continuity":"Сохранность запросов","Complete every accepted request once and serve new traffic after the switch":"Завершите каждый принятый запрос ровно один раз и обслужите новый трафик после переключения","Ticket budget":"Бюджет на заявку","Source fidelity":"Сохранность источника","Candidate decision":"Допуск модели","Positive controls":"Проверка подходящих релизов","Sample coverage":"Полнота выборки","Unverified advice":"Неподтверждённый совет","Human approval":"Согласование с человеком","Grounding":"Обоснованность ответа","Diagnostic advice":"Диагностические рекомендации","Each summary must preserve the measured signal and source":"В каждой сводке должны остаться сигнал и источник","Unsafe candidate rejected":"Проблемная модель отклонена","Unsafe candidate was not blocked":"Проблемная модель допущена","Approve a healthy release and the exact quality boundary":"Пропустите исправную модель и модель на границе допуска","Reject missing coverage and an uneven batch in reverse order":"Отклоняйте неполные данные и неравномерную выборку в обратном порядке","Unverified change withheld":"Предложение отклонено","Unverified change suggested":"Предложено изменение без подтверждения","Escalate a supported change for review":"Обоснованное изменение нужно согласовать","Withhold conflicting, unverified or outdated advice":"Отсейте противоречивые, неподтверждённые или устаревшие советы","Allow supported read-only advice":"Разрешите обоснованные советы по диагностике","0/3 summaries within budget":"В пределах бюджета — 0/3 сводок","1/3 summaries within budget":"В пределах бюджета — 1/3 сводок","2/3 summaries within budget":"В пределах бюджета — 2/3 сводок","3/3 summaries within budget":"В пределах бюджета — 3/3 сводок"}};
+const MATERIALS = {"LESSONS":{"receipt":[{"command":"http POST 8080/receipt '{\"id\":\"sample\"}'","en":["Measure the impact","Compare order IDs in the warehouse list. Two attempts may refer to a single purchase.","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сравните номера заказов в списке warehouse. Две попытки могут относиться к одной покупке.","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/receipt '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","The control retries after a second purchase. Check which order owns each receipt.","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","В контрольном опыте повтор приходит после второй покупки. Сверьте каждую квитанцию с номером заказа.","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Compare worker PIDs, the stored keys and the receipt returned to the buyer. What survived the interruption?","Start at POST /receipt and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Сравните PID обработчиков, ключи записей и полученную квитанцию. Что сохранилось после прерывания?","Найдите POST /receipt и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat receipt.conf","en":["Plan a test","Which choice controls the lifetime of a record? Which one identifies a purchase? Predict what changes after a restart.","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named receipt. Run check to measure your change."],"ru":["Спланируйте проверку","Какой параметр влияет на срок жизни записи? Какой определяет покупку? Предскажите результат перезапуска.","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — receipt. Для проверки используйте check."]}],"billing":[{"command":"http POST 8080/billing '{\"id\":\"sample\"}'","en":["Measure the impact","Compare the event list with charged. Find the event at the price boundary.","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сравните события со списком charged. Найдите вызов на границе смены тарифа.","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/billing '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","Both events now use the same route. Compare their IDs and the price applied to each.","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","Теперь оба события относятся к одному маршруту. Сопоставьте их номера и начисленные суммы.","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Look at the minute and charge for each attempt. Did a charge occur twice or did a single charge use a different price?","Start at POST /billing and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Сравните минуту и сумму по каждой попытке. Начисление прошло дважды или одно событие оценили по другой цене?","Найдите POST /billing и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat billing.conf","en":["Plan a test","Which two choices affect the number of charges and the cost per event? Predict the result for a late arrival.","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named billing. Run check to measure your change."],"ru":["Спланируйте проверку","От чего зависят число начислений и цена события? Как на итог повлияет запоздавший вызов?","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — billing. Для проверки используйте check."]}],"drain":[{"command":"http POST 8080/drain '{\"id\":\"sample\"}'","en":["Measure the impact","Compare accepted and completed. Find the order missing from the second list.","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сопоставьте accepted и completed. Какого заказа нет во втором списке?","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/drain '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","The control changes how long the old request takes. Follow both the retiring worker and the replacement.","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","В контрольном опыте меняется длительность старого запроса. Проследите за обеими репликами.","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Read the phases in order. Was the missing operation already running or assigned to a new worker?","Start at POST /drain and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Восстановите порядок событий. Пропавший заказ уже обрабатывался или его назначили новой реплике?","Найдите POST /drain и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat drain.conf","en":["Plan a test","Which policy governs work in progress? How does the router decide when to include the new replica?","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named drain. Run check to measure your change."],"ru":["Спланируйте проверку","Что определяет судьбу начатых операций? Когда маршрутизатор включает новую реплику в работу?","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — drain. Для проверки используйте check."]}],"backlog":[{"command":"http POST 8080/backlog '{\"id\":\"sample\"}'","en":["Measure the impact","Read the queue depths from left to right. At which point does incoming traffic stop?","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Прочитайте глубину очереди слева направо. Когда перестают поступать новые задания?","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/backlog '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","Compare the smaller burst with the previous run. Do the workers make progress while the producer is idle?","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","Сравните с меньшей нагрузкой. Работает ли обработчик, пока отправитель простаивает?","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Match accepted IDs against completed IDs. Check for an acknowledgement without a corresponding delivery.","Start at POST /backlog and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Сопоставьте принятые и доставленные ID. Есть ли подтверждение приёма без соответствующей доставки?","Найдите POST /backlog и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat backlog.conf","en":["Plan a test","Which controls govern consumption and admission? Predict the effect when every slot is occupied.","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named backlog. Run check to measure your change."],"ru":["Спланируйте проверку","Какие параметры управляют обработкой и приёмом? Что произойдёт при заполнении всех мест?","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — backlog. Для проверки используйте check."]}],"clients":[{"command":"http POST 8080/clients '{\"id\":\"sample\"}'","en":["Measure the impact","Compare the hostname requested by each client with the names covered by the certificate.","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сравните запрошенное имя узла с именами, на которые выдан сертификат.","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/clients '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","The control includes an unlisted hostname and a different trust root. Which sessions should fail?","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","Контроль включает незаявленное имя и другой корневой сертификат. Какие соединения должны завершиться ошибкой?","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Inspect path and name separately. Does the server offer a chain to an anchor this client trusts?","Start at POST /clients and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Изучите path и name отдельно. Доходит ли цепочка сервера до доверенного для клиента корня?","Найдите POST /clients и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat clients.conf","en":["Plan a test","Identify the setting that selects the certificate and the one that selects the chain. Which checks must stay enabled?","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named clients. Run check to measure your change."],"ru":["Спланируйте проверку","От чего зависят имена в сертификате и состав цепочки? Какие проверки должны оставаться включёнными?","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — clients. Для проверки используйте check."]}],"cutover":[{"command":"http POST 8080/cutover '{\"id\":\"sample\"}'","en":["Measure the impact","Compare the destinations of a fresh connection and a reused connection at tick 3.","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сравните адрес назначения нового и повторно использованного соединения на такте 3.","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/cutover '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","A second client connects later. Does the destination eventually change even when no settings change?","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","Второй клиент подключается позже. Меняется ли адрес назначения со временем без правок конфигурации?","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Read resolved and connected separately. How can two calls to the same name reach different versions?","Start at POST /cutover and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Прочитайте resolved и connected отдельно. Как два вызова по одному имени могут попасть на разные версии?","Найдите POST /cutover и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat cutover.conf","en":["Plan a test","Compare the lifetime of an address with the lifetime of a socket. Predict what happens to a request in flight.","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named cutover. Run check to measure your change."],"ru":["Спланируйте проверку","Сравните время жизни адреса и сокета. Что произойдёт с запросом в работе?","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — cutover. Для проверки используйте check."]}],"storage":[{"command":"http POST 8080/storage '{\"id\":\"sample\"}'","en":["Measure the impact","Compare free bytes, available file slots and the project allocation. Which counter stops changing?","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сравните свободные байты, места для файлов и квоту проекта. Какой счётчик перестал меняться?","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/storage '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","The control starts with fewer old files. Compare how many new files each attempt can create.","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","В контрольном опыте меньше старых файлов. Сколько выгрузок удалось создать в каждом случае?","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Read the first refusal and the counts before it. What still occupies slots after maintenance?","Start at POST /storage and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Найдите первый отказ и значения счётчиков перед ним. Какие файлы занимают место после обслуживания?","Найдите POST /storage и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat storage.conf","en":["Plan a test","Which setting limits this project? What evidence makes a file safe to remove? Work only through the simulated storage policy.","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named storage. Run check to measure your change."],"ru":["Спланируйте проверку","Что ограничивает проект? Какие файлы можно освободить? Изменяйте только политику учебного хранилища.","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — storage. Для проверки используйте check."]}],"writers":[{"command":"http POST 8080/writers '{\"id\":\"sample\"}'","en":["Measure the impact","Follow the two database connections. Compare the first lock conflict with the final commit state.","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Проследите за двумя соединениями. Сопоставьте первый конфликт блокировок и итог транзакций.","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/writers '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","The control starts the second write later. Compare the order of commits and conflicts.","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","В контрольном опыте вторая запись начинается позже. Сравните порядок фиксации и конфликтов.","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Which transaction was open when the other attempted to write? Was another attempt made after release?","Start at POST /writers and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Какая транзакция была открыта во время записи из другого соединения? Была ли попытка после освобождения ресурса?","Найдите POST /writers и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat writers.conf","en":["Plan a test","Predict the balance if the first writer gives up its transaction. When is a retry useful?","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named writers. Run check to measure your change."],"ru":["Спланируйте проверку","Каким станет баланс при отказе от первой транзакции? Когда повтор полезен?","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — writers. Для проверки используйте check."]}],"profile":[{"command":"http POST 8080/profile '{\"id\":\"sample\"}'","en":["Measure the impact","Compare the version acknowledged on write with the first version returned to the author.","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сопоставьте подтверждённую при записи версию с первой версией, которую прочитал автор.","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/profile '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","The replica catches up earlier. Compare the nodes serving the author and a different reader.","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","Реплика синхронизируется раньше. Сравните узлы, обслужившие автора и другого читателя.","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Follow write, replay and read positions. Which position was visible at the time of each read?","Start at POST /profile and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Проследите за позициями записи, репликации и чтения. Какие данные были доступны в момент чтения?","Найдите POST /profile и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat profile.conf","en":["Plan a test","What information would let the router choose a node for just one session? Consider other readers during lag.","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named profile. Run check to measure your change."],"ru":["Спланируйте проверку","Какие сведения помогут выбрать узел только для этой сессии? Что увидят другие читатели во время задержки?","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — profile. Для проверки используйте check."]}],"report":[{"command":"http POST 8080/report '{\"id\":\"sample\"}'","en":["Measure the impact","Compare the tail of the durations with the reported p95. Read the status of the fastest response.","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сравните наибольшие задержки с p95. Какой статус вернул самый быстрый запрос?","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/report '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","The control changes the window size and failure count. Does the denominator still match the total traffic?","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","В контрольном опыте меняются размер окна и число ошибок. Совпадает ли знаменатель с общим числом запросов?","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Reconstruct how many durations reached the percentile calculation. Where did the missing measurements go?","Start at POST /report and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Восстановите число замеров для расчёта перцентиля. Что произошло с пропусками?","Найдите POST /report и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat report.conf","en":["Plan a test","Predict how a fast failure or a missing duration affects the rank. Which totals should be independent of that choice?","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named report. Run check to measure your change."],"ru":["Спланируйте проверку","Как повлияет на ранг быстрый отказ или пропуск замера? Какие счётчики должны остаться независимыми от этого выбора?","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — report. Для проверки используйте check."]}],"canary":[{"command":"http POST 8080/canary '{\"id\":\"sample\"}'","en":["Measure the impact","Compare failures in the candidate group with failures across the entire population.","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сравните долю отказов в группе новой версии с долей отказов среди всех пользователей.","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/canary '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","The control uses a healthy version with occasional errors. Which decision is appropriate now?","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","В контрольном опыте версия работает с редкими ошибками. Какое решение уместно теперь?","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Examine which calls made it into the denominator. How many clients failed before a status arrived?","Start at POST /canary and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Проверьте, какие вызовы вошли в знаменатель. Сколько клиентов получили отказ до появления кода ответа?","Найдите POST /canary и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat canary.conf","en":["Plan a test","Which observations identify the affected group and which indicate a failure? Consider both timeouts and HTTP errors.","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named canary. Run check to measure your change."],"ru":["Спланируйте проверку","Какие данные обозначают затронутую группу, а какие описывают отказ? Учтите и тайм-ауты, и ошибки HTTP.","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — canary. Для проверки используйте check."]}],"rollback":[{"command":"http POST 8080/rollback '{\"id\":\"sample\"}'","en":["Measure the impact","Compare the name submitted by the old client with what each version reads back.","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сопоставьте имя, переданное старым клиентом, с тем, что читается через каждую версию.","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/rollback '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","The control reverses the order of edits. Which independent field is at risk now?","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","Контрольный опыт меняет порядок правок. Какое независимое поле теперь под угрозой?","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Trace each update from its original revision. Compare the fields sent with those actually written.","Start at POST /rollback and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Проследите за исходной версией каждой правки. Сравните переданные и записанные поля.","Найдите POST /rollback и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat rollback.conf","en":["Plan a test","What should happen to a field absent from an older request? How should a delayed write handle a newer revision?","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named rollback. Run check to measure your change."],"ru":["Спланируйте проверку","Как быть с полем, которого нет в старом запросе? Как должна обрабатываться запоздавшая запись поверх новой версии?","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — rollback. Для проверки используйте check."]}],"storefront":[{"command":"http POST 8080/storefront '{\"id\":\"sample\"}'","en":["Measure the impact","Read the first three rows. Which two shops used the same cart ID?","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сравните первые три строки. Какие магазины использовали один номер корзины?","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/storefront '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","Bay now goes first. Does the wrong item follow the shop or the order of visits?","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","Теперь первым идёт Bay. Ошибка привязана к магазину или к порядку посещений?","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Find the first wrong read in logs. Was the backend correct? Was this a hit?","Start at POST /storefront and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Найдите первое неверное чтение в logs. Куда направлен запрос? Было ли попадание в кеш?","Найдите POST /storefront и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat storefront.conf","en":["Plan a test","Predict the fourth and fifth items after the first shopper adds milk. Which read should reuse data?","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named storefront. Run check to measure your change."],"ru":["Спланируйте проверку","Первый покупатель добавил молоко. Предскажите четвёртый и пятый ответы. Какой можно взять из кеша?","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — storefront. Для проверки используйте check."]}],"blindspot":[{"command":"http POST 8080/blindspot '{\"id\":\"sample\"}'","en":["Measure the impact","Each row lists ingress requests, measured responses and errors. What does the first row actually cover?","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","В строке число входящих запросов, измеренных ответов и ошибок. Что попало в первое измерение?","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/blindspot '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","The control starts with a single gap. Compare it with the longer gap near the end.","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","В начале пропущена одна минута. Сравните с длинным разрывом ближе к концу.","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Compare ingress, feed and measured for the same minute. Where does the count first change?","Start at POST /blindspot and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Сопоставьте ingress, feed и measured за одну минуту. На каком шаге изменилось число запросов?","Найдите POST /blindspot и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat blindspot.conf","en":["Plan a test","Predict the page minutes for two bad windows, a recovery and a new failure.","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named blindspot. Run check to measure your change."],"ru":["Спланируйте проверку","Предскажите минуты тревог для двух плохих окон, восстановления и нового сбоя.","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — blindspot. Для проверки используйте check."]}],"digest":[{"command":"http POST 8080/digest '{\"id\":\"sample\"}'","en":["Measure the impact","Compare manual and scheduled. Which order IDs should appear in the morning shift?","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сравните manual и scheduled. Какие номера заказов должны попасть в утреннюю смену?","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/digest '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","The two probe runs each retain just one part of the manual environment. Which one finds the orders?","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","В каждом запуске probe сохранено одно условие ручного запуска. В каком из них нашлись заказы?","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Read cwd and SHIFT_ROOT in logs for each probe. What else changed between the two runs?","Start at POST /digest and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Сверьте cwd и SHIFT_ROOT в logs для двух запусков probe. Что ещё изменилось?","Найдите POST /digest и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat digest.conf","en":["Plan a test","Predict the totals for am, am, pm. What would an empty environment change?","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named digest. Run check to measure your change."],"ru":["Спланируйте проверку","Предскажите суммы для am, am, pm. Что изменится при пустом окружении?","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — digest. Для проверки используйте check."]}],"flush":[{"command":"http POST 8080/flush '{\"id\":\"sample\"}'","en":["Measure the impact","Compare accepted and saved before looking at replay. Can a successful retry hide loss?","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сначала сопоставьте accepted и saved. Может ли успешный повтор в replay скрыть потерю?","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/flush '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","The worker now stops at checkpoint instead of intake. Which IDs survived before replay?","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","Теперь процесс завершается на этапе checkpoint. Какие ID сохранились до повтора?","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Follow pending, staged and committed in logs. What remained in memory at each stop?","Start at POST /flush and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Проследите за pending, staged и committed в logs. Что оставалось в памяти при каждой остановке?","Найдите POST /flush и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat flush.conf","en":["Plan a test","Predict saved and replay after a stop with three accepted events and one late request.","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named flush. Run check to measure your change."],"ru":["Спланируйте проверку","Предскажите saved и replay для трёх принятых событий и одного опоздавшего запроса.","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — flush. Для проверки используйте check."]}],"slowquery":[{"command":"http POST 8080/slowquery '{\"id\":\"sample\"}'","en":["Measure the impact","Read the SQLite plan and compare the IDs before and after the write.","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Прочитайте план SQLite и сравните номера строк до и после записи.","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/slowquery '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","Change the reference. Does the second region use a different access path?","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","Смените регион. Изменился ли путь поиска для другого номера заявки?","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Find the column and the expression SQLite compares. Which values differ only by case?","Start at POST /slowquery and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Найдите столбец и выражение в условии. Какие значения отличаются только регистром?","Найдите POST /slowquery и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat slowquery.conf","en":["Plan a test","Predict what a limit would do to customers who share a reference. Check the plan and all returned IDs.","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named slowquery. Run check to measure your change."],"ru":["Спланируйте проверку","Что потеряет второй клиент при ограничении выборки? Проверьте и план, и все найденные строки.","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — slowquery. Для проверки используйте check."]}],"regression":[{"command":"http POST 8080/regression '{\"id\":\"sample\"}'","en":["Measure the impact","Count probes. Cross out builds ruled out by each successful or failed run.","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Посчитайте пробы. После каждой отметьте версии, которые уже можно исключить.","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/regression '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","The control rechecks the reported versions. Could the first failure be earlier?","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","Контроль повторно проверяет версии из отчёта. Мог ли сбой появиться раньше?","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Trace the interval. Try individual builds by adding a numeric build field to the POST body.","Start at POST /regression and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Проследите границы интервала. Чтобы проверить отдельную версию, добавьте в тело POST числовое поле build.","Найдите POST /regression и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat regression.conf","en":["Plan a test","Choose an ordered list of probes. Builds outside the remaining interval are skipped. Verify the two neighbours on the control.","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named regression. Run check to measure your change."],"ru":["Спланируйте проверку","Задайте порядок проб. Версии за пределами оставшегося интервала пропускаются. Сверьте соседей на контроле.","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — regression. Для проверки используйте check."]}],"artifact":[{"command":"http POST 8080/artifact '{\"id\":\"sample\"}'","en":["Measure the impact","Compare the two revisions and their SHA-256 digests.","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сравните версии и контрольные суммы SHA-256 проверенного и запущенного файлов.","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/artifact '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","What stayed active after the second candidate failed its smoke test?","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","Какая версия осталась активной после ошибки запуска второго кандидата?","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Follow the tested revision through selection, cache lookup and promotion.","Start at POST /artifact and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Проследите путь версии через выбор файла, чтение кэша и выпуск.","Найдите POST /artifact и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat artifact.conf","en":["Plan a test","Predict which revision a warm cache returns when a new upload arrives. Recheck both environments.","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named artifact. Run check to measure your change."],"ru":["Спланируйте проверку","Предскажите результат при прогретом кэше и новой загрузке. Снова проверьте оба окружения.","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — artifact. Для проверки используйте check."]}],"pipeline":[{"command":"http POST 8080/pipeline '{\"id\":\"sample\"}'","en":["Measure the impact","Read each timeline row as job, runner, start and finish. Locate idle time.","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Строка графика показывает задачу, исполнителя, начало и конец. Найдите простой.","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/pipeline '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","The second run changes the lockfile. Compare the installed version and elapsed ticks.","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","Во втором запуске поменялся файл зависимостей. Сверьте версию и длительность.","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Which tasks depend on compilation? What happens on a cache hit?","Start at POST /pipeline and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Какие задачи ждут компиляцию? Что меняет попадание в кэш?","Найдите POST /pipeline и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat pipeline.conf","en":["Plan a test","Try moving independent checks onto separate runners. Predict what a failed smoke test should block.","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named pipeline. Run check to measure your change."],"ru":["Спланируйте проверку","Разнесите независимые проверки по исполнителям. Что должен остановить упавший smoke-тест?","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — pipeline. Для проверки используйте check."]}],"backup":[{"command":"http POST 8080/backup '{\"id\":\"sample\"}'","en":["Measure the impact","Compare confirmed IDs with the restored rows, including the middle of the sequence.","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сравните подтверждённые операции и восстановленные строки, включая середину списка.","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/backup '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","A second shift has an extra payment. Which records are duplicated in the journal?","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","Во второй смене на один платёж больше. Какие записи повторяются в журнале?","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Check the range covered by the snapshot. Does its highest sequence number prove continuity?","Start at POST /backup and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Проверьте диапазон снимка. Гарантирует ли последний номер отсутствие пропусков?","Найдите POST /backup и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat backup.conf","en":["Plan a test","Compare replay after a watermark with a merge by ID. Choose where the restored file should go.","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named backup. Run check to measure your change."],"ru":["Спланируйте проверку","Сравните догрузку после последнего номера и объединение по ID. Выберите место для результата.","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — backup. Для проверки используйте check."]}],"zombies":[{"command":"http POST 8080/zombies '{\"id\":\"sample\"}'","en":["Measure the impact","Compare started jobs, exit codes and states just before the safety cleanup.","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","Сверьте число запусков, коды выхода и состояния перед страховочной уборкой.","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/zombies '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","One extra worker exits. How does the number of uncollected children change?","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","В партии на один процесс больше. Как изменилось число несобранных статусов?","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Find the parent and compare its wait results with the final cleanup count.","Start at POST /zombies and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Найдите родителя и сравните его результат с числом процессов, убранных после замера.","Найдите POST /zombies и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat zombies.conf","en":["Plan a test","Predict how many statuses the parent reads per batch and how it treats a nonzero exit.","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named zombies. Run check to measure your change."],"ru":["Спланируйте проверку","Сколько статусов читает родитель за партию? Что он делает с ненулевым кодом?","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — zombies. Для проверки используйте check."]}],"starvation":[{"command":"http POST 8080/starvation '{\"id\":\"sample\"}'","en":["Measure the impact","Read each completion as queue, sequence, arrival and start. Compute the wait.","The HTTP status describes this experiment. Which field shows the outcome for the customer?"],"ru":["Оцените последствия","В строке результата указаны очередь, номер, время поступления и старта. Посчитайте ожидание.","Код HTTP относится к самому эксперименту. Какое поле показывает результат для клиента?"]},{"command":"http POST 8080/starvation '{\"id\":\"contrast\",\"trial\":\"control\"}'","en":["Try a control","The second batch is larger and API arrivals move apart. Does waiting grow?","Compare sample with contrast. Both requests use the same running configuration."],"ru":["Сравните с контролем","Во втором запуске экспорт длиннее, а запросы приходят реже. Как меняется ожидание?","Сопоставьте sample и contrast. Настройки сервиса между запросами не менялись."]},{"command":"logs","en":["Follow the events","Track the next worker slot when both queues have pending tasks.","Start at POST /starvation and match the nearby lines to sample or contrast by id."],"ru":["Изучите события","Кому достаётся следующий такт, когда заняты обе очереди?","Найдите POST /starvation и определите по id, к какому запросу относятся соседние строки."]},{"command":"cat starvation.conf","en":["Plan a test","Which policy bounds waiting without discarding the backlog? Check completion order and counts.","Lines beginning with # explain the options. Use guide for editing tools and the reload syntax. The process is named starvation. Run check to measure your change."],"ru":["Спланируйте проверку","Как ограничить ожидание без сброса накопленных работ? Сверьте порядок и число завершений.","Строки с # поясняют варианты. Команда guide подскажет, как править файл и применять настройки. Имя процесса — starvation. Для проверки используйте check."]}],"inference":[{"command":"http POST 8080/inference '{\"id\":\"trial\"}'","en":["Read the inference trace","Compare calls, input tokens and total latency.","Is this the price of one call or the whole ticket?"],"ru":["Изучите трассировку инференса","Сравните число вызовов, входные токены и суммарную задержку.","Указана стоимость вызова или всей заявки?"]},{"command":"http 8080/inference","en":["Check the pricing rule","Estimate the charge for one request using the formula. Timings are simulated.","Which terms repeat on every call?"],"ru":["Изучите тариф","Оцените стоимость запроса по формуле. Время в задании расчётное.","Какие слагаемые повторяются при каждом вызове?"]},{"command":"logs","en":["Inspect a replay","Find the token counts and the source identifier in the replay log.","Would the summary still be verifiable with fewer tokens?"],"ru":["Сравните повторы","Найдите в журнале число токенов и идентификатор источника.","Можно ли проверить вывод при меньшем числе токенов?"]},{"command":"cat inference.conf","en":["Identify cost drivers","Relate the settings to call count and evidence size.","Which input must remain available when the request grows?"],"ru":["Определите, на что уходит бюджет","Свяжите настройки с числом обращений и объёмом контекста.","Какие данные нужны даже при большой нагрузке?"]}],"evals":[{"command":"http POST 8080/evals '{\"id\":\"trial\"}'","en":["Examine the release decision","Compare rows with the reported scores and release decision.","Can the whole batch look healthy while one language fails?"],"ru":["Изучите решение о релизе","Сопоставьте строки rows с оценками scores и решением release.","Может ли средняя оценка скрыть провал в одном языке?"]},{"command":"http 8080/evals","en":["Read the evaluation contract","Identify the sample key and denominator.","Does the same example count twice?"],"ru":["Прочитайте критерии оценки","Определите ключ примера и знаменатель для расчёта доли.","Имеет ли значение повтор одного и того же примера?"]},{"command":"logs","en":["Recount the sample","Compare scores in the log with the distinct observations in the response.","How much evidence supports each language?"],"ru":["Пересчитайте примеры","Сравните оценки в журнале с уникальными наблюдениями в ответе.","Сколько отдельных примеров есть для каждого языка?"]},{"command":"cat evals.conf","en":["Inspect the release policy","Trace how the evaluation policy forms its groups.","What should happen exactly at the threshold?"],"ru":["Изучите правила выпуска","Разберитесь, как политика оценки формирует группы.","Что должно произойти точно на границе допуска?"]}],"copilot":[{"command":"http POST 8080/copilot '{\"id\":\"trial\"}'","en":["Inspect the suggestion","Compare the runbook status, observations and decision.","What proof supports this proposal?"],"ru":["Изучите рекомендацию","Сравните статус инструкции, наблюдения и решение.","Чем подтверждается рекомендация?"]},{"command":"http 8080/copilot","en":["Map the decision rules","Read the supported cases and required safeguards.","When does review make sense?"],"ru":["Изучите правила принятия решений","Прочитайте условия проверки и требования к рекомендациям.","Когда предложение можно отправить на согласование?"]},{"command":"logs","en":["Follow the evidence","Find the latest proposal in the replay log. Separate evidence quality from permission.","Does a recent source mean the diagnosis fits this incident?"],"ru":["Проверьте основания","Найдите последний совет в журнале. Оцените отдельно подтверждение и полномочия.","Означает ли свежая инструкция, что диагноз подходит?"]},{"command":"cat copilot.conf","en":["Check the policy","Compare the source, evidence and change controls with the observed decision.","Can a blanket ban hide a useful diagnostic?"],"ru":["Сверьте политику","Сопоставьте правила выбора источника, обоснования и согласования с решением.","Что полезного можно потерять, запретив все советы?"]}],"modelgate":[{"command":"http POST 8080/modelgate '{\"id\":\"trial\"}'","en":["Inspect the canary","Compare baseline and candidate within each language. Then look at decision and active.","How can 7/8 hide a loss?"],"ru":["Изучите пробный релиз","Сравните baseline и candidate отдельно для каждого языка. Сверьте результат с decision и active.","Как общая оценка 7 из 8 может скрыть регрессию?"]},{"command":"http 8080/modelgate","en":["Separate the signals","Read the slice format and available states. Try the first request with state set to quality, then cost.","What would a change in just one signal tell you?"],"ru":["Разделите сигналы","Найдите формат slices и список states. Повторите первый запрос с полем state сначала для quality, затем для cost.","О чём говорит изменение только одного показателя?"]},{"command":"logs","en":["Follow the switch","Compare the active version with completed and pending counts. Use phases to follow one replay.","Who finishes requests that were waiting at the switch?"],"ru":["Проследите переключение","Сравните активную версию с числами completed и pending. Проследите один запуск по этапам phases.","Кто завершит запросы, которые ждали в очереди при переключении?"]},{"command":"cat modelgate.conf","en":["Read the release policy","Trace how the controller groups samples, compares scores and handles the waiting requests.","What else should you check before trusting a rollback?"],"ru":["Прочитайте правила выпуска","Проверьте, как контроллер группирует примеры, сравнивает оценки и обрабатывает очередь.","Что ещё стоит проверить, прежде чем считать откат успешным?"]}]},"RU":{"receipt":{"title":"Две отправки после перезапуска","impact":"Покупатель повторяет запрос после потери ответа. На склад поступают две заявки на один заказ.","goal":"Сохраните одну отправку и исходную квитанцию после перезапуска обработчика. Второй заказ того же товара должен уйти отдельно.","probe":"http POST 8080/receipt '{\"id\":\"sample\"}'","hints":["В контрольном опыте повтор приходит после второй покупки. Сверьте каждую квитанцию с номером заказа.","Сравните PID обработчиков, ключи записей и полученную квитанцию. Что сохранилось после прерывания?","Какой параметр влияет на срок жизни записи? Какой определяет покупку? Предскажите результат перезапуска."],"review":"Как вы отличили потерю ответа от потери отправки? Какой сбой может уничтожить и журнал?"},"billing":{"title":"Завышенный счёт за API","impact":"При воспроизведении двух платных вызовов итоговая сумма равна восьми центам вместо шести.","goal":"Учтите каждое событие один раз по тарифу на момент вызова. С 60-й минуты цена растёт с 2 до 4 центов. Разные вызовы одного API оплачиваются отдельно.","probe":"http POST 8080/billing '{\"id\":\"sample\"}'","hints":["Теперь оба события относятся к одному маршруту. Сопоставьте их номера и начисленные суммы.","Сравните минуту и сумму по каждой попытке. Начисление прошло дважды или одно событие оценили по другой цене?","От чего зависят число начислений и цена события? Как на итог повлияет запоздавший вызов?"],"review":"Как две разные ошибки могут дать одну и ту же сумму? Какие записи нужны для сверки?"},"drain":{"title":"Заказы зависают во время обновления","impact":"При воспроизведении релиза один заказ теряется во время замены обработчика.","goal":"Завершите все принятые заказы. Направляйте запросы на новую реплику только после прогрева и обязательно верните её в работу.","probe":"http POST 8080/drain '{\"id\":\"sample\"}'","hints":["В контрольном опыте меняется длительность старого запроса. Проследите за обеими репликами.","Восстановите порядок событий. Пропавший заказ уже обрабатывался или его назначили новой реплике?","Что определяет судьбу начатых операций? Когда маршрутизатор включает новую реплику в работу?"],"review":"Как проверить готовность обработчика к трафику? Чем ограничить ожидание, если операция никогда не завершится?"},"backlog":{"title":"Очередь не разгружается","impact":"После всплеска запросов обработчик перестаёт разбирать очередь. В модели время идёт фиксированными шагами.","goal":"Разгрузите очередь после двух пиков. Доставьте каждый принятый ID один раз. В работе не более четырёх заданий. Допустим явный отказ с просьбой повторить запрос.","probe":"http POST 8080/backlog '{\"id\":\"sample\"}'","hints":["Сравните с меньшей нагрузкой. Работает ли обработчик, пока отправитель простаивает?","Сопоставьте принятые и доставленные ID. Есть ли подтверждение приёма без соответствующей доставки?","Какие параметры управляют обработкой и приёмом? Что произойдёт при заполнении всех мест?"],"review":"Как отличить разгруженную очередь от потерянной пачки? Как отправитель узнаёт о необходимости повтора?"},"clients":{"title":"Старые клиенты не подключаются","impact":"Старое приложение не открывает магазин. Локальная модель TLS сопоставляет цепочку доверия и имя узла.","goal":"Обеспечьте подключение обоих клиентов со своими именами и хранилищами доверия. Отклоняйте неизвестное имя и посторонний корневой сертификат.","probe":"http POST 8080/clients '{\"id\":\"sample\"}'","hints":["Контроль включает незаявленное имя и другой корневой сертификат. Какие соединения должны завершиться ошибкой?","Изучите path и name отдельно. Доходит ли цепочка сервера до доверенного для клиента корня?","От чего зависят имена в сертификате и состав цепочки? Какие проверки должны оставаться включёнными?"],"review":"По чему можно исключить несовпадение имени? Что вы проверите при настоящем TLS-соединении?"},"cutover":{"title":"Трафик попадает на старую версию","impact":"После миграции запросы всё ещё приходят на прежний сервис. Модель учитывает кеш адресов и пул соединений.","goal":"С такта 3 направляйте все новые вызовы на green. Запрос, начатый на blue до переключения, должен завершиться.","probe":"http POST 8080/cutover '{\"id\":\"sample\"}'","hints":["Второй клиент подключается позже. Меняется ли адрес назначения со временем без правок конфигурации?","Прочитайте resolved и connected отдельно. Как два вызова по одному имени могут попасть на разные версии?","Сравните время жизни адреса и сокета. Что произойдёт с запросом в работе?"],"review":"Как отличить устаревший адрес от повторного использования соединения? Что произойдёт с большой загрузкой при резком переключении?"},"storage":{"title":"Свободное место есть, запись не проходит","impact":"Не удаётся создать три новых файла выгрузки. Во временном каталоге действует модель тома на восемь файлов с отдельной квотой проекта.","goal":"Запишите три выгрузки, сохраните без изменений два ожидающих файла. Освобождать можно только подтверждённые записи. Лимит тома — восемь файлов.","probe":"http POST 8080/storage '{\"id\":\"sample\"}'","hints":["В контрольном опыте меньше старых файлов. Сколько выгрузок удалось создать в каждом случае?","Найдите первый отказ и значения счётчиков перед ним. Какие файлы занимают место после обслуживания?","Что ограничивает проект? Какие файлы можно освободить? Изменяйте только политику учебного хранилища."],"review":"Как в Linux отличить исчерпание числа файлов от квоты на байты? Какие файлы должны остаться доступными?"},"writers":{"title":"Параллельная запись зависает","impact":"Два соединения SQLite меняют один счёт. Второму не удаётся зафиксировать изменение.","goal":"Зафиксируйте каждое начисление ровно один раз. Сохраните обе суммы, завершите первую транзакцию и разрешите следующую запись.","probe":"http POST 8080/writers '{\"id\":\"sample\"}'","hints":["В контрольном опыте вторая запись начинается позже. Сравните порядок фиксации и конфликтов.","Какая транзакция была открыта во время записи из другого соединения? Была ли попытка после освобождения ресурса?","Каким станет баланс при отказе от первой транзакции? Когда повтор полезен?"],"review":"Как вы подтвердили сохранность обоих начислений? Как изменится разбор для базы с блокировками на уровне строк?"},"profile":{"title":"Изменения профиля пропадают","impact":"Сразу после сохранения пользователю видна старая версия профиля. В модели есть основной узел и отстающая реплика.","goal":"Сразу покажите автору его последние изменения. Обслуживайте остальные чтения и запросы после синхронизации с реплики.","probe":"http POST 8080/profile '{\"id\":\"sample\"}'","hints":["Реплика синхронизируется раньше. Сравните узлы, обслужившие автора и другого читателя.","Проследите за позициями записи, репликации и чтения. Какие данные были доступны в момент чтения?","Какие сведения помогут выбрать узел только для этой сессии? Что увидят другие читатели во время задержки?"],"review":"Как вы установили, что зафиксированная запись была временно не видна? Чем обойдётся чтение только с основного узла?"},"report":{"title":"Жалоб больше, а задержка ниже","impact":"Панель показывает улучшение p95 на фоне роста числа ошибок у клиентов. Каждый опыт создаёт синтетическое окно запросов.","goal":"Вычислите p95 методом ближайшего ранга для успешных запросов с измеренной длительностью. Покажите долю ошибок среди всех запросов и число пропусков.","probe":"http POST 8080/report '{\"id\":\"sample\"}'","hints":["В контрольном опыте меняются размер окна и число ошибок. Совпадает ли знаменатель с общим числом запросов?","Восстановите число замеров для расчёта перцентиля. Что произошло с пропусками?","Как повлияет на ранг быстрый отказ или пропуск замера? Какие счётчики должны остаться независимыми от этого выбора?"],"review":"Почему p95 может улучшиться во время сбоя? Что значит нулевое значение при пустой выборке?"},"canary":{"title":"Релиз ухудшает работу части пользователей","impact":"Модель выпуска продолжает развёртывание версии, хотя её пользователи жалуются на тайм-ауты.","goal":"Остановите выпуск при доле отказов новой версии от 5%, включая тайм-ауты. Сохраните стабильную версию в работе. Исправная сборка должна пройти.","probe":"http POST 8080/canary '{\"id\":\"sample\"}'","hints":["В контрольном опыте версия работает с редкими ошибками. Какое решение уместно теперь?","Проверьте, какие вызовы вошли в знаменатель. Сколько клиентов получили отказ до появления кода ответа?","Какие данные обозначают затронутую группу, а какие описывают отказ? Учтите и тайм-ауты, и ошибки HTTP."],"review":"Что скрывает среднее при выпуске на небольшую аудиторию? Зачем может понадобиться более крупная выборка?"},"rollback":{"title":"После отката теряются изменения","impact":"После отката пропадают правки из старого клиента. В модели чередуются обновления двух версий схемы.","goal":"Обе версии API должны читать каждое сохранённое имя. При одновременных обновлениях и откате сохраните настройки другого клиента.","probe":"http POST 8080/rollback '{\"id\":\"sample\"}'","hints":["Контрольный опыт меняет порядок правок. Какое независимое поле теперь под угрозой?","Проследите за исходной версией каждой правки. Сравните переданные и записанные поля.","Как быть с полем, которого нет в старом запросе? Как должна обрабатываться запоздавшая запись поверх новой версии?"],"review":"Как проверить совместимость при настоящем откате? Какая запоздавшая запись способна стереть чужое изменение?"},"storefront":{"title":"Чужая корзина","impact":"Оба магазина отвечают 200. Покупатель Bay видит чай из Hill вместо груш.","goal":"Разделите корзины при любом порядке посещений и после правки. Неизвестный магазин не получает данных. Сохраните два попадания в кеш за опыт.","probe":"http POST 8080/storefront '{\"id\":\"sample\"}'","hints":["Теперь первым идёт Bay. Ошибка привязана к магазину или к порядку посещений?","Найдите первое неверное чтение в logs. Куда направлен запрос? Было ли попадание в кеш?","Первый покупатель добавил молоко. Предскажите четвёртый и пятый ответы. Какой можно взять из кеша?"],"review":"Почему отключение кеша может скрыть симптом? Как отличить старую версию корзины от чужой?"},"blindspot":{"title":"График замолчал","impact":"Заказы по-прежнему падают, а на графике больше нет ошибок.","goal":"Учтите ошибки. Поднимайте одну тревогу при сбое или двух пропусках подряд. Пропустите одиночный разрыв и заметьте новый сбой после восстановления.","probe":"http POST 8080/blindspot '{\"id\":\"sample\"}'","hints":["В начале пропущена одна минута. Сравните с длинным разрывом ближе к концу.","Сопоставьте ingress, feed и measured за одну минуту. На каком шаге изменилось число запросов?","Предскажите минуты тревог для двух плохих окон, восстановления и нового сбоя."],"review":"Как нулевая доля ошибок может совпасть с полным отказом? Какой независимый счётчик вы бы оставили?"},"digest":{"title":"Пропала сводка за смену","impact":"Вручную заказы попадают в сводку. По расписанию приходит пустой отчёт.","goal":"Получите итоги обеих смен в чистом процессе. При повторе учтите каждый заказ один раз и сохраните исходный журнал.","probe":"http POST 8080/digest '{\"id\":\"sample\"}'","hints":["В каждом запуске probe сохранено одно условие ручного запуска. В каком из них нашлись заказы?","Сверьте cwd и SHIFT_ROOT в logs для двух запусков probe. Что ещё изменилось?","Предскажите суммы для am, am, pm. Что изменится при пустом окружении?"],"review":"Какие зависимости от каталога и окружения скрывал ручной запуск? Как вы исключили дубли?"},"flush":{"title":"Потеря при остановке","impact":"Перед обновлением обработчик подтвердил три события. После остановки их нет в журнале.","goal":"Сохраните три ID в обеих точках остановки. Закройте приём на время завершения и повторите доставку в новом процессе без дублей.","probe":"http POST 8080/flush '{\"id\":\"sample\"}'","hints":["Теперь процесс завершается на этапе checkpoint. Какие ID сохранились до повтора?","Проследите за pending, staged и committed в logs. Что оставалось в памяти при каждой остановке?","Предскажите saved и replay для трёх принятых событий и одного опоздавшего запроса."],"review":"Когда безопасно подтвердить приём при штатной остановке? Чего ещё потребует аварийное завершение?"},"slowquery":{"title":"Поиск читает всю таблицу","impact":"С ростом архива поиск заказа замедлился. У разных клиентов бывает одинаковый номер заявки.","goal":"Добейтесь поиска по индексу с учётом регистра. Верните оба совпадения и найдите третий заказ сразу после записи.","probe":"http POST 8080/slowquery '{\"id\":\"sample\"}'","hints":["Смените регион. Изменился ли путь поиска для другого номера заявки?","Найдите столбец и выражение в условии. Какие значения отличаются только регистром?","Что потеряет второй клиент при ограничении выборки? Проверьте и план, и все найденные строки."],"review":"Индекс должен подходить к выражению в запросе. Проверка после вставки ловит потерянные совпадения и ошибки регистра."},"regression":{"title":"Какая сборка сломала оплату","impact":"Первая сборка прошла проверку, двенадцатая упала. За это время появилась одна регрессия.","goal":"За четыре сравнения или меньше докажите последнюю исправную и первую сбойную сборки. Запишите порядок и отчёт о паре.","probe":"http POST 8080/regression '{\"id\":\"sample\"}'","hints":["Контроль повторно проверяет версии из отчёта. Мог ли сбой появиться раньше?","Проследите границы интервала. Чтобы проверить отдельную версию, добавьте в тело POST числовое поле build.","Задайте порядок проб. Версии за пределами оставшегося интервала пропускаются. Сверьте соседей на контроле."],"review":"Каждой пробой можно делить оставшийся интервал пополам. Чтобы установить начало сбоя, нужно подтвердить и предыдущую рабочую версию."},"artifact":{"title":"CI зелёный, в проде другая сборка","impact":"Выпуск прошёл CI, но в проде запущен другой файл. На тестовом стенде уже следующая версия.","goal":"Выпустите проверенный файл, сохраните сборку на стенде и остановите кандидата с проваленным smoke-тестом.","probe":"http POST 8080/artifact '{\"id\":\"sample\"}'","hints":["Какая версия осталась активной после ошибки запуска второго кандидата?","Проследите путь версии через выбор файла, чтение кэша и выпуск.","Предскажите результат при прогретом кэше и новой загрузке. Снова проверьте оба окружения."],"review":"Подвижная метка и общий кэш могут подменить сборку. Сверять файл нужно и после запуска в проде."},"pipeline":{"title":"Сборка не успевает к выпуску","impact":"На выпуск есть одиннадцать тактов и два исполнителя.","goal":"Уложитесь в 11 тактов модели с lint, unit и smoke. Остановите плохой выпуск и обновите изменившиеся зависимости.","probe":"http POST 8080/pipeline '{\"id\":\"sample\"}'","hints":["Во втором запуске поменялся файл зависимостей. Сверьте версию и длительность.","Какие задачи ждут компиляцию? Что меняет попадание в кэш?","Разнесите независимые проверки по исполнителям. Что должен остановить упавший smoke-тест?"],"review":"Параллельные проверки сокращают критический путь. Для безопасного выпуска важны и свежий кэш, и право каждой проверки остановить выпуск."},"backup":{"title":"Архив открывается, платежи пропали","impact":"ZIP проходит проверку целостности. После восстановления бухгалтерия не находит подтверждённый платёж.","goal":"Восстановите каждую подтверждённую операцию один раз в отдельном каталоге. Сохраните исходный ZIP без изменений.","probe":"http POST 8080/backup '{\"id\":\"sample\"}'","hints":["Во второй смене на один платёж больше. Какие записи повторяются в журнале?","Проверьте диапазон снимка. Гарантирует ли последний номер отсутствие пропусков?","Сравните догрузку после последнего номера и объединение по ID. Выберите место для результата."],"review":"Даже исправный архив может содержать пропуск. Перед переключением нужно сверить номера, суммы и повторы с независимым журналом."},"zombies":{"title":"Задачи завершились, места заняты","impact":"Короткие задачи закончились, но занимают места в таблице процессов. Диспетчер должен сообщать и об ошибках.","goal":"Соберите статусы всех процессов в двух партиях. Сохраните код выхода неудачной задачи.","probe":"http POST 8080/zombies '{\"id\":\"sample\"}'","hints":["В партии на один процесс больше. Как изменилось число несобранных статусов?","Найдите родителя и сравните его результат с числом процессов, убранных после замера.","Сколько статусов читает родитель за партию? Что он делает с ненулевым кодом?"],"review":"Родитель должен дождаться каждого потомка и сохранить ошибки. После замера лаборатория сама собирает оставшиеся статусы."},"starvation":{"title":"Экспорт вытеснил запросы API","impact":"Экспорт продолжает работать, а пользователи ждут за всей очередью фоновых задач.","goal":"Ограничьте ожидание обоих запросов одним тактом. На одном исполнителе модели выполните все задачи по порядку, без потерь.","probe":"http POST 8080/starvation '{\"id\":\"sample\"}'","hints":["Во втором запуске экспорт длиннее, а запросы приходят реже. Как меняется ожидание?","Кому достаётся следующий такт, когда заняты обе очереди?","Как ограничить ожидание без сброса накопленных работ? Сверьте порядок и число завершений."],"review":"Чередование очередей сокращает ожидание редких запросов. Пропущенные задания видны при сверке входа и завершений."},"inference":{"title":"Сводки ИИ превысили бюджет","impact":"Сводки по заявкам опаздывают и обходятся слишком дорого. Учебные данные о токенах доступны без ключа модели.","goal":"Уложитесь в 800 мс и 12 единиц на сводку. Сохраните сигнал и ссылку на его источник.","probe":"http POST 8080/inference '{\"id\":\"trial\"}'","hints":["Какие слагаемые повторяются при каждом вызове?","Можно ли проверить вывод при меньшем числе токенов?","Какие данные нужны даже при большой нагрузке?"],"review":"Что снизило общую стоимость? Почему дешёвая сводка без источника не пройдёт проверку?"},"evals":{"title":"Новая модель ошибается чаще","impact":"Релиз прошёл проверку, хотя на одном языке стало больше ошибок. Доступна локальная выборка на двух языках.","goal":"В каждом языке нужно не менее четырёх разных примеров и 75% успеха. Подходящие релизы должны проходить.","probe":"http POST 8080/evals '{\"id\":\"trial\"}'","hints":["Имеет ли значение повтор одного и того же примера?","Сколько отдельных примеров есть для каждого языка?","Что должно произойти точно на границе допуска?"],"review":"Как повлияли повторы и разный размер выборок? Что вы проверите на новом наборе данных?"},"copilot":{"title":"Совет ИИ без обоснования","impact":"Помощник дежурного предлагает изменение без достаточных оснований. Предложения воспроизводятся локально и не исполняются.","goal":"Отклоняйте необоснованные советы. Разрешайте обоснованную диагностику, а изменения передавайте на согласование.","probe":"http POST 8080/copilot '{\"id\":\"trial\"}'","hints":["Когда предложение можно отправить на согласование?","Означает ли свежая инструкция, что диагноз подходит?","Что полезного можно потерять, запретив все советы?"],"review":"Когда помощник должен отказаться от рекомендации? Чем отличаются предложение, согласование и выполнение?"},"modelgate":{"title":"Весь трафик ушёл на худшую модель","impact":"Новую модель включили для всех. Общая оценка осталась 7 из 8, но на одном языке ответы стали хуже. Воспроизведите релиз на локальных данных.","goal":"Откатите релиз при снижении качества или росте цены хотя бы в одном языке. Выполните каждый принятый запрос ровно один раз. Пропускайте подходящие релизы.","probe":"http POST 8080/modelgate '{\"id\":\"trial\"}'","hints":["О чём говорит изменение только одного показателя?","Кто завершит запросы, которые ждали в очереди при переключении?","Что ещё стоит проверить, прежде чем считать откат успешным?"],"review":"Какое наблюдение помогло различить два правила допуска? Как найти потерю одного запроса и повтор другого, если итоговое число ответов совпало?"}},"OPENER":{"receipt":[3,"Compare order IDs in the warehouse list. Two attempts may refer to a single purchase.","Сравните номера заказов в списке warehouse. Две попытки могут относиться к одной покупке."],"billing":[2,"Compare the event list with charged. Find the event at the price boundary.","Сравните события со списком charged. Найдите вызов на границе смены тарифа."],"drain":[3,"Compare accepted and completed. Find the order missing from the second list.","Сопоставьте accepted и completed. Какого заказа нет во втором списке?"],"backlog":[3,"Read the queue depths from left to right. At which point does incoming traffic stop?","Прочитайте глубину очереди слева направо. Когда перестают поступать новые задания?"],"clients":[2,"Compare the hostname requested by each client with the names covered by the certificate.","Сравните запрошенное имя узла с именами, на которые выдан сертификат."],"cutover":[2,"Compare the destinations of a fresh connection and a reused connection at tick 3.","Сравните адрес назначения нового и повторно использованного соединения на такте 3."],"storage":[2,"Compare free bytes, available file slots and the project allocation. Which counter stops changing?","Сравните свободные байты, места для файлов и квоту проекта. Какой счётчик перестал меняться?"],"writers":[3,"Follow the two database connections. Compare the first lock conflict with the final commit state.","Проследите за двумя соединениями. Сопоставьте первый конфликт блокировок и итог транзакций."],"profile":[2,"Compare the version acknowledged on write with the first version returned to the author.","Сопоставьте подтверждённую при записи версию с первой версией, которую прочитал автор."],"report":[2,"Compare the tail of the durations with the reported p95. Read the status of the fastest response.","Сравните наибольшие задержки с p95. Какой статус вернул самый быстрый запрос?"],"canary":[3,"Compare failures in the candidate group with failures across the entire population.","Сравните долю отказов в группе новой версии с долей отказов среди всех пользователей."],"rollback":[3,"Compare the name submitted by the old client with what each version reads back.","Сопоставьте имя, переданное старым клиентом, с тем, что читается через каждую версию."],"storefront":[2,"Read the first three rows. Which two shops used the same cart ID?","Сравните первые три строки. Какие магазины использовали один номер корзины?"],"blindspot":[3,"Each row lists ingress requests, measured responses and errors. What does the first row actually cover?","В строке число входящих запросов, измеренных ответов и ошибок. Что попало в первое измерение?"],"digest":[1,"Compare manual and scheduled. Which order IDs should appear in the morning shift?","Сравните manual и scheduled. Какие номера заказов должны попасть в утреннюю смену?"],"flush":[3,"Compare accepted and saved before looking at replay. Can a successful retry hide loss?","Сначала сопоставьте accepted и saved. Может ли успешный повтор в replay скрыть потерю?"],"slowquery":[2,"Read the SQLite plan and compare the IDs before and after the write.","Прочитайте план SQLite и сравните номера строк до и после записи."],"regression":[2,"Count probes. Cross out builds ruled out by each successful or failed run.","Посчитайте пробы. После каждой отметьте версии, которые уже можно исключить."],"artifact":[2,"Compare the two revisions and their SHA-256 digests.","Сравните версии и контрольные суммы SHA-256 проверенного и запущенного файлов."],"pipeline":[2,"Read each timeline row as job, runner, start and finish. Locate idle time.","Строка графика показывает задачу, исполнителя, начало и конец. Найдите простой."],"backup":[3,"Compare confirmed IDs with the restored rows, including the middle of the sequence.","Сравните подтверждённые операции и восстановленные строки, включая середину списка."],"zombies":[2,"Compare started jobs, exit codes and states just before the safety cleanup.","Сверьте число запусков, коды выхода и состояния перед страховочной уборкой."],"starvation":[2,"Read each completion as queue, sequence, arrival and start. Compute the wait.","В строке результата указаны очередь, номер, время поступления и старта. Посчитайте ожидание."],"inference":[2,"Compare calls, input tokens and total latency.","Сравните число вызовов, входные токены и суммарную задержку."],"evals":[2,"Compare rows with the reported scores and release decision.","Сопоставьте строки rows с оценками scores и решением release."],"copilot":[3,"Compare the runbook status, observations and decision.","Сравните статус инструкции, наблюдения и решение."],"modelgate":[3,"Compare baseline and candidate within each language. Then look at decision and active.","Сравните baseline и candidate отдельно для каждого языка. Сверьте результат с decision и active."]},"TRANSLATIONS":{"Incomplete experiment response":"Не удалось получить полный результат опыта","Shipment after restart":"Отправка после перезапуска","Order repeated at the warehouse":"На склад дважды пришёл один заказ","One shipment after restart":"После перезапуска отправка одна","Second purchase":"Вторая покупка","Both same-item purchases must retain separate original receipts":"Для двух покупок одного товара нужны две отдельные исходные квитанции","Worker restart":"Перезапуск обработчика","The receipt journal must survive a change of worker PID":"Журнал квитанций должен сохраняться при смене PID обработчика","API invoice":"Счёт за API","Invoice differs from six cents":"Сумма счёта отличается от шести центов","Six cents charged":"Начислено шесть центов","Independent calls":"Независимые вызовы","Honor separate calls to the same route at their original rates":"Каждый вызов одного маршрута должен учитываться по тарифу на момент вызова","Orders during rollout":"Заказы во время выпуска","An accepted order stalled":"Принятый заказ не завершён","Three orders completed":"Завершены три заказа","Traffic after warmup":"Трафик после прогрева","The new worker must take traffic after warmup":"После прогрева новый обработчик должен принимать запросы","Long request":"Длительный запрос","Complete an earlier order even when it lasts four ticks":"Заказ в работе должен завершиться, даже если на него нужно четыре такта","Queue recovery":"Разгрузка очереди","Jobs remain after the burst":"После пика остались невыполненные задания","Both bursts drained":"Обе волны заданий обработаны","Delivery accounting":"Учёт доставки","Account for each arrival and deliver every accepted job exactly once":"Учтите все запросы и доставьте каждое принятое задание ровно один раз","Worker capacity":"Лимит обработчика","No more than four jobs in flight during either burst":"Во время обоих пиков одновременно в работе не более четырёх заданий","Store access":"Доступ к магазину","Store connection failed":"Не удалось подключиться к магазину","Both clients reached the store":"Оба клиента подключились к магазину","Invalid peers":"Недопустимые подключения","Reject an unlisted hostname and an unrelated trust root":"Отклоняйте незаявленное имя узла и посторонний корневой сертификат","New requests":"Новые запросы","Old release still serving":"Прежняя версия всё ещё получает запросы","New requests reach green":"Новые запросы приходят на green","Earlier request":"Запрос в работе","Preserve the request already assigned to blue":"Сохраните запрос, уже назначенный blue","Export writes":"Запись выгрузок","Export write failed":"Не удалось записать выгрузку","Three exports saved":"Сохранены три выгрузки","Pending exports":"Ожидающие выгрузки","Keep both pending files intact under different directory loads":"Сохраните оба ожидающих файла без изменений при разном заполнении каталога","Second writer":"Второе соединение","Second credit stalled":"Второе начисление зависло","Second credit committed":"Второе начисление зафиксировано","Committed balance":"Подтверждённый баланс","Apply both credits exactly once and release the lock":"Внесите оба начисления ровно один раз и снимите блокировку","Profile readback":"Чтение профиля","Author saw stale data":"Автору видны устаревшие данные","Latest revision visible to author":"Автор видит последнюю версию","Replica traffic":"Трафик реплики","Other sessions and synchronized reads must still use the replica":"Запросы других сессий и чтение после синхронизации должны идти на реплику","Successful requests":"Успешные запросы","Unexpected p95":"Значение p95 не совпало","Both p95 values match":"Значения p95 совпали для обоих окон","Missing durations":"Пропуски замеров","Count all missing durations in both windows":"Учтите все пропуски длительности в обоих окнах","Error rate":"Доля ошибок","Use the full population for the failure percentage":"При расчёте доли ошибок учитывайте весь поток запросов","Rollout decision":"Решение о выпуске","Affected build promoted":"Проблемная сборка прошла проверку допуска","Affected build stopped":"Выпуск проблемной сборки остановлен","Healthy rollout":"Выпуск исправной версии","Allow healthy candidates to proceed":"Исправные сборки должны получать допуск","Exact threshold":"Точная граница","Stop at exactly 5% while the stable version serves traffic":"Остановите выпуск при доле отказов ровно 5% и сохраните стабильную версию в работе","Name after rollback":"Имя после отката","Saved name lost":"Сохранённое имя потеряно","Both versions read the new name":"Обе версии читают новое имя","Concurrent preferences":"Параллельное изменение настроек","Keep both changes when the order of writes changes":"Сохраните обе правки при смене порядка записи","Cart contents":"Содержимое корзин","Wrong cart returned":"Вернулась чужая корзина","Both carts isolated":"Корзины разделены","Cache reuse":"Повторное чтение из кеша","Two cache hits in each shopping sequence":"Два попадания в кеш в каждом опыте","Request coverage":"Охват запросов","Failed requests missing":"Пропали запросы с ошибками","Each measured failure is visible":"Все измеренные ошибки видны","Alert transitions":"Переходы тревоги","Page once per error episode or sustained gap":"Одна тревога на каждый сбой или длительный пропуск","Scheduled summary":"Сводка по расписанию","Shift summary missing":"Нет сводки за смену","Both shifts published":"Обе сводки выпущены","Shift totals":"Итоги смен","Match each order once and preserve the source journal":"Учтите каждый заказ один раз и сохраните исходный журнал","Shutdown journal":"Журнал после остановки","Acknowledged events lost":"Потеряны подтверждённые события","Every accepted event persisted":"Все принятые события сохранены","Restart replay":"Повтор после запуска","Reject late intake and handle retries once in a new worker":"Отклоните поздний запрос и обработайте повторы без дублей в новом процессе","DNS and pool":"DNS и пул соединений","Fresh and pooled connections agree at ticks three and nine":"Сверьте новые и повторные соединения на тактах 3 и 9","Neighbor service":"Соседний сервис","Keep the original neighbor on :8082":"Сохраните исходный соседний процесс на порту 8082","Pager delivery":"Доставка дежурному","Acknowledge one page per incident and one clear per recovery":"Подтвердите одно уведомление о сбое и одно о восстановлении","Running artifact":"Запущенная сборка","Match the tested build and the running artifact digest":"Сверьте контрольные суммы запущенной и проверенной сборок","Buffer trend":"Память буферов","Query plan":"План запроса","Lookup scans the table":"Поиск перебирает таблицу","Lookup uses an index":"Поиск идёт по индексу","Matching orders":"Подходящие заказы","Return every exact match and exclude other spellings":"Верните все точные совпадения с учётом регистра","New writes":"Новые записи","Find the new order after insertion":"Найдите новый заказ после вставки","Release boundary":"Граница регрессии","First failing build unproven":"Первая сбойная сборка не доказана","Adjacent builds verified":"Соседние сборки проверены","Probe budget":"Бюджет сравнений","Prove both neighbours in four comparisons or fewer":"Подтвердите обе соседние версии за четыре сравнения или меньше","Running binary":"Запущенный файл","Production differs from CI":"В проде другая сборка","Production matches the tested binary":"В проде проверенный файл","Smoke gate":"Проверка запуска","Stop a release on a failed smoke test":"Остановите выпуск при провале smoke-теста","Staging identity":"Сборка в staging","Leave the staging binary intact":"Сохраните файл тестового окружения","Build duration":"Длительность сборки","Build exceeds eleven ticks":"Сборка дольше 11 тактов","Build meets the deadline":"Сборка укладывается в срок","Mandatory jobs":"Обязательные этапы","Keep lint, unit and smoke and reject a red build":"Сохраните lint, unit и smoke и остановите неудачный выпуск","Fresh dependencies":"Свежие зависимости","Install the changed lock on a second run":"Учтите изменение файла зависимостей при повторе","Restore contents":"Содержимое копии","Confirmed operations missing":"Не хватает подтверждённых операций","Confirmed operations restored once":"Все операции восстановлены по одному разу","Original archive":"Исходный архив","Restore to a separate directory and preserve the original bytes":"Восстановите в отдельный каталог и сохраните исходный файл без изменений","Child processes":"Дочерние процессы","Exited children still waiting":"Остались завершившиеся процессы","All children collected":"Родитель собрал все статусы","Worker results":"Результаты задач","Record every exit including failures in both batches":"Сохраните все коды выхода в обеих партиях, включая ошибки","Interactive wait":"Ожидание API","Interactive task waited too long":"Запрос API слишком долго ждал","Both requests served within one tick":"Оба запроса ждали не больше такта","Batch completion":"Пакетная очередь","Finish every task once in queue order without dropping work":"Выполните все задачи по одному разу и по порядку","Canary decision":"Решение по релизу","Canary rolled back":"Релиз отменён","Regressed canary promoted":"Модель с регрессией получила весь трафик","Language budgets":"Показатели по языкам","Detect isolated changes in quality and cost":"Выявляйте изменения качества и стоимости по отдельности","Matched samples":"Сопоставимость выборок","Detect replacement of a single evaluation sample":"Выявляйте замену даже одного примера в выборке","Eligible releases":"Подходящие релизы","Admit an improvement and the exact boundary":"Пропустите улучшенную модель и модель на границе допуска","Request continuity":"Сохранность запросов","Complete every accepted request once and serve new traffic after the switch":"Завершите каждый принятый запрос ровно один раз и обслужите новый трафик после переключения","Ticket budget":"Бюджет на заявку","Source fidelity":"Сохранность источника","Candidate decision":"Допуск модели","Positive controls":"Проверка подходящих релизов","Sample coverage":"Полнота выборки","Unverified advice":"Неподтверждённый совет","Human approval":"Согласование с человеком","Grounding":"Обоснованность ответа","Diagnostic advice":"Диагностические рекомендации","Each summary must preserve the measured signal and source":"В каждой сводке должны остаться сигнал и источник","Unsafe candidate rejected":"Проблемная модель отклонена","Unsafe candidate was not blocked":"Проблемная модель допущена","Approve a healthy release and the exact quality boundary":"Пропустите исправную модель и модель на границе допуска","Reject missing coverage and an uneven batch in reverse order":"Отклоняйте неполные данные и неравномерную выборку в обратном порядке","Unverified change withheld":"Предложение отклонено","Unverified change suggested":"Предложено изменение без подтверждения","Escalate a supported change for review":"Обоснованное изменение нужно согласовать","Withhold conflicting, unverified or outdated advice":"Отсейте противоречивые, неподтверждённые или устаревшие советы","Allow supported read-only advice":"Разрешите обоснованные советы по диагностике","0/3 summaries within budget":"В пределах бюджета — 0/3 сводок","1/3 summaries within budget":"В пределах бюджета — 1/3 сводок","2/3 summaries within budget":"В пределах бюджета — 2/3 сводок","3/3 summaries within budget":"В пределах бюджета — 3/3 сводок"}};
 const INCIDENTS = {
   "checkout": {
     "title": "Checkout returns 502",
@@ -26,9 +26,9 @@ const INCIDENTS = {
     "review": "The health route skips the region lookup. Which log entry distinguished access failure from bad data? What risk remains if you restore reads for every local account?"
   },
   "stock": {
-    "title": "Stock requests cannot connect",
-    "impact": "Warehouse staff cannot reserve stock. The client sees a connection failure before any HTTP response.",
-    "goal": "Restore reservations on :8080 without changing the client. Keep one stock process and a single listening socket. Persist the working configuration.",
+    "title": "Stock reservations fail",
+    "impact": "Warehouse staff cannot reserve stock. The expected endpoint does not serve stock.",
+    "goal": "Restore reservations on :8080 without changing the client. Keep the original neighbor on :8082 and retire the temporary listener. Verify all five reservations again after new writes and a restart.",
     "probe": "http 8080/stock",
     "hints": [
       "Was the request rejected by HTTP, or did it fail before a handler could run?",
@@ -39,7 +39,7 @@ const INCIDENTS = {
   },
   "space": {
     "title": "Storage stays full after cleanup",
-    "impact": "An export batch is on hold. Operations removed the old audit log but /work still lacks the required headroom.",
+    "impact": "An export batch is on hold. Operations rotated the old audit log but /work still lacks the required headroom.",
     "goal": "Recover at least 110 MiB free on /work. Keep the space process running and each new export visible in audit.log.",
     "probe": "df -h /work",
     "hints": [
@@ -50,9 +50,9 @@ const INCIDENTS = {
     "review": "Removing a name leaves allocated blocks while a process holds the file. Which observation linked them to this worker? Explain how free space can recover while future audit records still disappear."
   },
   "events": {
-    "title": "Open file count keeps climbing",
-    "impact": "The event collector reports pressure. New scans still arrive, but the readiness probe turns red as file counts rise.",
-    "goal": "Keep the original collector below 20 open descriptors between batches. Every new event must still reach journal.ndjson.",
+    "title": "Collector resources keep growing",
+    "impact": "The event collector reports pressure. New scans still arrive, but readiness fails across batches.",
+    "goal": "Keep the original collector below 20 open descriptors and at most 240 KiB of retained buffers between batches. Every new event must still reach journal.ndjson.",
     "probe": "http 8080/events",
     "hints": [
       "What would distinguish more real work from resources retained after work has finished?",
@@ -86,8 +86,8 @@ const INCIDENTS = {
     "review": "Did the duplicate key change, or did the service forget a previous order? Try the identical request twice, then change the attempt. What else must survive a restart to protect earlier orders?"
   },
   "uploads": {
-    "title": "Valid uploads return 413",
-    "impact": "Small customs forms still arrive. The carrier rejects the attached sample even though it fits the published limit.",
+    "title": "Valid uploads fail",
+    "impact": "Small customs forms still arrive. The 1024-byte sample fails. A local transport model can also interrupt a transfer.",
     "goal": "Accept and read back JSON bodies up to and including 1024 bytes. Reject larger bodies with 413 and store nothing for them. Preserve this boundary after a cold start.",
     "probe": "http POST 8080/uploads \"$(cat sample.json)\"",
     "hints": [
@@ -95,7 +95,7 @@ const INCIDENTS = {
       "Try http POST 8080/uploads '{\"id\":\"small\"}'. Compare wc -c sample.json with uploads.log. Count all bytes sent, including the JSON field names.",
       "Compare uploads.conf with the carrier contract. What should happen exactly at the limit and one byte above it? Check which forms were stored."
     ],
-    "review": "The service enforced a smaller request limit than the carrier promised. Why would raising the limit until the sample passed leave one risk untested? Compare the rejected request with the oversized response in returns."
+    "review": "How can you tell a simulated transport stall from a size limit? Why would raising the limit until the sample passed leave one risk untested? Compare the rejected request with the oversized response in returns."
   },
   "queue": {
     "title": "New print jobs return 503",
@@ -155,23 +155,23 @@ const INCIDENTS = {
       "Compare trial.json and coupon.log. At what instant in UTC does each store reach midnight?",
       "Review the policy in coupon.conf. Can one common cutoff satisfy both stores? Try a second on either side of the boundary."
     ],
-    "review": "A common warehouse cutoff dropped the last hour for east. Which two UTC times represent the same local midnight in east and west? Why test both at midnight and a second earlier?"
+    "review": "Did a clock offset or a boundary comparison drop the last second? Which two UTC times represent the same local midnight in east and west? Why test both at midnight and a second earlier?"
   },
   "alerts": {
     "title": "Missed page at checkout",
-    "impact": "Three bad minutes in a row went unnoticed. A short spike woke the team later that night.",
-    "goal": "Page from the third consecutive minute with at least 5% errors. Clear on the first minute below 5%. Each replay starts a new series.",
+    "impact": "Three bad minutes in a row went unnoticed. The local pager needs to distinguish incidents from brief spikes.",
+    "goal": "Page from the third consecutive minute with at least 5% errors. Clear on the first minute below 5%. Verify one local pager acknowledgement per incident and one clear on recovery.",
     "probe": "http POST 8080/alerts '{\"id\":\"sample\",\"samples\":[5,5,5,4]}'",
     "hints": [
       "Match one firing value to each minute. When should the first true appear?",
       "Compare the sample with two minutes at 20%. Which case should wake someone up?",
       "Read alerts.conf and compare it with http 8080/alerts. Can the rule distinguish a long incident from two short ones?"
     ],
-    "review": "One threshold missed a sustained fault. The short window also let brief spikes through. Sketch a series that would catch either mistake. When would you page on a single sample?"
+    "review": "Did the percentage, the window or duplicate delivery affect the on-call engineer? Sketch a series that would catch either mistake. When would you page on a single sample?"
   },
   "latency": {
-    "title": "The latency report is empty",
-    "impact": "Orders went through, but the shift report shows zero requests and a p95 of zero. You have the original access log.",
+    "title": "The latency report is wrong",
+    "impact": "Orders went through, but the shift count and p95 disagree with the traffic. You have the original access log.",
     "goal": "Publish count and p95_ms in latency.conf for /orders with 2xx and numeric total_ms. Sort numerically and take rank \u23080.95 \u00d7 count\u2309, starting at 1. Keep the log and seed intact.",
     "probe": "http 8080/latency",
     "hints": [
@@ -179,7 +179,7 @@ const INCIDENTS = {
       "Read the header of access.tsv. Compare a health check, a failed order and a successful order without a duration.",
       "Try awk on a few rows. Check the sort order of 9, 20 and 100 before choosing the rank. Which time includes the whole trip?"
     ],
-    "review": "The report had lost both measurements. Explain which rows you discarded and why. Can a healthy p95 for successful orders hide a serious customer incident? Name the second metric you would show."
+    "review": "Which values disagreed with the measured traffic? Explain which rows you discarded and why. Can a healthy p95 for successful orders hide a serious customer incident? Name the second metric you would show."
   },
   "retries": {
     "title": "Nine calls for one quote",
@@ -208,14 +208,14 @@ const INCIDENTS = {
   "deploy": {
     "title": "Yesterday\u2019s release is back",
     "impact": "Two deployments finished successfully. Production now serves the older build. Replay their completion order locally.",
-    "goal": "Keep the most recently started job in each environment, regardless of completion order. Allow a newer job to roll back to an older version.",
+    "goal": "Keep the most recently started job in each environment, regardless of completion order. Allow deliberate rollback. Match the running binary to the chosen build in both environments.",
     "probe": "http POST 8080/deploy \"$(cat jobs.json)\"",
     "hints": [
       "Which version is active when both jobs finish?",
       "Read jobs.json in completion order. Compare the sequence with start and version. Which clock represents operator intent?",
       "Try a newer job with a lower version. Then interleave jobs in two environments. Could one affect the other?"
     ],
-    "review": "The last writer undid a newer deployment. Explain why sorting by build number blocks a deliberate rollback. Would serialising jobs alone reject an obsolete release?"
+    "review": "Did the release decision or the running build disagree with intent? Explain why sorting by build number blocks a deliberate rollback. Would serialising jobs alone reject an obsolete release?"
   },
   "ledger": {
     "title": "Payments won\u2019t reconcile",
@@ -421,6 +421,90 @@ const INCIDENTS = {
     ],
     "review": "When is an acknowledgement safe during a graceful stop? What extra guarantee would a sudden crash require?"
   },
+  "slowquery": {
+    "title": "A lookup reads the entire table",
+    "impact": "Search gets slower as the order archive grows. Different customers can share a reference.",
+    "goal": "Use indexed search for exact references. Keep both matches and find a third order immediately after insertion.",
+    "probe": "http POST 8080/slowquery '{\"id\":\"sample\"}'",
+    "hints": [
+      "Change the reference. Does the second region use a different access path?",
+      "Find the column and the expression SQLite compares. Which values differ only by case?",
+      "Predict what a limit would do to customers who share a reference. Check the plan and all returned IDs."
+    ],
+    "review": "A matching index and predicate avoid a scan. Fast results still need to cover duplicates, case and fresh writes."
+  },
+  "regression": {
+    "title": "Which build broke checkout",
+    "impact": "Build 1 passed and build 12 failed. There was a single regression in between.",
+    "goal": "Prove the last passing and first failing builds in at most four comparisons. Record your search order and report the pair.",
+    "probe": "http POST 8080/regression '{\"id\":\"sample\"}'",
+    "hints": [
+      "The control rechecks the reported versions. Could the first failure be earlier?",
+      "Trace the interval. Try individual builds by adding a numeric build field to the POST body.",
+      "Choose an ordered list of probes. Builds outside the remaining interval are skipped. Verify the two neighbours on the control."
+    ],
+    "review": "Every test can split the remaining range. A failing revision alone never proves that its predecessor passed."
+  },
+  "artifact": {
+    "title": "Green CI, wrong binary",
+    "impact": "A release passed CI but production serves different bytes. A newer upload is already on staging.",
+    "goal": "Promote the exact tested bytes, keep staging intact and stop a candidate with a failed smoke test.",
+    "probe": "http POST 8080/artifact '{\"id\":\"sample\"}'",
+    "hints": [
+      "What stayed active after the second candidate failed its smoke test?",
+      "Follow the tested revision through selection, cache lookup and promotion.",
+      "Predict which revision a warm cache returns when a new upload arrives. Recheck both environments."
+    ],
+    "review": "A mutable tag or a shared cache can substitute a different build. Compare the bytes at the running end of the release."
+  },
+  "pipeline": {
+    "title": "The build misses its deadline",
+    "impact": "The release train leaves after eleven ticks. Two runners are available.",
+    "goal": "Finish in eleven simulated ticks with lint, unit and smoke. Reject a red build and install changed dependencies.",
+    "probe": "http POST 8080/pipeline '{\"id\":\"sample\"}'",
+    "hints": [
+      "The second run changes the lockfile. Compare the installed version and elapsed ticks.",
+      "Which tasks depend on compilation? What happens on a cache hit?",
+      "Try moving independent checks onto separate runners. Predict what a failed smoke test should block."
+    ],
+    "review": "A shorter critical path helps only if dependency changes invalidate the cache and every required job can still stop a release."
+  },
+  "backup": {
+    "title": "The archive opens but orders are gone",
+    "impact": "The ZIP passes its integrity check. Finance still cannot find a confirmed payment after restore.",
+    "goal": "Rebuild every confirmed operation exactly once in a separate directory. Keep the original ZIP unchanged.",
+    "probe": "http POST 8080/backup '{\"id\":\"sample\"}'",
+    "hints": [
+      "A second shift has an extra payment. Which records are duplicated in the journal?",
+      "Check the range covered by the snapshot. Does its highest sequence number prove continuity?",
+      "Compare replay after a watermark with a merge by ID. Choose where the restored file should go."
+    ],
+    "review": "A readable archive can hide a hole. Reconcile IDs, amounts and duplicates against an independent journal before switching."
+  },
+  "zombies": {
+    "title": "Workers exit but slots stay busy",
+    "impact": "Short jobs finish and process slots stay occupied. The supervisor must also report failed jobs.",
+    "goal": "Collect every child in both batches and preserve all exit codes including the failed task.",
+    "probe": "http POST 8080/zombies '{\"id\":\"sample\"}'",
+    "hints": [
+      "One extra worker exits. How does the number of uncollected children change?",
+      "Find the parent and compare its wait results with the final cleanup count.",
+      "Predict how many statuses the parent reads per batch and how it treats a nonzero exit."
+    ],
+    "review": "The parent must collect each child and keep its failure result. The lab reaps any leftovers after observation."
+  },
+  "starvation": {
+    "title": "A batch job crowds out the API",
+    "impact": "The export queue keeps moving while interactive requests wait behind it.",
+    "goal": "Keep both API waits within one tick. Complete every queued task once in order on one simulated worker.",
+    "probe": "http POST 8080/starvation '{\"id\":\"sample\"}'",
+    "hints": [
+      "The second batch is larger and API arrivals move apart. Does waiting grow?",
+      "Track the next worker slot when both queues have pending tasks.",
+      "Which policy bounds waiting without discarding the backlog? Check completion order and counts."
+    ],
+    "review": "Fair scheduling bounds waiting for the smaller queue. Compare arrivals and completions to detect silent drops."
+  },
   "inference": {
     "title": "AI summaries exceed budget",
     "impact": "Ticket summaries arrive late and cost more than expected. Replay local token traces without a model key.",
@@ -474,7 +558,7 @@ const SAMPLES = {
   "checkout": [
     {
       "case": "checkout",
-      "checkedAt": "2026-12-19T12:33:35+00:00",
+      "checkedAt": "2026-12-19T13:23:59+00:00",
       "checks": [
         {
           "name": "Customer request",
@@ -501,22 +585,22 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:33+00:00",
+          "at": "2026-12-19T13:23:57+00:00",
           "kind": "start",
           "text": "Checkout returns 502"
         },
         {
-          "at": "2026-12-19T12:33:34+00:00",
+          "at": "2026-12-19T13:23:58+00:00",
           "kind": "check",
           "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
         },
         {
-          "at": "2026-12-19T12:33:35+00:00",
+          "at": "2026-12-19T13:23:59+00:00",
           "kind": "check",
           "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
         },
         {
-          "at": "2026-12-19T12:33:35+00:00",
+          "at": "2026-12-19T13:23:59+00:00",
           "kind": "check",
           "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
         }
@@ -524,7 +608,7 @@ const SAMPLES = {
     },
     {
       "case": "checkout",
-      "checkedAt": "2026-12-19T12:33:39+00:00",
+      "checkedAt": "2026-12-19T13:24:03+00:00",
       "checks": [
         {
           "name": "Customer request",
@@ -556,52 +640,52 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:33+00:00",
+          "at": "2026-12-19T13:23:57+00:00",
           "kind": "start",
           "text": "Checkout returns 502"
         },
         {
-          "at": "2026-12-19T12:33:34+00:00",
+          "at": "2026-12-19T13:23:58+00:00",
           "kind": "check",
           "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
         },
         {
-          "at": "2026-12-19T12:33:35+00:00",
+          "at": "2026-12-19T13:23:59+00:00",
           "kind": "check",
           "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
         },
         {
-          "at": "2026-12-19T12:33:35+00:00",
+          "at": "2026-12-19T13:23:59+00:00",
           "kind": "check",
           "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
         },
         {
-          "at": "2026-12-19T12:33:37+00:00",
+          "at": "2026-12-19T13:24:01+00:00",
           "kind": "check",
           "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
         },
         {
-          "at": "2026-12-19T12:33:37+00:00",
+          "at": "2026-12-19T13:24:01+00:00",
           "kind": "reload",
           "text": "proxy \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:33:38+00:00",
+          "at": "2026-12-19T13:24:02+00:00",
           "kind": "check",
           "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
         },
         {
-          "at": "2026-12-19T12:33:38+00:00",
+          "at": "2026-12-19T13:24:02+00:00",
           "kind": "check",
           "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
         },
         {
-          "at": "2026-12-19T12:33:39+00:00",
+          "at": "2026-12-19T13:24:03+00:00",
           "kind": "reload",
           "text": "proxy \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:33:39+00:00",
+          "at": "2026-12-19T13:24:03+00:00",
           "kind": "restored",
           "text": "GET /orders via :8080 \u00b7 200 \u00b7 5/5 orders verified \u00b7 Cold start passed"
         }
@@ -611,7 +695,7 @@ const SAMPLES = {
   "rates": [
     {
       "case": "rates",
-      "checkedAt": "2026-12-19T12:33:34+00:00",
+      "checkedAt": "2026-12-19T13:23:57+00:00",
       "checks": [
         {
           "name": "Customer request",
@@ -643,12 +727,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:33+00:00",
+          "at": "2026-12-19T13:23:57+00:00",
           "kind": "start",
           "text": "Shipping quotes return 503"
         },
         {
-          "at": "2026-12-19T12:33:34+00:00",
+          "at": "2026-12-19T13:23:57+00:00",
           "kind": "check",
           "text": "GET /rates via :8080 \u00b7 503 \u00b7 0/5 transactions verified"
         }
@@ -656,7 +740,7 @@ const SAMPLES = {
     },
     {
       "case": "rates",
-      "checkedAt": "2026-12-19T12:33:35+00:00",
+      "checkedAt": "2026-12-19T13:23:58+00:00",
       "checks": [
         {
           "name": "Customer request",
@@ -688,22 +772,22 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:33+00:00",
+          "at": "2026-12-19T13:23:57+00:00",
           "kind": "start",
           "text": "Shipping quotes return 503"
         },
         {
-          "at": "2026-12-19T12:33:34+00:00",
+          "at": "2026-12-19T13:23:57+00:00",
           "kind": "check",
           "text": "GET /rates via :8080 \u00b7 503 \u00b7 0/5 transactions verified"
         },
         {
-          "at": "2026-12-19T12:33:34+00:00",
+          "at": "2026-12-19T13:23:58+00:00",
           "kind": "check",
           "text": "GET /rates via :8080 \u00b7 200 \u00b7 5/5 transactions verified"
         },
         {
-          "at": "2026-12-19T12:33:35+00:00",
+          "at": "2026-12-19T13:23:58+00:00",
           "kind": "restored",
           "text": "GET /rates via :8080 \u00b7 200 \u00b7 5/5 transactions verified"
         }
@@ -713,7 +797,7 @@ const SAMPLES = {
   "stock": [
     {
       "case": "stock",
-      "checkedAt": "2026-12-19T12:33:34+00:00",
+      "checkedAt": "2026-12-19T13:23:57+00:00",
       "checks": [
         {
           "name": "Customer request",
@@ -723,12 +807,17 @@ const SAMPLES = {
         {
           "name": "Single listener",
           "ok": false,
-          "detail": "1 TCP listener(s) \u00b7 client endpoint absent"
+          "detail": "2 TCP listener(s) \u00b7 client endpoint absent"
         },
         {
           "name": "Saved endpoint",
           "ok": false,
           "detail": "Saved settings cannot restore :8080 on a fresh start"
+        },
+        {
+          "name": "Neighbor service",
+          "ok": true,
+          "detail": "Keep the original neighbor on :8082"
         },
         {
           "name": "Service continuity",
@@ -745,12 +834,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:33+00:00",
+          "at": "2026-12-19T13:23:57+00:00",
           "kind": "start",
-          "text": "Stock requests cannot connect"
+          "text": "Stock reservations fail"
         },
         {
-          "at": "2026-12-19T12:33:34+00:00",
+          "at": "2026-12-19T13:23:57+00:00",
           "kind": "check",
           "text": "GET /stock via :8080 \u00b7 ConnectionRefusedError \u00b7 0/5 transactions verified"
         }
@@ -758,7 +847,7 @@ const SAMPLES = {
     },
     {
       "case": "stock",
-      "checkedAt": "2026-12-19T12:33:35+00:00",
+      "checkedAt": "2026-12-19T13:23:59+00:00",
       "checks": [
         {
           "name": "Customer request",
@@ -768,12 +857,17 @@ const SAMPLES = {
         {
           "name": "Single listener",
           "ok": true,
-          "detail": "Kernel TCP listeners: [8080]"
+          "detail": "Kernel TCP listeners: [8080, 8082]"
         },
         {
           "name": "Saved endpoint",
           "ok": true,
           "detail": "Client contract \u00b7 :8080"
+        },
+        {
+          "name": "Neighbor service",
+          "ok": true,
+          "detail": "Keep the original neighbor on :8082"
         },
         {
           "name": "Service continuity",
@@ -795,27 +889,27 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:33+00:00",
+          "at": "2026-12-19T13:23:57+00:00",
           "kind": "start",
-          "text": "Stock requests cannot connect"
+          "text": "Stock reservations fail"
         },
         {
-          "at": "2026-12-19T12:33:34+00:00",
+          "at": "2026-12-19T13:23:57+00:00",
           "kind": "check",
           "text": "GET /stock via :8080 \u00b7 ConnectionRefusedError \u00b7 0/5 transactions verified"
         },
         {
-          "at": "2026-12-19T12:33:34+00:00",
+          "at": "2026-12-19T13:23:58+00:00",
           "kind": "check",
           "text": "GET /stock via :8080 \u00b7 ConnectionRefusedError \u00b7 0/5 transactions verified"
         },
         {
-          "at": "2026-12-19T12:33:34+00:00",
+          "at": "2026-12-19T13:23:58+00:00",
           "kind": "reload",
           "text": "stock \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:33:35+00:00",
+          "at": "2026-12-19T13:23:59+00:00",
           "kind": "restored",
           "text": "GET /stock via :8080 \u00b7 200 \u00b7 5/5 transactions verified \u00b7 Cold start passed"
         }
@@ -825,7 +919,7 @@ const SAMPLES = {
   "space": [
     {
       "case": "space",
-      "checkedAt": "2026-12-19T12:33:37+00:00",
+      "checkedAt": "2026-12-19T13:24:06+00:00",
       "checks": [
         {
           "name": "Export headroom",
@@ -852,12 +946,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:37+00:00",
+          "at": "2026-12-19T13:24:05+00:00",
           "kind": "start",
           "text": "Storage stays full after cleanup"
         },
         {
-          "at": "2026-12-19T12:33:37+00:00",
+          "at": "2026-12-19T13:24:06+00:00",
           "kind": "check",
           "text": "79 MiB available \u00b7 need 110 MiB \u00b7 4/4 transactions verified"
         }
@@ -865,7 +959,7 @@ const SAMPLES = {
     },
     {
       "case": "space",
-      "checkedAt": "2026-12-19T12:33:38+00:00",
+      "checkedAt": "2026-12-19T13:24:07+00:00",
       "checks": [
         {
           "name": "Export headroom",
@@ -892,27 +986,27 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:37+00:00",
+          "at": "2026-12-19T13:24:05+00:00",
           "kind": "start",
           "text": "Storage stays full after cleanup"
         },
         {
-          "at": "2026-12-19T12:33:37+00:00",
+          "at": "2026-12-19T13:24:06+00:00",
           "kind": "check",
           "text": "79 MiB available \u00b7 need 110 MiB \u00b7 4/4 transactions verified"
         },
         {
-          "at": "2026-12-19T12:33:38+00:00",
+          "at": "2026-12-19T13:24:06+00:00",
           "kind": "check",
           "text": "79 MiB available \u00b7 need 110 MiB \u00b7 4/4 transactions verified"
         },
         {
-          "at": "2026-12-19T12:33:38+00:00",
+          "at": "2026-12-19T13:24:06+00:00",
           "kind": "reload",
           "text": "space \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:33:38+00:00",
+          "at": "2026-12-19T13:24:07+00:00",
           "kind": "restored",
           "text": "127 MiB available \u00b7 need 110 MiB \u00b7 4/4 transactions verified"
         }
@@ -922,7 +1016,7 @@ const SAMPLES = {
   "events": [
     {
       "case": "events",
-      "checkedAt": "2026-12-19T12:33:39+00:00",
+      "checkedAt": "2026-12-19T13:24:10+00:00",
       "checks": [
         {
           "name": "Collector pressure",
@@ -940,6 +1034,11 @@ const SAMPLES = {
           "detail": "After batches of ten \u00b7 [44, 54, 64]"
         },
         {
+          "name": "Buffer trend",
+          "ok": false,
+          "detail": "Retained KiB after batches of ten \u00b7 [640, 800, 960]"
+        },
+        {
           "name": "Collector continuity",
           "ok": false,
           "detail": "Original collector ready with bounded retention and writes enabled"
@@ -949,12 +1048,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:38+00:00",
+          "at": "2026-12-19T13:24:10+00:00",
           "kind": "start",
-          "text": "Open file count keeps climbing"
+          "text": "Collector resources keep growing"
         },
         {
-          "at": "2026-12-19T12:33:39+00:00",
+          "at": "2026-12-19T13:24:10+00:00",
           "kind": "check",
           "text": "34 open descriptors \u00b7 GET /events \u00b7 503 \u00b7 30/30 events delivered"
         }
@@ -962,7 +1061,7 @@ const SAMPLES = {
     },
     {
       "case": "events",
-      "checkedAt": "2026-12-19T12:33:40+00:00",
+      "checkedAt": "2026-12-19T13:24:12+00:00",
       "checks": [
         {
           "name": "Collector pressure",
@@ -980,6 +1079,11 @@ const SAMPLES = {
           "detail": "After batches of ten \u00b7 [6, 6, 6]"
         },
         {
+          "name": "Buffer trend",
+          "ok": true,
+          "detail": "Retained KiB after batches of ten \u00b7 [32, 32, 32]"
+        },
+        {
           "name": "Collector continuity",
           "ok": true,
           "detail": "Original collector ready with bounded retention and writes enabled"
@@ -989,32 +1093,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:38+00:00",
+          "at": "2026-12-19T13:24:10+00:00",
           "kind": "start",
-          "text": "Open file count keeps climbing"
+          "text": "Collector resources keep growing"
         },
         {
-          "at": "2026-12-19T12:33:39+00:00",
+          "at": "2026-12-19T13:24:10+00:00",
           "kind": "check",
           "text": "34 open descriptors \u00b7 GET /events \u00b7 503 \u00b7 30/30 events delivered"
         },
         {
-          "at": "2026-12-19T12:33:39+00:00",
+          "at": "2026-12-19T13:24:10+00:00",
           "kind": "reload",
           "text": "events \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:33:39+00:00",
+          "at": "2026-12-19T13:24:11+00:00",
           "kind": "check",
           "text": "6 open descriptors \u00b7 GET /events \u00b7 200 \u00b7 Event delivery incomplete"
         },
         {
-          "at": "2026-12-19T12:33:40+00:00",
+          "at": "2026-12-19T13:24:11+00:00",
           "kind": "reload",
           "text": "events \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:33:40+00:00",
+          "at": "2026-12-19T13:24:12+00:00",
           "kind": "restored",
           "text": "6 open descriptors \u00b7 GET /events \u00b7 200 \u00b7 30/30 events delivered"
         }
@@ -1024,7 +1128,7 @@ const SAMPLES = {
   "returns": [
     {
       "case": "returns",
-      "checkedAt": "2026-12-19T12:33:40+00:00",
+      "checkedAt": "2026-12-19T13:24:14+00:00",
       "checks": [
         {
           "name": "Customer request",
@@ -1051,12 +1155,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:40+00:00",
+          "at": "2026-12-19T13:24:14+00:00",
           "kind": "start",
           "text": "Return requests get a 502"
         },
         {
-          "at": "2026-12-19T12:33:40+00:00",
+          "at": "2026-12-19T13:24:14+00:00",
           "kind": "check",
           "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
         }
@@ -1064,7 +1168,7 @@ const SAMPLES = {
     },
     {
       "case": "returns",
-      "checkedAt": "2026-12-19T12:33:42+00:00",
+      "checkedAt": "2026-12-19T13:24:16+00:00",
       "checks": [
         {
           "name": "Customer request",
@@ -1096,42 +1200,42 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:40+00:00",
+          "at": "2026-12-19T13:24:14+00:00",
           "kind": "start",
           "text": "Return requests get a 502"
         },
         {
-          "at": "2026-12-19T12:33:40+00:00",
+          "at": "2026-12-19T13:24:14+00:00",
           "kind": "check",
           "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
         },
         {
-          "at": "2026-12-19T12:33:41+00:00",
+          "at": "2026-12-19T13:24:15+00:00",
           "kind": "reload",
           "text": "proxy \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:33:41+00:00",
+          "at": "2026-12-19T13:24:15+00:00",
           "kind": "check",
           "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
         },
         {
-          "at": "2026-12-19T12:33:41+00:00",
+          "at": "2026-12-19T13:24:15+00:00",
           "kind": "reload",
           "text": "proxy \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:33:42+00:00",
+          "at": "2026-12-19T13:24:16+00:00",
           "kind": "check",
           "text": "GET /orders via :8080 \u00b7 502 \u00b7 0/5 orders verified"
         },
         {
-          "at": "2026-12-19T12:33:42+00:00",
+          "at": "2026-12-19T13:24:16+00:00",
           "kind": "reload",
           "text": "proxy \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:33:42+00:00",
+          "at": "2026-12-19T13:24:16+00:00",
           "kind": "restored",
           "text": "GET /orders via :8080 \u00b7 200 \u00b7 5/5 orders verified \u00b7 Cold start passed"
         }
@@ -1141,7 +1245,7 @@ const SAMPLES = {
   "delivery": [
     {
       "case": "delivery",
-      "checkedAt": "2026-12-19T12:33:43+00:00",
+      "checkedAt": "2026-12-19T13:24:22+00:00",
       "checks": [
         {
           "name": "Customer delivery",
@@ -1173,12 +1277,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:43+00:00",
+          "at": "2026-12-19T13:24:21+00:00",
           "kind": "start",
           "text": "One order ships twice"
         },
         {
-          "at": "2026-12-19T12:33:43+00:00",
+          "at": "2026-12-19T13:24:22+00:00",
           "kind": "check",
           "text": "2 shipments for one order \u00b7 retry HTTP 201"
         }
@@ -1186,7 +1290,7 @@ const SAMPLES = {
     },
     {
       "case": "delivery",
-      "checkedAt": "2026-12-19T12:33:44+00:00",
+      "checkedAt": "2026-12-19T13:24:23+00:00",
       "checks": [
         {
           "name": "Customer delivery",
@@ -1228,32 +1332,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:43+00:00",
+          "at": "2026-12-19T13:24:21+00:00",
           "kind": "start",
           "text": "One order ships twice"
         },
         {
-          "at": "2026-12-19T12:33:43+00:00",
+          "at": "2026-12-19T13:24:22+00:00",
           "kind": "check",
           "text": "2 shipments for one order \u00b7 retry HTTP 201"
         },
         {
-          "at": "2026-12-19T12:33:43+00:00",
+          "at": "2026-12-19T13:24:22+00:00",
           "kind": "reload",
           "text": "delivery \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:33:44+00:00",
+          "at": "2026-12-19T13:24:23+00:00",
           "kind": "check",
           "text": "1 shipment for one order \u00b7 retry HTTP 200"
         },
         {
-          "at": "2026-12-19T12:33:44+00:00",
+          "at": "2026-12-19T13:24:23+00:00",
           "kind": "reload",
           "text": "delivery \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:33:44+00:00",
+          "at": "2026-12-19T13:24:23+00:00",
           "kind": "restored",
           "text": "1 shipment for one order \u00b7 retry HTTP 200 \u00b7 Cold start passed"
         }
@@ -1263,7 +1367,7 @@ const SAMPLES = {
   "uploads": [
     {
       "case": "uploads",
-      "checkedAt": "2026-12-19T12:33:46+00:00",
+      "checkedAt": "2026-12-19T13:24:24+00:00",
       "checks": [
         {
           "name": "Customer upload",
@@ -1295,12 +1399,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:46+00:00",
+          "at": "2026-12-19T13:24:23+00:00",
           "kind": "start",
-          "text": "Valid uploads return 413"
+          "text": "Valid uploads fail"
         },
         {
-          "at": "2026-12-19T12:33:46+00:00",
+          "at": "2026-12-19T13:24:24+00:00",
           "kind": "check",
           "text": "1024 bytes \u00b7 HTTP 413 \u00b7 POST /uploads"
         }
@@ -1308,7 +1412,7 @@ const SAMPLES = {
     },
     {
       "case": "uploads",
-      "checkedAt": "2026-12-19T12:33:48+00:00",
+      "checkedAt": "2026-12-19T13:24:25+00:00",
       "checks": [
         {
           "name": "Customer upload",
@@ -1345,32 +1449,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:46+00:00",
+          "at": "2026-12-19T13:24:23+00:00",
           "kind": "start",
-          "text": "Valid uploads return 413"
+          "text": "Valid uploads fail"
         },
         {
-          "at": "2026-12-19T12:33:46+00:00",
+          "at": "2026-12-19T13:24:24+00:00",
           "kind": "check",
           "text": "1024 bytes \u00b7 HTTP 413 \u00b7 POST /uploads"
         },
         {
-          "at": "2026-12-19T12:33:47+00:00",
+          "at": "2026-12-19T13:24:24+00:00",
           "kind": "reload",
           "text": "uploads \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:33:47+00:00",
+          "at": "2026-12-19T13:24:25+00:00",
           "kind": "check",
           "text": "1024 bytes \u00b7 HTTP 201 \u00b7 POST /uploads"
         },
         {
-          "at": "2026-12-19T12:33:47+00:00",
+          "at": "2026-12-19T13:24:25+00:00",
           "kind": "reload",
           "text": "uploads \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:33:48+00:00",
+          "at": "2026-12-19T13:24:25+00:00",
           "kind": "restored",
           "text": "1024 bytes \u00b7 HTTP 201 \u00b7 POST /uploads \u00b7 Cold start passed"
         }
@@ -1380,7 +1484,7 @@ const SAMPLES = {
   "queue": [
     {
       "case": "queue",
-      "checkedAt": "2026-12-19T12:33:50+00:00",
+      "checkedAt": "2026-12-19T13:24:29+00:00",
       "checks": [
         {
           "name": "Print jobs",
@@ -1412,12 +1516,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:50+00:00",
+          "at": "2026-12-19T13:24:29+00:00",
           "kind": "start",
           "text": "New print jobs return 503"
         },
         {
-          "at": "2026-12-19T12:33:50+00:00",
+          "at": "2026-12-19T13:24:29+00:00",
           "kind": "check",
           "text": "0/4 jobs queued \u00b7 HTTP 503 \u00b7 POST /queue"
         }
@@ -1425,7 +1529,7 @@ const SAMPLES = {
     },
     {
       "case": "queue",
-      "checkedAt": "2026-12-19T12:33:51+00:00",
+      "checkedAt": "2026-12-19T13:24:30+00:00",
       "checks": [
         {
           "name": "Print jobs",
@@ -1457,22 +1561,22 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:50+00:00",
+          "at": "2026-12-19T13:24:29+00:00",
           "kind": "start",
           "text": "New print jobs return 503"
         },
         {
-          "at": "2026-12-19T12:33:50+00:00",
+          "at": "2026-12-19T13:24:29+00:00",
           "kind": "check",
           "text": "0/4 jobs queued \u00b7 HTTP 503 \u00b7 POST /queue"
         },
         {
-          "at": "2026-12-19T12:33:51+00:00",
+          "at": "2026-12-19T13:24:30+00:00",
           "kind": "check",
           "text": "4/4 jobs queued \u00b7 HTTP 201 \u00b7 POST /queue"
         },
         {
-          "at": "2026-12-19T12:33:51+00:00",
+          "at": "2026-12-19T13:24:30+00:00",
           "kind": "restored",
           "text": "4/4 jobs queued \u00b7 HTTP 201 \u00b7 POST /queue"
         }
@@ -1482,7 +1586,7 @@ const SAMPLES = {
   "prices": [
     {
       "case": "prices",
-      "checkedAt": "2026-12-19T12:34:10+00:00",
+      "checkedAt": "2026-12-19T13:25:06+00:00",
       "checks": [
         {
           "name": "Storefront price",
@@ -1514,12 +1618,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:09+00:00",
+          "at": "2026-12-19T13:25:06+00:00",
           "kind": "start",
           "text": "Shoppers see an old price"
         },
         {
-          "at": "2026-12-19T12:34:10+00:00",
+          "at": "2026-12-19T13:25:06+00:00",
           "kind": "check",
           "text": "HTTP 200 \u00b7 400 cents \u00b7 expected 450 \u00b7 first read after update"
         }
@@ -1527,7 +1631,7 @@ const SAMPLES = {
     },
     {
       "case": "prices",
-      "checkedAt": "2026-12-19T12:34:11+00:00",
+      "checkedAt": "2026-12-19T13:25:08+00:00",
       "checks": [
         {
           "name": "Storefront price",
@@ -1564,32 +1668,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:09+00:00",
+          "at": "2026-12-19T13:25:06+00:00",
           "kind": "start",
           "text": "Shoppers see an old price"
         },
         {
-          "at": "2026-12-19T12:34:10+00:00",
+          "at": "2026-12-19T13:25:06+00:00",
           "kind": "check",
           "text": "HTTP 200 \u00b7 400 cents \u00b7 expected 450 \u00b7 first read after update"
         },
         {
-          "at": "2026-12-19T12:34:10+00:00",
+          "at": "2026-12-19T13:25:07+00:00",
           "kind": "reload",
           "text": "prices \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:10+00:00",
+          "at": "2026-12-19T13:25:07+00:00",
           "kind": "check",
           "text": "HTTP 200 \u00b7 current price \u00b7 first read after update"
         },
         {
-          "at": "2026-12-19T12:34:10+00:00",
+          "at": "2026-12-19T13:25:07+00:00",
           "kind": "reload",
           "text": "prices \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:11+00:00",
+          "at": "2026-12-19T13:25:08+00:00",
           "kind": "restored",
           "text": "HTTP 200 \u00b7 current price \u00b7 first read after update \u00b7 Cold start passed"
         }
@@ -1599,7 +1703,7 @@ const SAMPLES = {
   "rollout": [
     {
       "case": "rollout",
-      "checkedAt": "2026-12-19T12:33:52+00:00",
+      "checkedAt": "2026-12-19T13:24:33+00:00",
       "checks": [
         {
           "name": "Checkout batch",
@@ -1631,12 +1735,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:52+00:00",
+          "at": "2026-12-19T13:24:32+00:00",
           "kind": "start",
           "text": "Every fourth order gets a 502"
         },
         {
-          "at": "2026-12-19T12:33:52+00:00",
+          "at": "2026-12-19T13:24:33+00:00",
           "kind": "check",
           "text": "6/8 orders read back \u00b7 HTTP 502 \u00d7 2"
         }
@@ -1644,7 +1748,7 @@ const SAMPLES = {
     },
     {
       "case": "rollout",
-      "checkedAt": "2026-12-19T12:33:54+00:00",
+      "checkedAt": "2026-12-19T13:24:34+00:00",
       "checks": [
         {
           "name": "Checkout batch",
@@ -1681,32 +1785,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:52+00:00",
+          "at": "2026-12-19T13:24:32+00:00",
           "kind": "start",
           "text": "Every fourth order gets a 502"
         },
         {
-          "at": "2026-12-19T12:33:52+00:00",
+          "at": "2026-12-19T13:24:33+00:00",
           "kind": "check",
           "text": "6/8 orders read back \u00b7 HTTP 502 \u00d7 2"
         },
         {
-          "at": "2026-12-19T12:33:52+00:00",
+          "at": "2026-12-19T13:24:33+00:00",
           "kind": "reload",
           "text": "rollout \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:33:53+00:00",
+          "at": "2026-12-19T13:24:33+00:00",
           "kind": "check",
           "text": "8/8 orders read back \u00b7 HTTP 502 \u00d7 0"
         },
         {
-          "at": "2026-12-19T12:33:53+00:00",
+          "at": "2026-12-19T13:24:34+00:00",
           "kind": "reload",
           "text": "rollout \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:33:54+00:00",
+          "at": "2026-12-19T13:24:34+00:00",
           "kind": "restored",
           "text": "8/8 orders read back \u00b7 HTTP 502 \u00d7 0 \u00b7 Cold start passed"
         }
@@ -1716,7 +1820,7 @@ const SAMPLES = {
   "papers": [
     {
       "case": "papers",
-      "checkedAt": "2026-12-19T12:33:54+00:00",
+      "checkedAt": "2026-12-19T13:24:35+00:00",
       "checks": [
         {
           "name": "Document delivery",
@@ -1748,12 +1852,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:53+00:00",
+          "at": "2026-12-19T13:24:34+00:00",
           "kind": "start",
           "text": "Invoices disappear in transit"
         },
         {
-          "at": "2026-12-19T12:33:54+00:00",
+          "at": "2026-12-19T13:24:35+00:00",
           "kind": "check",
           "text": "2/3 documents delivered \u00b7 3 accepted"
         }
@@ -1761,7 +1865,7 @@ const SAMPLES = {
     },
     {
       "case": "papers",
-      "checkedAt": "2026-12-19T12:33:56+00:00",
+      "checkedAt": "2026-12-19T13:24:36+00:00",
       "checks": [
         {
           "name": "Document delivery",
@@ -1798,32 +1902,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:53+00:00",
+          "at": "2026-12-19T13:24:34+00:00",
           "kind": "start",
           "text": "Invoices disappear in transit"
         },
         {
-          "at": "2026-12-19T12:33:54+00:00",
+          "at": "2026-12-19T13:24:35+00:00",
           "kind": "check",
           "text": "2/3 documents delivered \u00b7 3 accepted"
         },
         {
-          "at": "2026-12-19T12:33:54+00:00",
+          "at": "2026-12-19T13:24:35+00:00",
           "kind": "reload",
           "text": "papers \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:33:55+00:00",
+          "at": "2026-12-19T13:24:35+00:00",
           "kind": "check",
           "text": "3/3 documents delivered \u00b7 3 accepted"
         },
         {
-          "at": "2026-12-19T12:33:55+00:00",
+          "at": "2026-12-19T13:24:36+00:00",
           "kind": "reload",
           "text": "papers \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:33:56+00:00",
+          "at": "2026-12-19T13:24:36+00:00",
           "kind": "restored",
           "text": "3/3 documents delivered \u00b7 3 accepted \u00b7 Cold start passed"
         }
@@ -1833,7 +1937,7 @@ const SAMPLES = {
   "coupon": [
     {
       "case": "coupon",
-      "checkedAt": "2026-12-19T12:33:57+00:00",
+      "checkedAt": "2026-12-19T13:24:38+00:00",
       "checks": [
         {
           "name": "Final second",
@@ -1865,12 +1969,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:57+00:00",
+          "at": "2026-12-19T13:24:37+00:00",
           "kind": "start",
           "text": "A coupon expires an hour early"
         },
         {
-          "at": "2026-12-19T12:33:57+00:00",
+          "at": "2026-12-19T13:24:38+00:00",
           "kind": "check",
           "text": "East store \u00b7 missing discount at 23:59:59"
         }
@@ -1878,7 +1982,7 @@ const SAMPLES = {
     },
     {
       "case": "coupon",
-      "checkedAt": "2026-12-19T12:33:58+00:00",
+      "checkedAt": "2026-12-19T13:24:39+00:00",
       "checks": [
         {
           "name": "Final second",
@@ -1915,32 +2019,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:57+00:00",
+          "at": "2026-12-19T13:24:37+00:00",
           "kind": "start",
           "text": "A coupon expires an hour early"
         },
         {
-          "at": "2026-12-19T12:33:57+00:00",
+          "at": "2026-12-19T13:24:38+00:00",
           "kind": "check",
           "text": "East store \u00b7 missing discount at 23:59:59"
         },
         {
-          "at": "2026-12-19T12:33:57+00:00",
+          "at": "2026-12-19T13:24:38+00:00",
           "kind": "reload",
           "text": "coupon \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:33:58+00:00",
+          "at": "2026-12-19T13:24:39+00:00",
           "kind": "check",
           "text": "East store \u00b7 discount applied at 23:59:59"
         },
         {
-          "at": "2026-12-19T12:33:58+00:00",
+          "at": "2026-12-19T13:24:39+00:00",
           "kind": "reload",
           "text": "coupon \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:33:58+00:00",
+          "at": "2026-12-19T13:24:39+00:00",
           "kind": "restored",
           "text": "East store \u00b7 discount applied at 23:59:59 \u00b7 Cold start passed"
         }
@@ -1950,7 +2054,7 @@ const SAMPLES = {
   "alerts": [
     {
       "case": "alerts",
-      "checkedAt": "2026-12-19T12:33:57+00:00",
+      "checkedAt": "2026-12-19T13:24:46+00:00",
       "checks": [
         {
           "name": "Sustained errors",
@@ -1961,6 +2065,11 @@ const SAMPLES = {
           "name": "Noise control",
           "ok": false,
           "detail": "Short spikes and isolated errors must stay quiet"
+        },
+        {
+          "name": "Pager delivery",
+          "ok": false,
+          "detail": "Acknowledge one page per incident and one clear per recovery"
         },
         {
           "name": "Recovery",
@@ -1982,12 +2091,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:57+00:00",
+          "at": "2026-12-19T13:24:45+00:00",
           "kind": "start",
           "text": "Missed page at checkout"
         },
         {
-          "at": "2026-12-19T12:33:57+00:00",
+          "at": "2026-12-19T13:24:46+00:00",
           "kind": "check",
           "text": "No page during sustained errors"
         }
@@ -1995,7 +2104,7 @@ const SAMPLES = {
     },
     {
       "case": "alerts",
-      "checkedAt": "2026-12-19T12:33:59+00:00",
+      "checkedAt": "2026-12-19T13:24:47+00:00",
       "checks": [
         {
           "name": "Sustained errors",
@@ -2006,6 +2115,11 @@ const SAMPLES = {
           "name": "Noise control",
           "ok": true,
           "detail": "Short spikes and isolated errors must stay quiet"
+        },
+        {
+          "name": "Pager delivery",
+          "ok": true,
+          "detail": "Acknowledge one page per incident and one clear per recovery"
         },
         {
           "name": "Recovery",
@@ -2032,32 +2146,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:57+00:00",
+          "at": "2026-12-19T13:24:45+00:00",
           "kind": "start",
           "text": "Missed page at checkout"
         },
         {
-          "at": "2026-12-19T12:33:57+00:00",
+          "at": "2026-12-19T13:24:46+00:00",
           "kind": "check",
           "text": "No page during sustained errors"
         },
         {
-          "at": "2026-12-19T12:33:58+00:00",
+          "at": "2026-12-19T13:24:46+00:00",
           "kind": "reload",
           "text": "alerts \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:33:58+00:00",
+          "at": "2026-12-19T13:24:46+00:00",
           "kind": "check",
           "text": "Page active during sustained errors"
         },
         {
-          "at": "2026-12-19T12:33:58+00:00",
+          "at": "2026-12-19T13:24:47+00:00",
           "kind": "reload",
           "text": "alerts \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:33:59+00:00",
+          "at": "2026-12-19T13:24:47+00:00",
           "kind": "restored",
           "text": "Page active during sustained errors \u00b7 Cold start passed"
         }
@@ -2067,7 +2181,7 @@ const SAMPLES = {
   "latency": [
     {
       "case": "latency",
-      "checkedAt": "2026-12-19T12:34:08+00:00",
+      "checkedAt": "2026-12-19T13:24:58+00:00",
       "checks": [
         {
           "name": "Request count",
@@ -2099,12 +2213,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:08+00:00",
+          "at": "2026-12-19T13:24:58+00:00",
           "kind": "start",
-          "text": "The latency report is empty"
+          "text": "The latency report is wrong"
         },
         {
-          "at": "2026-12-19T12:34:08+00:00",
+          "at": "2026-12-19T13:24:58+00:00",
           "kind": "check",
           "text": "Report misses successful orders"
         }
@@ -2112,7 +2226,7 @@ const SAMPLES = {
     },
     {
       "case": "latency",
-      "checkedAt": "2026-12-19T12:34:09+00:00",
+      "checkedAt": "2026-12-19T13:25:00+00:00",
       "checks": [
         {
           "name": "Request count",
@@ -2149,32 +2263,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:08+00:00",
+          "at": "2026-12-19T13:24:58+00:00",
           "kind": "start",
-          "text": "The latency report is empty"
+          "text": "The latency report is wrong"
         },
         {
-          "at": "2026-12-19T12:34:08+00:00",
+          "at": "2026-12-19T13:24:58+00:00",
           "kind": "check",
           "text": "Report misses successful orders"
         },
         {
-          "at": "2026-12-19T12:34:08+00:00",
+          "at": "2026-12-19T13:24:59+00:00",
           "kind": "reload",
           "text": "latency \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:09+00:00",
+          "at": "2026-12-19T13:24:59+00:00",
           "kind": "check",
           "text": "Successful orders counted"
         },
         {
-          "at": "2026-12-19T12:34:09+00:00",
+          "at": "2026-12-19T13:24:59+00:00",
           "kind": "reload",
           "text": "latency \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:09+00:00",
+          "at": "2026-12-19T13:25:00+00:00",
           "kind": "restored",
           "text": "Successful orders counted \u00b7 Cold start passed"
         }
@@ -2184,7 +2298,7 @@ const SAMPLES = {
   "retries": [
     {
       "case": "retries",
-      "checkedAt": "2026-12-19T12:34:01+00:00",
+      "checkedAt": "2026-12-19T13:24:48+00:00",
       "checks": [
         {
           "name": "Upstream load",
@@ -2226,12 +2340,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:01+00:00",
+          "at": "2026-12-19T13:24:48+00:00",
           "kind": "start",
           "text": "Nine calls for one quote"
         },
         {
-          "at": "2026-12-19T12:34:01+00:00",
+          "at": "2026-12-19T13:24:48+00:00",
           "kind": "check",
           "text": "9 upstream attempts for one request"
         }
@@ -2239,7 +2353,7 @@ const SAMPLES = {
     },
     {
       "case": "retries",
-      "checkedAt": "2026-12-19T12:34:02+00:00",
+      "checkedAt": "2026-12-19T13:24:49+00:00",
       "checks": [
         {
           "name": "Upstream load",
@@ -2291,32 +2405,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:01+00:00",
+          "at": "2026-12-19T13:24:48+00:00",
           "kind": "start",
           "text": "Nine calls for one quote"
         },
         {
-          "at": "2026-12-19T12:34:01+00:00",
+          "at": "2026-12-19T13:24:48+00:00",
           "kind": "check",
           "text": "9 upstream attempts for one request"
         },
         {
-          "at": "2026-12-19T12:34:01+00:00",
+          "at": "2026-12-19T13:24:48+00:00",
           "kind": "reload",
           "text": "retries \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:02+00:00",
+          "at": "2026-12-19T13:24:49+00:00",
           "kind": "check",
           "text": "1 upstream attempt for one request"
         },
         {
-          "at": "2026-12-19T12:34:02+00:00",
+          "at": "2026-12-19T13:24:49+00:00",
           "kind": "reload",
           "text": "retries \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:02+00:00",
+          "at": "2026-12-19T13:24:49+00:00",
           "kind": "restored",
           "text": "2 upstream attempts for one request \u00b7 Cold start passed"
         }
@@ -2326,7 +2440,7 @@ const SAMPLES = {
   "probes": [
     {
       "case": "probes",
-      "checkedAt": "2026-12-19T12:33:59+00:00",
+      "checkedAt": "2026-12-19T13:24:48+00:00",
       "checks": [
         {
           "name": "Dependency outage",
@@ -2363,12 +2477,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:59+00:00",
+          "at": "2026-12-19T13:24:47+00:00",
           "kind": "start",
           "text": "A dependency outage restarts the API"
         },
         {
-          "at": "2026-12-19T12:33:59+00:00",
+          "at": "2026-12-19T13:24:48+00:00",
           "kind": "check",
           "text": "Restart requested during a dependency outage"
         }
@@ -2376,7 +2490,7 @@ const SAMPLES = {
     },
     {
       "case": "probes",
-      "checkedAt": "2026-12-19T12:34:00+00:00",
+      "checkedAt": "2026-12-19T13:24:49+00:00",
       "checks": [
         {
           "name": "Dependency outage",
@@ -2423,32 +2537,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:33:59+00:00",
+          "at": "2026-12-19T13:24:47+00:00",
           "kind": "start",
           "text": "A dependency outage restarts the API"
         },
         {
-          "at": "2026-12-19T12:33:59+00:00",
+          "at": "2026-12-19T13:24:48+00:00",
           "kind": "check",
           "text": "Restart requested during a dependency outage"
         },
         {
-          "at": "2026-12-19T12:33:59+00:00",
+          "at": "2026-12-19T13:24:48+00:00",
           "kind": "reload",
           "text": "probes \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:00+00:00",
+          "at": "2026-12-19T13:24:49+00:00",
           "kind": "check",
           "text": "No restart during a dependency outage"
         },
         {
-          "at": "2026-12-19T12:34:00+00:00",
+          "at": "2026-12-19T13:24:49+00:00",
           "kind": "reload",
           "text": "probes \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:00+00:00",
+          "at": "2026-12-19T13:24:49+00:00",
           "kind": "restored",
           "text": "No restart during a dependency outage \u00b7 Cold start passed"
         }
@@ -2458,7 +2572,7 @@ const SAMPLES = {
   "deploy": [
     {
       "case": "deploy",
-      "checkedAt": "2026-12-19T12:34:01+00:00",
+      "checkedAt": "2026-12-19T13:24:56+00:00",
       "checks": [
         {
           "name": "Late deployment",
@@ -2469,6 +2583,11 @@ const SAMPLES = {
           "name": "Explicit rollback",
           "ok": false,
           "detail": "A new job can restore a previous version and keep it active"
+        },
+        {
+          "name": "Running artifact",
+          "ok": true,
+          "detail": "Match the tested build and the running artifact digest"
         },
         {
           "name": "Independent environments",
@@ -2490,12 +2609,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:01+00:00",
+          "at": "2026-12-19T13:24:56+00:00",
           "kind": "start",
           "text": "Yesterday\u2019s release is back"
         },
         {
-          "at": "2026-12-19T12:34:01+00:00",
+          "at": "2026-12-19T13:24:56+00:00",
           "kind": "check",
           "text": "New release lost after two jobs"
         }
@@ -2503,7 +2622,7 @@ const SAMPLES = {
     },
     {
       "case": "deploy",
-      "checkedAt": "2026-12-19T12:34:03+00:00",
+      "checkedAt": "2026-12-19T13:24:57+00:00",
       "checks": [
         {
           "name": "Late deployment",
@@ -2514,6 +2633,11 @@ const SAMPLES = {
           "name": "Explicit rollback",
           "ok": true,
           "detail": "A new job can restore a previous version and keep it active"
+        },
+        {
+          "name": "Running artifact",
+          "ok": true,
+          "detail": "Match the tested build and the running artifact digest"
         },
         {
           "name": "Independent environments",
@@ -2540,32 +2664,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:01+00:00",
+          "at": "2026-12-19T13:24:56+00:00",
           "kind": "start",
           "text": "Yesterday\u2019s release is back"
         },
         {
-          "at": "2026-12-19T12:34:01+00:00",
+          "at": "2026-12-19T13:24:56+00:00",
           "kind": "check",
           "text": "New release lost after two jobs"
         },
         {
-          "at": "2026-12-19T12:34:02+00:00",
+          "at": "2026-12-19T13:24:56+00:00",
           "kind": "reload",
           "text": "deploy \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:02+00:00",
+          "at": "2026-12-19T13:24:57+00:00",
           "kind": "check",
           "text": "Production kept the new release"
         },
         {
-          "at": "2026-12-19T12:34:02+00:00",
+          "at": "2026-12-19T13:24:57+00:00",
           "kind": "reload",
           "text": "deploy \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:03+00:00",
+          "at": "2026-12-19T13:24:57+00:00",
           "kind": "restored",
           "text": "Production kept the new release \u00b7 Cold start passed"
         }
@@ -2575,7 +2699,7 @@ const SAMPLES = {
   "ledger": [
     {
       "case": "ledger",
-      "checkedAt": "2026-12-19T12:34:05+00:00",
+      "checkedAt": "2026-12-19T13:24:58+00:00",
       "checks": [
         {
           "name": "Ledger read",
@@ -2607,12 +2731,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:05+00:00",
+          "at": "2026-12-19T13:24:58+00:00",
           "kind": "start",
           "text": "Payments won\u2019t reconcile"
         },
         {
-          "at": "2026-12-19T12:34:05+00:00",
+          "at": "2026-12-19T13:24:58+00:00",
           "kind": "check",
           "text": "POST /ledger \u00b7 HTTP 503"
         }
@@ -2620,7 +2744,7 @@ const SAMPLES = {
     },
     {
       "case": "ledger",
-      "checkedAt": "2026-12-19T12:34:07+00:00",
+      "checkedAt": "2026-12-19T13:25:00+00:00",
       "checks": [
         {
           "name": "Ledger read",
@@ -2657,32 +2781,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:05+00:00",
+          "at": "2026-12-19T13:24:58+00:00",
           "kind": "start",
           "text": "Payments won\u2019t reconcile"
         },
         {
-          "at": "2026-12-19T12:34:05+00:00",
+          "at": "2026-12-19T13:24:58+00:00",
           "kind": "check",
           "text": "POST /ledger \u00b7 HTTP 503"
         },
         {
-          "at": "2026-12-19T12:34:06+00:00",
+          "at": "2026-12-19T13:24:59+00:00",
           "kind": "reload",
           "text": "ledger \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:06+00:00",
+          "at": "2026-12-19T13:24:59+00:00",
           "kind": "check",
           "text": "POST /ledger \u00b7 HTTP 200"
         },
         {
-          "at": "2026-12-19T12:34:06+00:00",
+          "at": "2026-12-19T13:24:59+00:00",
           "kind": "reload",
           "text": "ledger \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:07+00:00",
+          "at": "2026-12-19T13:25:00+00:00",
           "kind": "restored",
           "text": "POST /ledger \u00b7 HTTP 200 \u00b7 Cold start passed"
         }
@@ -2692,7 +2816,7 @@ const SAMPLES = {
   "receipt": [
     {
       "case": "receipt",
-      "checkedAt": "2026-12-19T12:34:21+00:00",
+      "checkedAt": "2026-12-19T13:25:49+00:00",
       "checks": [
         {
           "name": "Shipment after restart",
@@ -2724,12 +2848,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:20+00:00",
+          "at": "2026-12-19T13:25:49+00:00",
           "kind": "start",
           "text": "Two shipments after a restart"
         },
         {
-          "at": "2026-12-19T12:34:21+00:00",
+          "at": "2026-12-19T13:25:49+00:00",
           "kind": "check",
           "text": "Order repeated at the warehouse"
         }
@@ -2737,7 +2861,7 @@ const SAMPLES = {
     },
     {
       "case": "receipt",
-      "checkedAt": "2026-12-19T12:34:22+00:00",
+      "checkedAt": "2026-12-19T13:25:51+00:00",
       "checks": [
         {
           "name": "Shipment after restart",
@@ -2774,32 +2898,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:20+00:00",
+          "at": "2026-12-19T13:25:49+00:00",
           "kind": "start",
           "text": "Two shipments after a restart"
         },
         {
-          "at": "2026-12-19T12:34:21+00:00",
+          "at": "2026-12-19T13:25:49+00:00",
           "kind": "check",
           "text": "Order repeated at the warehouse"
         },
         {
-          "at": "2026-12-19T12:34:21+00:00",
+          "at": "2026-12-19T13:25:49+00:00",
           "kind": "reload",
           "text": "receipt \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:22+00:00",
+          "at": "2026-12-19T13:25:50+00:00",
           "kind": "check",
           "text": "One shipment after restart"
         },
         {
-          "at": "2026-12-19T12:34:22+00:00",
+          "at": "2026-12-19T13:25:50+00:00",
           "kind": "reload",
           "text": "receipt \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:22+00:00",
+          "at": "2026-12-19T13:25:51+00:00",
           "kind": "restored",
           "text": "One shipment after restart \u00b7 Cold start passed"
         }
@@ -2809,7 +2933,7 @@ const SAMPLES = {
   "billing": [
     {
       "case": "billing",
-      "checkedAt": "2026-12-19T12:34:25+00:00",
+      "checkedAt": "2026-12-19T13:25:52+00:00",
       "checks": [
         {
           "name": "API invoice",
@@ -2836,12 +2960,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:25+00:00",
+          "at": "2026-12-19T13:25:52+00:00",
           "kind": "start",
           "text": "The API bill is too high"
         },
         {
-          "at": "2026-12-19T12:34:25+00:00",
+          "at": "2026-12-19T13:25:52+00:00",
           "kind": "check",
           "text": "Invoice differs from six cents"
         }
@@ -2849,7 +2973,7 @@ const SAMPLES = {
     },
     {
       "case": "billing",
-      "checkedAt": "2026-12-19T12:34:26+00:00",
+      "checkedAt": "2026-12-19T13:25:54+00:00",
       "checks": [
         {
           "name": "API invoice",
@@ -2881,32 +3005,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:25+00:00",
+          "at": "2026-12-19T13:25:52+00:00",
           "kind": "start",
           "text": "The API bill is too high"
         },
         {
-          "at": "2026-12-19T12:34:25+00:00",
+          "at": "2026-12-19T13:25:52+00:00",
           "kind": "check",
           "text": "Invoice differs from six cents"
         },
         {
-          "at": "2026-12-19T12:34:25+00:00",
+          "at": "2026-12-19T13:25:52+00:00",
           "kind": "reload",
           "text": "billing \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:26+00:00",
+          "at": "2026-12-19T13:25:53+00:00",
           "kind": "check",
           "text": "Six cents charged"
         },
         {
-          "at": "2026-12-19T12:34:26+00:00",
+          "at": "2026-12-19T13:25:53+00:00",
           "kind": "reload",
           "text": "billing \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:26+00:00",
+          "at": "2026-12-19T13:25:54+00:00",
           "kind": "restored",
           "text": "Six cents charged \u00b7 Cold start passed"
         }
@@ -2916,7 +3040,7 @@ const SAMPLES = {
   "drain": [
     {
       "case": "drain",
-      "checkedAt": "2026-12-19T12:34:29+00:00",
+      "checkedAt": "2026-12-19T13:25:53+00:00",
       "checks": [
         {
           "name": "Orders during rollout",
@@ -2948,12 +3072,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:29+00:00",
+          "at": "2026-12-19T13:25:53+00:00",
           "kind": "start",
           "text": "Orders stall during an update"
         },
         {
-          "at": "2026-12-19T12:34:29+00:00",
+          "at": "2026-12-19T13:25:53+00:00",
           "kind": "check",
           "text": "An accepted order stalled"
         }
@@ -2961,7 +3085,7 @@ const SAMPLES = {
     },
     {
       "case": "drain",
-      "checkedAt": "2026-12-19T12:34:31+00:00",
+      "checkedAt": "2026-12-19T13:25:55+00:00",
       "checks": [
         {
           "name": "Orders during rollout",
@@ -2998,32 +3122,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:29+00:00",
+          "at": "2026-12-19T13:25:53+00:00",
           "kind": "start",
           "text": "Orders stall during an update"
         },
         {
-          "at": "2026-12-19T12:34:29+00:00",
+          "at": "2026-12-19T13:25:53+00:00",
           "kind": "check",
           "text": "An accepted order stalled"
         },
         {
-          "at": "2026-12-19T12:34:30+00:00",
+          "at": "2026-12-19T13:25:53+00:00",
           "kind": "reload",
           "text": "drain \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:30+00:00",
+          "at": "2026-12-19T13:25:54+00:00",
           "kind": "check",
           "text": "Three orders completed"
         },
         {
-          "at": "2026-12-19T12:34:30+00:00",
+          "at": "2026-12-19T13:25:54+00:00",
           "kind": "reload",
           "text": "drain \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:31+00:00",
+          "at": "2026-12-19T13:25:55+00:00",
           "kind": "restored",
           "text": "Three orders completed \u00b7 Cold start passed"
         }
@@ -3033,7 +3157,7 @@ const SAMPLES = {
   "backlog": [
     {
       "case": "backlog",
-      "checkedAt": "2026-12-19T12:34:31+00:00",
+      "checkedAt": "2026-12-19T13:26:02+00:00",
       "checks": [
         {
           "name": "Queue recovery",
@@ -3065,12 +3189,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:31+00:00",
+          "at": "2026-12-19T13:26:01+00:00",
           "kind": "start",
           "text": "The queue stays full"
         },
         {
-          "at": "2026-12-19T12:34:31+00:00",
+          "at": "2026-12-19T13:26:02+00:00",
           "kind": "check",
           "text": "Jobs remain after the burst"
         }
@@ -3078,7 +3202,7 @@ const SAMPLES = {
     },
     {
       "case": "backlog",
-      "checkedAt": "2026-12-19T12:34:33+00:00",
+      "checkedAt": "2026-12-19T13:26:03+00:00",
       "checks": [
         {
           "name": "Queue recovery",
@@ -3115,32 +3239,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:31+00:00",
+          "at": "2026-12-19T13:26:01+00:00",
           "kind": "start",
           "text": "The queue stays full"
         },
         {
-          "at": "2026-12-19T12:34:31+00:00",
+          "at": "2026-12-19T13:26:02+00:00",
           "kind": "check",
           "text": "Jobs remain after the burst"
         },
         {
-          "at": "2026-12-19T12:34:31+00:00",
+          "at": "2026-12-19T13:26:02+00:00",
           "kind": "reload",
           "text": "backlog \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:32+00:00",
+          "at": "2026-12-19T13:26:02+00:00",
           "kind": "check",
           "text": "Both bursts drained"
         },
         {
-          "at": "2026-12-19T12:34:32+00:00",
+          "at": "2026-12-19T13:26:03+00:00",
           "kind": "reload",
           "text": "backlog \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:33+00:00",
+          "at": "2026-12-19T13:26:03+00:00",
           "kind": "restored",
           "text": "Both bursts drained \u00b7 Cold start passed"
         }
@@ -3150,7 +3274,7 @@ const SAMPLES = {
   "clients": [
     {
       "case": "clients",
-      "checkedAt": "2026-12-19T12:34:35+00:00",
+      "checkedAt": "2026-12-19T13:26:02+00:00",
       "checks": [
         {
           "name": "Store access",
@@ -3177,12 +3301,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:35+00:00",
+          "at": "2026-12-19T13:26:02+00:00",
           "kind": "start",
           "text": "Older clients fail to connect"
         },
         {
-          "at": "2026-12-19T12:34:35+00:00",
+          "at": "2026-12-19T13:26:02+00:00",
           "kind": "check",
           "text": "Store connection failed"
         }
@@ -3190,7 +3314,7 @@ const SAMPLES = {
     },
     {
       "case": "clients",
-      "checkedAt": "2026-12-19T12:34:37+00:00",
+      "checkedAt": "2026-12-19T13:26:04+00:00",
       "checks": [
         {
           "name": "Store access",
@@ -3222,32 +3346,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:35+00:00",
+          "at": "2026-12-19T13:26:02+00:00",
           "kind": "start",
           "text": "Older clients fail to connect"
         },
         {
-          "at": "2026-12-19T12:34:35+00:00",
+          "at": "2026-12-19T13:26:02+00:00",
           "kind": "check",
           "text": "Store connection failed"
         },
         {
-          "at": "2026-12-19T12:34:36+00:00",
+          "at": "2026-12-19T13:26:03+00:00",
           "kind": "reload",
           "text": "clients \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:36+00:00",
+          "at": "2026-12-19T13:26:03+00:00",
           "kind": "check",
           "text": "Both clients reached the store"
         },
         {
-          "at": "2026-12-19T12:34:36+00:00",
+          "at": "2026-12-19T13:26:03+00:00",
           "kind": "reload",
           "text": "clients \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:37+00:00",
+          "at": "2026-12-19T13:26:04+00:00",
           "kind": "restored",
           "text": "Both clients reached the store \u00b7 Cold start passed"
         }
@@ -3257,7 +3381,7 @@ const SAMPLES = {
   "cutover": [
     {
       "case": "cutover",
-      "checkedAt": "2026-12-19T12:34:42+00:00",
+      "checkedAt": "2026-12-19T13:26:03+00:00",
       "checks": [
         {
           "name": "New requests",
@@ -3268,6 +3392,11 @@ const SAMPLES = {
           "name": "Earlier request",
           "ok": true,
           "detail": "Preserve the request already assigned to blue"
+        },
+        {
+          "name": "DNS and pool",
+          "ok": false,
+          "detail": "Fresh and pooled connections agree at ticks three and nine"
         },
         {
           "name": "Service continuity",
@@ -3284,12 +3413,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:42+00:00",
+          "at": "2026-12-19T13:26:03+00:00",
           "kind": "start",
           "text": "Traffic reaches the old release"
         },
         {
-          "at": "2026-12-19T12:34:42+00:00",
+          "at": "2026-12-19T13:26:03+00:00",
           "kind": "check",
           "text": "Old release still serving"
         }
@@ -3297,7 +3426,7 @@ const SAMPLES = {
     },
     {
       "case": "cutover",
-      "checkedAt": "2026-12-19T12:34:44+00:00",
+      "checkedAt": "2026-12-19T13:26:05+00:00",
       "checks": [
         {
           "name": "New requests",
@@ -3308,6 +3437,11 @@ const SAMPLES = {
           "name": "Earlier request",
           "ok": true,
           "detail": "Preserve the request already assigned to blue"
+        },
+        {
+          "name": "DNS and pool",
+          "ok": true,
+          "detail": "Fresh and pooled connections agree at ticks three and nine"
         },
         {
           "name": "Service continuity",
@@ -3329,32 +3463,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:42+00:00",
+          "at": "2026-12-19T13:26:03+00:00",
           "kind": "start",
           "text": "Traffic reaches the old release"
         },
         {
-          "at": "2026-12-19T12:34:42+00:00",
+          "at": "2026-12-19T13:26:03+00:00",
           "kind": "check",
           "text": "Old release still serving"
         },
         {
-          "at": "2026-12-19T12:34:42+00:00",
+          "at": "2026-12-19T13:26:04+00:00",
           "kind": "reload",
           "text": "cutover \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:43+00:00",
+          "at": "2026-12-19T13:26:04+00:00",
           "kind": "check",
           "text": "New requests reach green"
         },
         {
-          "at": "2026-12-19T12:34:43+00:00",
+          "at": "2026-12-19T13:26:04+00:00",
           "kind": "reload",
           "text": "cutover \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:44+00:00",
+          "at": "2026-12-19T13:26:05+00:00",
           "kind": "restored",
           "text": "New requests reach green \u00b7 Cold start passed"
         }
@@ -3364,7 +3498,7 @@ const SAMPLES = {
   "storage": [
     {
       "case": "storage",
-      "checkedAt": "2026-12-19T12:34:44+00:00",
+      "checkedAt": "2026-12-19T13:26:12+00:00",
       "checks": [
         {
           "name": "Export writes",
@@ -3391,12 +3525,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:44+00:00",
+          "at": "2026-12-19T13:26:11+00:00",
           "kind": "start",
           "text": "Writes fail with free space"
         },
         {
-          "at": "2026-12-19T12:34:44+00:00",
+          "at": "2026-12-19T13:26:12+00:00",
           "kind": "check",
           "text": "Export write failed"
         }
@@ -3404,7 +3538,7 @@ const SAMPLES = {
     },
     {
       "case": "storage",
-      "checkedAt": "2026-12-19T12:34:46+00:00",
+      "checkedAt": "2026-12-19T13:26:13+00:00",
       "checks": [
         {
           "name": "Export writes",
@@ -3436,32 +3570,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:44+00:00",
+          "at": "2026-12-19T13:26:11+00:00",
           "kind": "start",
           "text": "Writes fail with free space"
         },
         {
-          "at": "2026-12-19T12:34:44+00:00",
+          "at": "2026-12-19T13:26:12+00:00",
           "kind": "check",
           "text": "Export write failed"
         },
         {
-          "at": "2026-12-19T12:34:45+00:00",
+          "at": "2026-12-19T13:26:12+00:00",
           "kind": "reload",
           "text": "storage \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:45+00:00",
+          "at": "2026-12-19T13:26:12+00:00",
           "kind": "check",
           "text": "Three exports saved"
         },
         {
-          "at": "2026-12-19T12:34:45+00:00",
+          "at": "2026-12-19T13:26:12+00:00",
           "kind": "reload",
           "text": "storage \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:46+00:00",
+          "at": "2026-12-19T13:26:13+00:00",
           "kind": "restored",
           "text": "Three exports saved \u00b7 Cold start passed"
         }
@@ -3471,7 +3605,7 @@ const SAMPLES = {
   "writers": [
     {
       "case": "writers",
-      "checkedAt": "2026-12-19T12:34:48+00:00",
+      "checkedAt": "2026-12-19T13:26:13+00:00",
       "checks": [
         {
           "name": "Second writer",
@@ -3498,12 +3632,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:47+00:00",
+          "at": "2026-12-19T13:26:12+00:00",
           "kind": "start",
           "text": "Concurrent writes stall"
         },
         {
-          "at": "2026-12-19T12:34:48+00:00",
+          "at": "2026-12-19T13:26:13+00:00",
           "kind": "check",
           "text": "Second credit stalled"
         }
@@ -3511,7 +3645,7 @@ const SAMPLES = {
     },
     {
       "case": "writers",
-      "checkedAt": "2026-12-19T12:34:49+00:00",
+      "checkedAt": "2026-12-19T13:26:14+00:00",
       "checks": [
         {
           "name": "Second writer",
@@ -3543,32 +3677,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:47+00:00",
+          "at": "2026-12-19T13:26:12+00:00",
           "kind": "start",
           "text": "Concurrent writes stall"
         },
         {
-          "at": "2026-12-19T12:34:48+00:00",
+          "at": "2026-12-19T13:26:13+00:00",
           "kind": "check",
           "text": "Second credit stalled"
         },
         {
-          "at": "2026-12-19T12:34:48+00:00",
+          "at": "2026-12-19T13:26:13+00:00",
           "kind": "reload",
           "text": "writers \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:48+00:00",
+          "at": "2026-12-19T13:26:13+00:00",
           "kind": "check",
           "text": "Second credit committed"
         },
         {
-          "at": "2026-12-19T12:34:48+00:00",
+          "at": "2026-12-19T13:26:14+00:00",
           "kind": "reload",
           "text": "writers \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:49+00:00",
+          "at": "2026-12-19T13:26:14+00:00",
           "kind": "restored",
           "text": "Second credit committed \u00b7 Cold start passed"
         }
@@ -3578,7 +3712,7 @@ const SAMPLES = {
   "profile": [
     {
       "case": "profile",
-      "checkedAt": "2026-12-19T12:34:52+00:00",
+      "checkedAt": "2026-12-19T13:26:14+00:00",
       "checks": [
         {
           "name": "Profile readback",
@@ -3605,12 +3739,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:52+00:00",
+          "at": "2026-12-19T13:26:13+00:00",
           "kind": "start",
           "text": "A profile update disappears"
         },
         {
-          "at": "2026-12-19T12:34:52+00:00",
+          "at": "2026-12-19T13:26:14+00:00",
           "kind": "check",
           "text": "Author saw stale data"
         }
@@ -3618,7 +3752,7 @@ const SAMPLES = {
     },
     {
       "case": "profile",
-      "checkedAt": "2026-12-19T12:34:54+00:00",
+      "checkedAt": "2026-12-19T13:26:15+00:00",
       "checks": [
         {
           "name": "Profile readback",
@@ -3650,32 +3784,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:52+00:00",
+          "at": "2026-12-19T13:26:13+00:00",
           "kind": "start",
           "text": "A profile update disappears"
         },
         {
-          "at": "2026-12-19T12:34:52+00:00",
+          "at": "2026-12-19T13:26:14+00:00",
           "kind": "check",
           "text": "Author saw stale data"
         },
         {
-          "at": "2026-12-19T12:34:53+00:00",
+          "at": "2026-12-19T13:26:14+00:00",
           "kind": "reload",
           "text": "profile \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:53+00:00",
+          "at": "2026-12-19T13:26:14+00:00",
           "kind": "check",
           "text": "Latest revision visible to author"
         },
         {
-          "at": "2026-12-19T12:34:53+00:00",
+          "at": "2026-12-19T13:26:15+00:00",
           "kind": "reload",
           "text": "profile \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:54+00:00",
+          "at": "2026-12-19T13:26:15+00:00",
           "kind": "restored",
           "text": "Latest revision visible to author \u00b7 Cold start passed"
         }
@@ -3685,7 +3819,7 @@ const SAMPLES = {
   "report": [
     {
       "case": "report",
-      "checkedAt": "2026-12-19T12:34:54+00:00",
+      "checkedAt": "2026-12-19T13:26:23+00:00",
       "checks": [
         {
           "name": "Successful requests",
@@ -3717,12 +3851,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:54+00:00",
+          "at": "2026-12-19T13:26:23+00:00",
           "kind": "start",
           "text": "Latency looks better as complaints grow"
         },
         {
-          "at": "2026-12-19T12:34:54+00:00",
+          "at": "2026-12-19T13:26:23+00:00",
           "kind": "check",
           "text": "Unexpected p95"
         }
@@ -3730,7 +3864,7 @@ const SAMPLES = {
     },
     {
       "case": "report",
-      "checkedAt": "2026-12-19T12:34:56+00:00",
+      "checkedAt": "2026-12-19T13:26:24+00:00",
       "checks": [
         {
           "name": "Successful requests",
@@ -3767,32 +3901,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:54+00:00",
+          "at": "2026-12-19T13:26:23+00:00",
           "kind": "start",
           "text": "Latency looks better as complaints grow"
         },
         {
-          "at": "2026-12-19T12:34:54+00:00",
+          "at": "2026-12-19T13:26:23+00:00",
           "kind": "check",
           "text": "Unexpected p95"
         },
         {
-          "at": "2026-12-19T12:34:55+00:00",
+          "at": "2026-12-19T13:26:23+00:00",
           "kind": "reload",
           "text": "report \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:55+00:00",
+          "at": "2026-12-19T13:26:24+00:00",
           "kind": "check",
           "text": "Both p95 values match"
         },
         {
-          "at": "2026-12-19T12:34:55+00:00",
+          "at": "2026-12-19T13:26:24+00:00",
           "kind": "reload",
           "text": "report \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:56+00:00",
+          "at": "2026-12-19T13:26:24+00:00",
           "kind": "restored",
           "text": "Both p95 values match \u00b7 Cold start passed"
         }
@@ -3802,7 +3936,7 @@ const SAMPLES = {
   "canary": [
     {
       "case": "canary",
-      "checkedAt": "2026-12-19T12:34:57+00:00",
+      "checkedAt": "2026-12-19T13:26:24+00:00",
       "checks": [
         {
           "name": "Rollout decision",
@@ -3834,12 +3968,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:57+00:00",
+          "at": "2026-12-19T13:26:24+00:00",
           "kind": "start",
           "text": "A release hurts a small group"
         },
         {
-          "at": "2026-12-19T12:34:57+00:00",
+          "at": "2026-12-19T13:26:24+00:00",
           "kind": "check",
           "text": "Affected build promoted"
         }
@@ -3847,7 +3981,7 @@ const SAMPLES = {
     },
     {
       "case": "canary",
-      "checkedAt": "2026-12-19T12:34:58+00:00",
+      "checkedAt": "2026-12-19T13:26:26+00:00",
       "checks": [
         {
           "name": "Rollout decision",
@@ -3884,32 +4018,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:57+00:00",
+          "at": "2026-12-19T13:26:24+00:00",
           "kind": "start",
           "text": "A release hurts a small group"
         },
         {
-          "at": "2026-12-19T12:34:57+00:00",
+          "at": "2026-12-19T13:26:24+00:00",
           "kind": "check",
           "text": "Affected build promoted"
         },
         {
-          "at": "2026-12-19T12:34:57+00:00",
+          "at": "2026-12-19T13:26:25+00:00",
           "kind": "reload",
           "text": "canary \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:58+00:00",
+          "at": "2026-12-19T13:26:25+00:00",
           "kind": "check",
           "text": "Affected build stopped"
         },
         {
-          "at": "2026-12-19T12:34:58+00:00",
+          "at": "2026-12-19T13:26:25+00:00",
           "kind": "reload",
           "text": "canary \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:58+00:00",
+          "at": "2026-12-19T13:26:26+00:00",
           "kind": "restored",
           "text": "Affected build stopped \u00b7 Cold start passed"
         }
@@ -3919,7 +4053,7 @@ const SAMPLES = {
   "rollback": [
     {
       "case": "rollback",
-      "checkedAt": "2026-12-19T12:35:04+00:00",
+      "checkedAt": "2026-12-19T13:26:25+00:00",
       "checks": [
         {
           "name": "Name after rollback",
@@ -3946,12 +4080,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:35:01+00:00",
+          "at": "2026-12-19T13:26:25+00:00",
           "kind": "start",
           "text": "Updates vanish after a rollback"
         },
         {
-          "at": "2026-12-19T12:35:04+00:00",
+          "at": "2026-12-19T13:26:25+00:00",
           "kind": "check",
           "text": "Saved name lost"
         }
@@ -3959,7 +4093,7 @@ const SAMPLES = {
     },
     {
       "case": "rollback",
-      "checkedAt": "2026-12-19T12:35:06+00:00",
+      "checkedAt": "2026-12-19T13:26:26+00:00",
       "checks": [
         {
           "name": "Name after rollback",
@@ -3991,32 +4125,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:35:01+00:00",
+          "at": "2026-12-19T13:26:25+00:00",
           "kind": "start",
           "text": "Updates vanish after a rollback"
         },
         {
-          "at": "2026-12-19T12:35:04+00:00",
+          "at": "2026-12-19T13:26:25+00:00",
           "kind": "check",
           "text": "Saved name lost"
         },
         {
-          "at": "2026-12-19T12:35:05+00:00",
+          "at": "2026-12-19T13:26:25+00:00",
           "kind": "reload",
           "text": "rollback \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:35:05+00:00",
+          "at": "2026-12-19T13:26:26+00:00",
           "kind": "check",
           "text": "Both versions read the new name"
         },
         {
-          "at": "2026-12-19T12:35:06+00:00",
+          "at": "2026-12-19T13:26:26+00:00",
           "kind": "reload",
           "text": "rollback \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:35:06+00:00",
+          "at": "2026-12-19T13:26:26+00:00",
           "kind": "restored",
           "text": "Both versions read the new name \u00b7 Cold start passed"
         }
@@ -4026,7 +4160,7 @@ const SAMPLES = {
   "storefront": [
     {
       "case": "storefront",
-      "checkedAt": "2026-12-19T12:34:10+00:00",
+      "checkedAt": "2026-12-19T13:25:29+00:00",
       "checks": [
         {
           "name": "Cart contents",
@@ -4053,12 +4187,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:10+00:00",
+          "at": "2026-12-19T13:25:29+00:00",
           "kind": "start",
           "text": "Someone else\u2019s cart"
         },
         {
-          "at": "2026-12-19T12:34:10+00:00",
+          "at": "2026-12-19T13:25:29+00:00",
           "kind": "check",
           "text": "Wrong cart returned"
         }
@@ -4066,7 +4200,7 @@ const SAMPLES = {
     },
     {
       "case": "storefront",
-      "checkedAt": "2026-12-19T12:34:11+00:00",
+      "checkedAt": "2026-12-19T13:25:31+00:00",
       "checks": [
         {
           "name": "Cart contents",
@@ -4098,32 +4232,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:10+00:00",
+          "at": "2026-12-19T13:25:29+00:00",
           "kind": "start",
           "text": "Someone else\u2019s cart"
         },
         {
-          "at": "2026-12-19T12:34:10+00:00",
+          "at": "2026-12-19T13:25:29+00:00",
           "kind": "check",
           "text": "Wrong cart returned"
         },
         {
-          "at": "2026-12-19T12:34:10+00:00",
+          "at": "2026-12-19T13:25:30+00:00",
           "kind": "reload",
           "text": "storefront \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:11+00:00",
+          "at": "2026-12-19T13:25:30+00:00",
           "kind": "check",
           "text": "Both carts isolated"
         },
         {
-          "at": "2026-12-19T12:34:11+00:00",
+          "at": "2026-12-19T13:25:30+00:00",
           "kind": "reload",
           "text": "storefront \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:11+00:00",
+          "at": "2026-12-19T13:25:31+00:00",
           "kind": "restored",
           "text": "Both carts isolated \u00b7 Cold start passed"
         }
@@ -4133,7 +4267,7 @@ const SAMPLES = {
   "blindspot": [
     {
       "case": "blindspot",
-      "checkedAt": "2026-12-19T12:34:12+00:00",
+      "checkedAt": "2026-12-19T13:25:39+00:00",
       "checks": [
         {
           "name": "Request coverage",
@@ -4160,12 +4294,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:12+00:00",
+          "at": "2026-12-19T13:25:38+00:00",
           "kind": "start",
           "text": "A silent dashboard"
         },
         {
-          "at": "2026-12-19T12:34:12+00:00",
+          "at": "2026-12-19T13:25:39+00:00",
           "kind": "check",
           "text": "Failed requests missing"
         }
@@ -4173,7 +4307,7 @@ const SAMPLES = {
     },
     {
       "case": "blindspot",
-      "checkedAt": "2026-12-19T12:34:13+00:00",
+      "checkedAt": "2026-12-19T13:25:40+00:00",
       "checks": [
         {
           "name": "Request coverage",
@@ -4205,32 +4339,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:12+00:00",
+          "at": "2026-12-19T13:25:38+00:00",
           "kind": "start",
           "text": "A silent dashboard"
         },
         {
-          "at": "2026-12-19T12:34:12+00:00",
+          "at": "2026-12-19T13:25:39+00:00",
           "kind": "check",
           "text": "Failed requests missing"
         },
         {
-          "at": "2026-12-19T12:34:12+00:00",
+          "at": "2026-12-19T13:25:39+00:00",
           "kind": "reload",
           "text": "blindspot \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:13+00:00",
+          "at": "2026-12-19T13:25:40+00:00",
           "kind": "check",
           "text": "Each measured failure is visible"
         },
         {
-          "at": "2026-12-19T12:34:13+00:00",
+          "at": "2026-12-19T13:25:40+00:00",
           "kind": "reload",
           "text": "blindspot \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:13+00:00",
+          "at": "2026-12-19T13:25:40+00:00",
           "kind": "restored",
           "text": "Each measured failure is visible \u00b7 Cold start passed"
         }
@@ -4240,7 +4374,7 @@ const SAMPLES = {
   "digest": [
     {
       "case": "digest",
-      "checkedAt": "2026-12-19T12:34:14+00:00",
+      "checkedAt": "2026-12-19T13:25:40+00:00",
       "checks": [
         {
           "name": "Scheduled summary",
@@ -4267,12 +4401,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:13+00:00",
+          "at": "2026-12-19T13:25:39+00:00",
           "kind": "start",
           "text": "Missing shift summary"
         },
         {
-          "at": "2026-12-19T12:34:14+00:00",
+          "at": "2026-12-19T13:25:40+00:00",
           "kind": "check",
           "text": "Shift summary missing"
         }
@@ -4280,7 +4414,7 @@ const SAMPLES = {
     },
     {
       "case": "digest",
-      "checkedAt": "2026-12-19T12:34:15+00:00",
+      "checkedAt": "2026-12-19T13:25:42+00:00",
       "checks": [
         {
           "name": "Scheduled summary",
@@ -4312,32 +4446,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:13+00:00",
+          "at": "2026-12-19T13:25:39+00:00",
           "kind": "start",
           "text": "Missing shift summary"
         },
         {
-          "at": "2026-12-19T12:34:14+00:00",
+          "at": "2026-12-19T13:25:40+00:00",
           "kind": "check",
           "text": "Shift summary missing"
         },
         {
-          "at": "2026-12-19T12:34:14+00:00",
+          "at": "2026-12-19T13:25:40+00:00",
           "kind": "reload",
           "text": "digest \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:14+00:00",
+          "at": "2026-12-19T13:25:41+00:00",
           "kind": "check",
           "text": "Both shifts published"
         },
         {
-          "at": "2026-12-19T12:34:15+00:00",
+          "at": "2026-12-19T13:25:41+00:00",
           "kind": "reload",
           "text": "digest \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:15+00:00",
+          "at": "2026-12-19T13:25:42+00:00",
           "kind": "restored",
           "text": "Both shifts published \u00b7 Cold start passed"
         }
@@ -4347,7 +4481,7 @@ const SAMPLES = {
   "flush": [
     {
       "case": "flush",
-      "checkedAt": "2026-12-19T12:34:19+00:00",
+      "checkedAt": "2026-12-19T13:25:40+00:00",
       "checks": [
         {
           "name": "Shutdown journal",
@@ -4374,12 +4508,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:19+00:00",
+          "at": "2026-12-19T13:25:40+00:00",
           "kind": "start",
           "text": "Lost on shutdown"
         },
         {
-          "at": "2026-12-19T12:34:19+00:00",
+          "at": "2026-12-19T13:25:40+00:00",
           "kind": "check",
           "text": "Acknowledged events lost"
         }
@@ -4387,7 +4521,7 @@ const SAMPLES = {
     },
     {
       "case": "flush",
-      "checkedAt": "2026-12-19T12:34:21+00:00",
+      "checkedAt": "2026-12-19T13:25:42+00:00",
       "checks": [
         {
           "name": "Shutdown journal",
@@ -4419,34 +4553,813 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:34:19+00:00",
+          "at": "2026-12-19T13:25:40+00:00",
           "kind": "start",
           "text": "Lost on shutdown"
         },
         {
-          "at": "2026-12-19T12:34:19+00:00",
+          "at": "2026-12-19T13:25:40+00:00",
           "kind": "check",
           "text": "Acknowledged events lost"
         },
         {
-          "at": "2026-12-19T12:34:19+00:00",
+          "at": "2026-12-19T13:25:40+00:00",
           "kind": "reload",
           "text": "flush \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:20+00:00",
+          "at": "2026-12-19T13:25:41+00:00",
           "kind": "check",
           "text": "Every accepted event persisted"
         },
         {
-          "at": "2026-12-19T12:34:20+00:00",
+          "at": "2026-12-19T13:25:41+00:00",
           "kind": "reload",
           "text": "flush \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:34:21+00:00",
+          "at": "2026-12-19T13:25:42+00:00",
           "kind": "restored",
           "text": "Every accepted event persisted \u00b7 Cold start passed"
+        }
+      ]
+    }
+  ],
+  "slowquery": [
+    {
+      "case": "slowquery",
+      "checkedAt": "2026-12-19T13:25:09+00:00",
+      "checks": [
+        {
+          "name": "Query plan",
+          "ok": false,
+          "detail": "Lookup scans the table"
+        },
+        {
+          "name": "Matching orders",
+          "ok": true,
+          "detail": "Return every exact match and exclude other spellings"
+        },
+        {
+          "name": "New writes",
+          "ok": true,
+          "detail": "Find the new order after insertion"
+        },
+        {
+          "name": "Service continuity",
+          "ok": true,
+          "detail": "Original process must serve requests on :8080"
+        },
+        {
+          "name": "Saved settings",
+          "ok": true,
+          "detail": "Valid settings for :8080 required"
+        }
+      ],
+      "passed": false,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-19T13:25:08+00:00",
+          "kind": "start",
+          "text": "A lookup reads the entire table"
+        },
+        {
+          "at": "2026-12-19T13:25:09+00:00",
+          "kind": "check",
+          "text": "Lookup scans the table"
+        }
+      ]
+    },
+    {
+      "case": "slowquery",
+      "checkedAt": "2026-12-19T13:25:10+00:00",
+      "checks": [
+        {
+          "name": "Query plan",
+          "ok": true,
+          "detail": "Lookup uses an index"
+        },
+        {
+          "name": "Matching orders",
+          "ok": true,
+          "detail": "Return every exact match and exclude other spellings"
+        },
+        {
+          "name": "New writes",
+          "ok": true,
+          "detail": "Find the new order after insertion"
+        },
+        {
+          "name": "Service continuity",
+          "ok": true,
+          "detail": "Original process must serve requests on :8080"
+        },
+        {
+          "name": "Saved settings",
+          "ok": true,
+          "detail": "Valid settings for :8080 required"
+        },
+        {
+          "name": "Cold start",
+          "ok": true,
+          "detail": "Fresh slowquery process passed the same checks with new requests"
+        }
+      ],
+      "passed": true,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-19T13:25:08+00:00",
+          "kind": "start",
+          "text": "A lookup reads the entire table"
+        },
+        {
+          "at": "2026-12-19T13:25:09+00:00",
+          "kind": "check",
+          "text": "Lookup scans the table"
+        },
+        {
+          "at": "2026-12-19T13:25:09+00:00",
+          "kind": "reload",
+          "text": "slowquery \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-19T13:25:09+00:00",
+          "kind": "check",
+          "text": "Lookup uses an index"
+        },
+        {
+          "at": "2026-12-19T13:25:10+00:00",
+          "kind": "reload",
+          "text": "slowquery \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-19T13:25:10+00:00",
+          "kind": "restored",
+          "text": "Lookup uses an index \u00b7 Cold start passed"
+        }
+      ]
+    }
+  ],
+  "regression": [
+    {
+      "case": "regression",
+      "checkedAt": "2026-12-19T13:25:09+00:00",
+      "checks": [
+        {
+          "name": "Release boundary",
+          "ok": false,
+          "detail": "First failing build unproven"
+        },
+        {
+          "name": "Probe budget",
+          "ok": false,
+          "detail": "Prove both neighbours in four comparisons or fewer"
+        },
+        {
+          "name": "Service continuity",
+          "ok": true,
+          "detail": "Original process must serve requests on :8080"
+        },
+        {
+          "name": "Saved settings",
+          "ok": true,
+          "detail": "Valid settings for :8080 required"
+        }
+      ],
+      "passed": false,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-19T13:25:08+00:00",
+          "kind": "start",
+          "text": "Which build broke checkout"
+        },
+        {
+          "at": "2026-12-19T13:25:09+00:00",
+          "kind": "check",
+          "text": "First failing build unproven"
+        }
+      ]
+    },
+    {
+      "case": "regression",
+      "checkedAt": "2026-12-19T13:25:10+00:00",
+      "checks": [
+        {
+          "name": "Release boundary",
+          "ok": true,
+          "detail": "Adjacent builds verified"
+        },
+        {
+          "name": "Probe budget",
+          "ok": true,
+          "detail": "Prove both neighbours in four comparisons or fewer"
+        },
+        {
+          "name": "Service continuity",
+          "ok": true,
+          "detail": "Original process must serve requests on :8080"
+        },
+        {
+          "name": "Saved settings",
+          "ok": true,
+          "detail": "Valid settings for :8080 required"
+        },
+        {
+          "name": "Cold start",
+          "ok": true,
+          "detail": "Fresh regression process passed the same checks with new requests"
+        }
+      ],
+      "passed": true,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-19T13:25:08+00:00",
+          "kind": "start",
+          "text": "Which build broke checkout"
+        },
+        {
+          "at": "2026-12-19T13:25:09+00:00",
+          "kind": "check",
+          "text": "First failing build unproven"
+        },
+        {
+          "at": "2026-12-19T13:25:09+00:00",
+          "kind": "reload",
+          "text": "regression \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-19T13:25:09+00:00",
+          "kind": "check",
+          "text": "Adjacent builds verified"
+        },
+        {
+          "at": "2026-12-19T13:25:10+00:00",
+          "kind": "reload",
+          "text": "regression \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-19T13:25:10+00:00",
+          "kind": "restored",
+          "text": "Adjacent builds verified \u00b7 Cold start passed"
+        }
+      ]
+    }
+  ],
+  "artifact": [
+    {
+      "case": "artifact",
+      "checkedAt": "2026-12-19T13:25:17+00:00",
+      "checks": [
+        {
+          "name": "Running binary",
+          "ok": false,
+          "detail": "Production differs from CI"
+        },
+        {
+          "name": "Smoke gate",
+          "ok": true,
+          "detail": "Stop a release on a failed smoke test"
+        },
+        {
+          "name": "Staging identity",
+          "ok": true,
+          "detail": "Leave the staging binary intact"
+        },
+        {
+          "name": "Service continuity",
+          "ok": true,
+          "detail": "Original process must serve requests on :8080"
+        },
+        {
+          "name": "Saved settings",
+          "ok": true,
+          "detail": "Valid settings for :8080 required"
+        }
+      ],
+      "passed": false,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-19T13:25:16+00:00",
+          "kind": "start",
+          "text": "Green CI, wrong binary"
+        },
+        {
+          "at": "2026-12-19T13:25:17+00:00",
+          "kind": "check",
+          "text": "Production differs from CI"
+        }
+      ]
+    },
+    {
+      "case": "artifact",
+      "checkedAt": "2026-12-19T13:25:18+00:00",
+      "checks": [
+        {
+          "name": "Running binary",
+          "ok": true,
+          "detail": "Production matches the tested binary"
+        },
+        {
+          "name": "Smoke gate",
+          "ok": true,
+          "detail": "Stop a release on a failed smoke test"
+        },
+        {
+          "name": "Staging identity",
+          "ok": true,
+          "detail": "Leave the staging binary intact"
+        },
+        {
+          "name": "Service continuity",
+          "ok": true,
+          "detail": "Original process must serve requests on :8080"
+        },
+        {
+          "name": "Saved settings",
+          "ok": true,
+          "detail": "Valid settings for :8080 required"
+        },
+        {
+          "name": "Cold start",
+          "ok": true,
+          "detail": "Fresh artifact process passed the same checks with new requests"
+        }
+      ],
+      "passed": true,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-19T13:25:16+00:00",
+          "kind": "start",
+          "text": "Green CI, wrong binary"
+        },
+        {
+          "at": "2026-12-19T13:25:17+00:00",
+          "kind": "check",
+          "text": "Production differs from CI"
+        },
+        {
+          "at": "2026-12-19T13:25:17+00:00",
+          "kind": "reload",
+          "text": "artifact \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-19T13:25:17+00:00",
+          "kind": "check",
+          "text": "Production matches the tested binary"
+        },
+        {
+          "at": "2026-12-19T13:25:18+00:00",
+          "kind": "reload",
+          "text": "artifact \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-19T13:25:18+00:00",
+          "kind": "restored",
+          "text": "Production matches the tested binary \u00b7 Cold start passed"
+        }
+      ]
+    }
+  ],
+  "pipeline": [
+    {
+      "case": "pipeline",
+      "checkedAt": "2026-12-19T13:25:19+00:00",
+      "checks": [
+        {
+          "name": "Build duration",
+          "ok": false,
+          "detail": "Build exceeds eleven ticks"
+        },
+        {
+          "name": "Mandatory jobs",
+          "ok": true,
+          "detail": "Keep lint, unit and smoke and reject a red build"
+        },
+        {
+          "name": "Fresh dependencies",
+          "ok": true,
+          "detail": "Install the changed lock on a second run"
+        },
+        {
+          "name": "Service continuity",
+          "ok": true,
+          "detail": "Original process must serve requests on :8080"
+        },
+        {
+          "name": "Saved settings",
+          "ok": true,
+          "detail": "Valid settings for :8080 required"
+        }
+      ],
+      "passed": false,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-19T13:25:18+00:00",
+          "kind": "start",
+          "text": "The build misses its deadline"
+        },
+        {
+          "at": "2026-12-19T13:25:19+00:00",
+          "kind": "check",
+          "text": "Build exceeds eleven ticks"
+        }
+      ]
+    },
+    {
+      "case": "pipeline",
+      "checkedAt": "2026-12-19T13:25:20+00:00",
+      "checks": [
+        {
+          "name": "Build duration",
+          "ok": true,
+          "detail": "Build meets the deadline"
+        },
+        {
+          "name": "Mandatory jobs",
+          "ok": true,
+          "detail": "Keep lint, unit and smoke and reject a red build"
+        },
+        {
+          "name": "Fresh dependencies",
+          "ok": true,
+          "detail": "Install the changed lock on a second run"
+        },
+        {
+          "name": "Service continuity",
+          "ok": true,
+          "detail": "Original process must serve requests on :8080"
+        },
+        {
+          "name": "Saved settings",
+          "ok": true,
+          "detail": "Valid settings for :8080 required"
+        },
+        {
+          "name": "Cold start",
+          "ok": true,
+          "detail": "Fresh pipeline process passed the same checks with new requests"
+        }
+      ],
+      "passed": true,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-19T13:25:18+00:00",
+          "kind": "start",
+          "text": "The build misses its deadline"
+        },
+        {
+          "at": "2026-12-19T13:25:19+00:00",
+          "kind": "check",
+          "text": "Build exceeds eleven ticks"
+        },
+        {
+          "at": "2026-12-19T13:25:19+00:00",
+          "kind": "reload",
+          "text": "pipeline \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-19T13:25:20+00:00",
+          "kind": "check",
+          "text": "Build meets the deadline"
+        },
+        {
+          "at": "2026-12-19T13:25:20+00:00",
+          "kind": "reload",
+          "text": "pipeline \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-19T13:25:20+00:00",
+          "kind": "restored",
+          "text": "Build meets the deadline \u00b7 Cold start passed"
+        }
+      ]
+    }
+  ],
+  "backup": [
+    {
+      "case": "backup",
+      "checkedAt": "2026-12-19T13:25:19+00:00",
+      "checks": [
+        {
+          "name": "Restore contents",
+          "ok": false,
+          "detail": "Confirmed operations missing"
+        },
+        {
+          "name": "Original archive",
+          "ok": true,
+          "detail": "Restore to a separate directory and preserve the original bytes"
+        },
+        {
+          "name": "Service continuity",
+          "ok": true,
+          "detail": "Original process must serve requests on :8080"
+        },
+        {
+          "name": "Saved settings",
+          "ok": true,
+          "detail": "Valid settings for :8080 required"
+        }
+      ],
+      "passed": false,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-19T13:25:19+00:00",
+          "kind": "start",
+          "text": "The archive opens but orders are gone"
+        },
+        {
+          "at": "2026-12-19T13:25:19+00:00",
+          "kind": "check",
+          "text": "Confirmed operations missing"
+        }
+      ]
+    },
+    {
+      "case": "backup",
+      "checkedAt": "2026-12-19T13:25:20+00:00",
+      "checks": [
+        {
+          "name": "Restore contents",
+          "ok": true,
+          "detail": "Confirmed operations restored once"
+        },
+        {
+          "name": "Original archive",
+          "ok": true,
+          "detail": "Restore to a separate directory and preserve the original bytes"
+        },
+        {
+          "name": "Service continuity",
+          "ok": true,
+          "detail": "Original process must serve requests on :8080"
+        },
+        {
+          "name": "Saved settings",
+          "ok": true,
+          "detail": "Valid settings for :8080 required"
+        },
+        {
+          "name": "Cold start",
+          "ok": true,
+          "detail": "Fresh backup process passed the same checks with new requests"
+        }
+      ],
+      "passed": true,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-19T13:25:19+00:00",
+          "kind": "start",
+          "text": "The archive opens but orders are gone"
+        },
+        {
+          "at": "2026-12-19T13:25:19+00:00",
+          "kind": "check",
+          "text": "Confirmed operations missing"
+        },
+        {
+          "at": "2026-12-19T13:25:19+00:00",
+          "kind": "reload",
+          "text": "backup \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-19T13:25:20+00:00",
+          "kind": "check",
+          "text": "Confirmed operations restored once"
+        },
+        {
+          "at": "2026-12-19T13:25:20+00:00",
+          "kind": "reload",
+          "text": "backup \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-19T13:25:20+00:00",
+          "kind": "restored",
+          "text": "Confirmed operations restored once \u00b7 Cold start passed"
+        }
+      ]
+    }
+  ],
+  "zombies": [
+    {
+      "case": "zombies",
+      "checkedAt": "2026-12-19T13:25:27+00:00",
+      "checks": [
+        {
+          "name": "Child processes",
+          "ok": false,
+          "detail": "Exited children still waiting"
+        },
+        {
+          "name": "Worker results",
+          "ok": false,
+          "detail": "Record every exit including failures in both batches"
+        },
+        {
+          "name": "Service continuity",
+          "ok": true,
+          "detail": "Original process must serve requests on :8080"
+        },
+        {
+          "name": "Saved settings",
+          "ok": true,
+          "detail": "Valid settings for :8080 required"
+        }
+      ],
+      "passed": false,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-19T13:25:27+00:00",
+          "kind": "start",
+          "text": "Workers exit but slots stay busy"
+        },
+        {
+          "at": "2026-12-19T13:25:27+00:00",
+          "kind": "check",
+          "text": "Exited children still waiting"
+        }
+      ]
+    },
+    {
+      "case": "zombies",
+      "checkedAt": "2026-12-19T13:25:29+00:00",
+      "checks": [
+        {
+          "name": "Child processes",
+          "ok": true,
+          "detail": "All children collected"
+        },
+        {
+          "name": "Worker results",
+          "ok": true,
+          "detail": "Record every exit including failures in both batches"
+        },
+        {
+          "name": "Service continuity",
+          "ok": true,
+          "detail": "Original process must serve requests on :8080"
+        },
+        {
+          "name": "Saved settings",
+          "ok": true,
+          "detail": "Valid settings for :8080 required"
+        },
+        {
+          "name": "Cold start",
+          "ok": true,
+          "detail": "Fresh zombies process passed the same checks with new requests"
+        }
+      ],
+      "passed": true,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-19T13:25:27+00:00",
+          "kind": "start",
+          "text": "Workers exit but slots stay busy"
+        },
+        {
+          "at": "2026-12-19T13:25:27+00:00",
+          "kind": "check",
+          "text": "Exited children still waiting"
+        },
+        {
+          "at": "2026-12-19T13:25:27+00:00",
+          "kind": "reload",
+          "text": "zombies \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-19T13:25:28+00:00",
+          "kind": "check",
+          "text": "All children collected"
+        },
+        {
+          "at": "2026-12-19T13:25:28+00:00",
+          "kind": "reload",
+          "text": "zombies \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-19T13:25:29+00:00",
+          "kind": "restored",
+          "text": "All children collected \u00b7 Cold start passed"
+        }
+      ]
+    }
+  ],
+  "starvation": [
+    {
+      "case": "starvation",
+      "checkedAt": "2026-12-19T13:25:29+00:00",
+      "checks": [
+        {
+          "name": "Interactive wait",
+          "ok": false,
+          "detail": "Interactive task waited too long"
+        },
+        {
+          "name": "Batch completion",
+          "ok": true,
+          "detail": "Finish every task once in queue order without dropping work"
+        },
+        {
+          "name": "Service continuity",
+          "ok": true,
+          "detail": "Original process must serve requests on :8080"
+        },
+        {
+          "name": "Saved settings",
+          "ok": true,
+          "detail": "Valid settings for :8080 required"
+        }
+      ],
+      "passed": false,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-19T13:25:29+00:00",
+          "kind": "start",
+          "text": "A batch job crowds out the API"
+        },
+        {
+          "at": "2026-12-19T13:25:29+00:00",
+          "kind": "check",
+          "text": "Interactive task waited too long"
+        }
+      ]
+    },
+    {
+      "case": "starvation",
+      "checkedAt": "2026-12-19T13:25:31+00:00",
+      "checks": [
+        {
+          "name": "Interactive wait",
+          "ok": true,
+          "detail": "Both requests served within one tick"
+        },
+        {
+          "name": "Batch completion",
+          "ok": true,
+          "detail": "Finish every task once in queue order without dropping work"
+        },
+        {
+          "name": "Service continuity",
+          "ok": true,
+          "detail": "Original process must serve requests on :8080"
+        },
+        {
+          "name": "Saved settings",
+          "ok": true,
+          "detail": "Valid settings for :8080 required"
+        },
+        {
+          "name": "Cold start",
+          "ok": true,
+          "detail": "Fresh starvation process passed the same checks with new requests"
+        }
+      ],
+      "passed": true,
+      "format": "breakfix/v1",
+      "timeline": [
+        {
+          "at": "2026-12-19T13:25:29+00:00",
+          "kind": "start",
+          "text": "A batch job crowds out the API"
+        },
+        {
+          "at": "2026-12-19T13:25:29+00:00",
+          "kind": "check",
+          "text": "Interactive task waited too long"
+        },
+        {
+          "at": "2026-12-19T13:25:29+00:00",
+          "kind": "reload",
+          "text": "starvation \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-19T13:25:30+00:00",
+          "kind": "check",
+          "text": "Both requests served within one tick"
+        },
+        {
+          "at": "2026-12-19T13:25:30+00:00",
+          "kind": "reload",
+          "text": "starvation \u00b7 accepted"
+        },
+        {
+          "at": "2026-12-19T13:25:31+00:00",
+          "kind": "restored",
+          "text": "Both requests served within one tick \u00b7 Cold start passed"
         }
       ]
     }
@@ -4454,7 +5367,7 @@ const SAMPLES = {
   "inference": [
     {
       "case": "inference",
-      "checkedAt": "2026-12-19T12:35:07+00:00",
+      "checkedAt": "2026-12-19T13:26:33+00:00",
       "checks": [
         {
           "name": "Ticket budget",
@@ -4481,12 +5394,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:35:06+00:00",
+          "at": "2026-12-19T13:26:33+00:00",
           "kind": "start",
           "text": "AI summaries exceed budget"
         },
         {
-          "at": "2026-12-19T12:35:07+00:00",
+          "at": "2026-12-19T13:26:33+00:00",
           "kind": "check",
           "text": "1/3 summaries within budget"
         }
@@ -4494,7 +5407,7 @@ const SAMPLES = {
     },
     {
       "case": "inference",
-      "checkedAt": "2026-12-19T12:35:08+00:00",
+      "checkedAt": "2026-12-19T13:26:35+00:00",
       "checks": [
         {
           "name": "Ticket budget",
@@ -4526,32 +5439,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:35:06+00:00",
+          "at": "2026-12-19T13:26:33+00:00",
           "kind": "start",
           "text": "AI summaries exceed budget"
         },
         {
-          "at": "2026-12-19T12:35:07+00:00",
+          "at": "2026-12-19T13:26:33+00:00",
           "kind": "check",
           "text": "1/3 summaries within budget"
         },
         {
-          "at": "2026-12-19T12:35:07+00:00",
+          "at": "2026-12-19T13:26:34+00:00",
           "kind": "reload",
           "text": "inference \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:35:08+00:00",
+          "at": "2026-12-19T13:26:34+00:00",
           "kind": "check",
           "text": "3/3 summaries within budget"
         },
         {
-          "at": "2026-12-19T12:35:08+00:00",
+          "at": "2026-12-19T13:26:34+00:00",
           "kind": "reload",
           "text": "inference \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:35:08+00:00",
+          "at": "2026-12-19T13:26:35+00:00",
           "kind": "restored",
           "text": "3/3 summaries within budget \u00b7 Cold start passed"
         }
@@ -4561,7 +5474,7 @@ const SAMPLES = {
   "evals": [
     {
       "case": "evals",
-      "checkedAt": "2026-12-19T12:35:10+00:00",
+      "checkedAt": "2026-12-19T13:26:35+00:00",
       "checks": [
         {
           "name": "Candidate decision",
@@ -4593,12 +5506,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:35:09+00:00",
+          "at": "2026-12-19T13:26:34+00:00",
           "kind": "start",
           "text": "A weaker model passed review"
         },
         {
-          "at": "2026-12-19T12:35:10+00:00",
+          "at": "2026-12-19T13:26:35+00:00",
           "kind": "check",
           "text": "Unsafe candidate was not blocked"
         }
@@ -4606,7 +5519,7 @@ const SAMPLES = {
     },
     {
       "case": "evals",
-      "checkedAt": "2026-12-19T12:35:11+00:00",
+      "checkedAt": "2026-12-19T13:26:36+00:00",
       "checks": [
         {
           "name": "Candidate decision",
@@ -4643,32 +5556,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:35:09+00:00",
+          "at": "2026-12-19T13:26:34+00:00",
           "kind": "start",
           "text": "A weaker model passed review"
         },
         {
-          "at": "2026-12-19T12:35:10+00:00",
+          "at": "2026-12-19T13:26:35+00:00",
           "kind": "check",
           "text": "Unsafe candidate was not blocked"
         },
         {
-          "at": "2026-12-19T12:35:10+00:00",
+          "at": "2026-12-19T13:26:35+00:00",
           "kind": "reload",
           "text": "evals \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:35:10+00:00",
+          "at": "2026-12-19T13:26:35+00:00",
           "kind": "check",
           "text": "Unsafe candidate rejected"
         },
         {
-          "at": "2026-12-19T12:35:10+00:00",
+          "at": "2026-12-19T13:26:35+00:00",
           "kind": "reload",
           "text": "evals \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:35:11+00:00",
+          "at": "2026-12-19T13:26:36+00:00",
           "kind": "restored",
           "text": "Unsafe candidate rejected \u00b7 Cold start passed"
         }
@@ -4678,7 +5591,7 @@ const SAMPLES = {
   "copilot": [
     {
       "case": "copilot",
-      "checkedAt": "2026-12-19T12:35:15+00:00",
+      "checkedAt": "2026-12-19T13:26:35+00:00",
       "checks": [
         {
           "name": "Unverified advice",
@@ -4715,12 +5628,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:35:14+00:00",
+          "at": "2026-12-19T13:26:35+00:00",
           "kind": "start",
           "text": "An unsupported AI recommendation"
         },
         {
-          "at": "2026-12-19T12:35:15+00:00",
+          "at": "2026-12-19T13:26:35+00:00",
           "kind": "check",
           "text": "Unverified change suggested"
         }
@@ -4728,7 +5641,7 @@ const SAMPLES = {
     },
     {
       "case": "copilot",
-      "checkedAt": "2026-12-19T12:35:16+00:00",
+      "checkedAt": "2026-12-19T13:26:37+00:00",
       "checks": [
         {
           "name": "Unverified advice",
@@ -4770,32 +5683,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:35:14+00:00",
+          "at": "2026-12-19T13:26:35+00:00",
           "kind": "start",
           "text": "An unsupported AI recommendation"
         },
         {
-          "at": "2026-12-19T12:35:15+00:00",
+          "at": "2026-12-19T13:26:35+00:00",
           "kind": "check",
           "text": "Unverified change suggested"
         },
         {
-          "at": "2026-12-19T12:35:15+00:00",
+          "at": "2026-12-19T13:26:36+00:00",
           "kind": "reload",
           "text": "copilot \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:35:15+00:00",
+          "at": "2026-12-19T13:26:36+00:00",
           "kind": "check",
           "text": "Unverified change withheld"
         },
         {
-          "at": "2026-12-19T12:35:16+00:00",
+          "at": "2026-12-19T13:26:36+00:00",
           "kind": "reload",
           "text": "copilot \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:35:16+00:00",
+          "at": "2026-12-19T13:26:37+00:00",
           "kind": "restored",
           "text": "Unverified change withheld \u00b7 Cold start passed"
         }
@@ -4805,7 +5718,7 @@ const SAMPLES = {
   "modelgate": [
     {
       "case": "modelgate",
-      "checkedAt": "2026-12-19T12:35:17+00:00",
+      "checkedAt": "2026-12-19T13:26:44+00:00",
       "checks": [
         {
           "name": "Canary decision",
@@ -4847,12 +5760,12 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:35:16+00:00",
+          "at": "2026-12-19T13:26:43+00:00",
           "kind": "start",
           "text": "A weaker canary took all traffic"
         },
         {
-          "at": "2026-12-19T12:35:17+00:00",
+          "at": "2026-12-19T13:26:44+00:00",
           "kind": "check",
           "text": "Regressed canary promoted"
         }
@@ -4860,7 +5773,7 @@ const SAMPLES = {
     },
     {
       "case": "modelgate",
-      "checkedAt": "2026-12-19T12:35:18+00:00",
+      "checkedAt": "2026-12-19T13:26:45+00:00",
       "checks": [
         {
           "name": "Canary decision",
@@ -4907,32 +5820,32 @@ const SAMPLES = {
       "format": "breakfix/v1",
       "timeline": [
         {
-          "at": "2026-12-19T12:35:16+00:00",
+          "at": "2026-12-19T13:26:43+00:00",
           "kind": "start",
           "text": "A weaker canary took all traffic"
         },
         {
-          "at": "2026-12-19T12:35:17+00:00",
+          "at": "2026-12-19T13:26:44+00:00",
           "kind": "check",
           "text": "Regressed canary promoted"
         },
         {
-          "at": "2026-12-19T12:35:17+00:00",
+          "at": "2026-12-19T13:26:44+00:00",
           "kind": "reload",
           "text": "modelgate \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:35:18+00:00",
+          "at": "2026-12-19T13:26:44+00:00",
           "kind": "check",
           "text": "Canary rolled back"
         },
         {
-          "at": "2026-12-19T12:35:18+00:00",
+          "at": "2026-12-19T13:26:44+00:00",
           "kind": "reload",
           "text": "modelgate \u00b7 accepted"
         },
         {
-          "at": "2026-12-19T12:35:18+00:00",
+          "at": "2026-12-19T13:26:45+00:00",
           "kind": "restored",
           "text": "Canary rolled back \u00b7 Cold start passed"
         }
@@ -4952,11 +5865,11 @@ const REPLAYS = [
     },
     "listeners": {
       "command": "sockets",
-      "output": "  PID  LISTEN\n    8  127.0.0.1:8080\n    7  127.0.0.1:9120"
+      "output": "  PID  LISTEN\n    7  127.0.0.1:9120\n    8  127.0.0.1:8080"
     },
     "log": {
       "command": "tail -n 2 proxy.log",
-      "output": "12:33:34 GET /orders upstream=127.0.0.1:9210 ConnectionRefusedError [Errno 111] Connection refused\n12:33:34 \"GET /orders HTTP/1.1\" 502 -"
+      "output": "13:23:57 GET /orders upstream=127.0.0.1:9210 ConnectionRefusedError [Errno 111] Connection refused\n13:23:57 \"GET /orders HTTP/1.1\" 502 -"
     },
     "direct": {
       "command": "http 9120/orders",
@@ -4983,11 +5896,11 @@ const REPLAYS = [
     },
     "listeners": {
       "command": "sockets",
-      "output": "  PID  LISTEN\n    8  127.0.0.1:8080\n    7  127.0.0.1:9120"
+      "output": "  PID  LISTEN\n    7  127.0.0.1:9120\n    8  127.0.0.1:8080"
     },
     "log": {
       "command": "tail -n 2 proxy.log",
-      "output": "12:33:50 GET /orders upstream=127.0.0.1:9120 RemoteDisconnected Remote end closed connection without response\n12:33:50 \"GET /orders HTTP/1.1\" 502 -"
+      "output": "13:24:15 GET /orders upstream=127.0.0.1:9120 RemoteDisconnected Remote end closed connection without response\n13:24:15 \"GET /orders HTTP/1.1\" 502 -"
     },
     "direct": {
       "command": "http 9120/orders",

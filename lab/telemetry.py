@@ -7,6 +7,7 @@ import random
 import re
 import secrets
 import stat
+import socket
 
 
 TRIAL = {"id": "sample", "samples": [5, 5, 5, 4]}
@@ -33,6 +34,7 @@ def _access(seed):
 
 
 def initialize(case):
+    from catalog import alternate
     if case == "latency":
         seed = secrets.token_hex(8)
         Path("access.tsv").write_bytes(_access(seed))
@@ -43,6 +45,15 @@ def initialize(case):
         Path("trial.json").write_text(json.dumps(TRIAL) + "\n")
         policy = ("# Error percentage at or above which a minute counts (1..100)\nthreshold=10\n"
                   "# Consecutive minutes before paging (1..60)\nminutes=1")
+    if case == "latency" and alternate():
+        lines = Path("access.tsv").read_text().splitlines()[1:]
+        values = sorted(int(r[-1]) for r in map(str.split, lines) if r[1] == "/orders" and r[-1].isdigit())
+        policy = policy.replace("count=0", f"count={len(values)}").replace("p95_ms=0", f"p95_ms={max(values)}")
+    if case == "alerts":
+        policy += "\n# Local pager: transitions, repeat or muted\nnotify=transitions"
+        if alternate():
+            policy = policy.replace("threshold=10", "threshold=5").replace("minutes=1", "minutes=6").replace(
+                "notify=transitions", "notify=repeat")
     Path(case + ".conf").write_text("listen=8080\n" + policy + "\n")
     return [case]
 
@@ -54,6 +65,8 @@ def validate(role, opts):
             raise ValueError("keep the original 16-digit hex seed")
         limits = {"count": (0, 100000), "p95_ms": (0, 100000)}
     elif role == "alerts":
+        if opts.get("notify", "transitions") not in ("transitions", "repeat", "muted"):
+            raise ValueError("use notify transitions, repeat or muted")
         limits = {"threshold": (1, 100), "minutes": (1, 60)}
     else:
         return
@@ -98,8 +111,29 @@ def handle(app, method, path, body, host, log):
     for sample in samples:
         consecutive = consecutive + 1 if sample >= fields["threshold"] else 0
         firing.append(consecutive >= fields["minutes"])
-    log(f"id={key} samples={samples} firing={firing}")
-    return 200, {"id": key, "firing": firing}
+    receipts = _pager(key, firing, opts.get("notify", "transitions"))
+    log(f"id={key} samples={samples} firing={firing} pager_ack={receipts}")
+    return 200, {"id": key, "firing": firing, "ack": receipts}
+
+
+def _pager(key, firing, mode):
+    """Send framed local notifications. Only receiver acknowledgements count."""
+    receipts = []
+    sender, sink = socket.socketpair(type=socket.SOCK_DGRAM)
+    with sender, sink:
+        sender.settimeout(.1)
+        sink.settimeout(.1)
+        previous = False
+        for minute, active in enumerate(firing, 1):
+            if mode != "muted" and (active != previous or (active and mode == "repeat")):
+                sender.send(json.dumps([key, minute, "open" if active else "clear"]).encode())
+                incident, at, event = json.loads(sink.recv(256))
+                sink.send(json.dumps([incident, at, event]).encode())
+                ref, at, event = json.loads(sender.recv(256))
+                if ref == key:
+                    receipts.append([at, event])
+            previous = active
+    return receipts
 
 
 def _matches(path, expected):
@@ -142,21 +176,24 @@ def _series(fetch, samples):
         states = result.get("firing")
         if (isinstance(states, list) and len(states) == len(samples)
                 and all(type(value) is bool for value in states)):
-            return states
-    return []
+            return states, result.get("ack")
+    return [], None
 
 
 def alerts(fetch, folder):
     high = 6 + secrets.randbelow(95)
-    sustained = _series(fetch, [5, 5, 5, 5])
-    noise = _series(fetch, [high, high, 4, 5, high, 0])
-    recovery = _series(fetch, [5, high, 5, 4, 5, high, 5, 0])
+    sustained, sustained_ack = _series(fetch, [5, 5, 5, 5])
+    noise, noise_ack = _series(fetch, [high, high, 4, 5, high, 0])
+    recovery, recovery_ack = _series(fetch, [5, high, 5, 4, 5, high, 5, 0])
     paged = sustained[2:] == [True, True]
     return [
         ("Sustained errors", paged, "Page active during sustained errors" if paged
          else "No page during sustained errors"),
         ("Noise control", sustained[:2] == [False, False] and noise == [False] * 6,
          "Short spikes and isolated errors must stay quiet"),
+        ("Pager delivery", sustained_ack == [[3, "open"]] and noise_ack == [] and
+         recovery_ack == [[3, "open"], [4, "clear"], [7, "open"], [8, "clear"]],
+         "Acknowledge one page per incident and one clear per recovery"),
         ("Recovery", recovery == [False, False, True, False, False, False, True, False],
          "Clear the page on recovery and count a new incident from scratch"),
     ]
@@ -167,6 +204,6 @@ POLICIES = {"latency": latency, "alerts": alerts}
 
 def ready(case, fetch):
     if case == "alerts":
-        return fetch(8080, "/alerts", TRIAL) == (200, {"id": TRIAL["id"], "firing": [False] * 4})
-    return (fetch(8080, "/latency") == (200, {"service": "latency", "count": 0, "p95_ms": 0})
-            and latency(fetch, Path("."))[-1][1])
+        return _series(fetch, TRIAL["samples"]) == ([False] * 4, [])
+    checks = latency(fetch, Path("."))
+    return not checks[0][1] and checks[-1][1]

@@ -81,6 +81,12 @@ def _snapshot(engine, cid, case, session):
             raise ValueError
         state = dict(case=case, session=session, status=status, latest=latest,
                      timeline=[_event(item) for item in timeline])
+        if (latest and latest["checks"][0]["ok"] and isinstance(data.get("opening"), str)
+                and 0 < len(data["opening"]) <= 180 and data["opening"].isprintable()):
+            state["opening"] = data["opening"]
+        if (type(data.get("contrast")) is int and data["contrast"] in (0, 1)
+                and any(e["kind"] in ("probe", "check", "restored") for e in state["timeline"])):
+            state["contrast"] = data["contrast"]
         if (sample := pulse.public(case, data.get("pulse"))) is not None:
             state["pulse"] = sample
         return state

@@ -17,10 +17,13 @@ TRIAL = dict(id="east", day="2028-02-29", at="2028-02-29T21:59:59Z")
 
 
 def initialize(case):
+    from catalog import alternate
+    alt = alternate()
     if case == "rollout":
         ports = list(REPLICAS.values())
         # On each deployment one slot still points to a retired listener.
-        ports[secrets.randbelow(len(ports))] += 4
+        if not alt:
+            ports[secrets.randbelow(len(ports)) if "BF_DRAW" not in os.environ else 2] += 4
         policy = "# Round-robin ports in the 9141..9148 deployment range\npool=" + ",".join(map(str, ports))
     elif case == "papers":
         Path("accepted.ndjson").touch()
@@ -29,6 +32,13 @@ def initialize(case):
     else:
         Path("trial.json").write_text(json.dumps(TRIAL) + "\n")
         policy = "# Clock at expiry: warehouse (+03), utc, store\nclock=warehouse"
+    if alt:
+        if case == "rollout":
+            policy += "\n# Health check override: none or maintenance\nrose=maintenance"
+        elif case == "papers":
+            policy = policy.replace("ack=claim", "ack=commit") + "\n# On worker exit: retry or discard\nfailure=discard"
+        else:
+            policy = policy.replace("clock=warehouse", "clock=store") + "\n# End of day: midnight or last_second\nend=last_second"
     Path(case + ".conf").write_text("listen=8080\n" + policy + "\n")
     return [*REPLICAS, case] if case == "rollout" else [case]
 
@@ -56,6 +66,9 @@ def route(app, method, path, body, host, log):
         ports = pool(app.opts)
         port = ports[app.turn % len(ports)]
         app.turn += 1
+        if port == REPLICAS["rose"] and app.opts.get("rose") == "maintenance":
+            log(f"POST /rollout peer={port} excluded by maintenance override")
+            return 502, {"error": "Bad Gateway"}
     elif method == "GET" and path.startswith("/rollout/"):
         port = app.records.get(path.removeprefix("/rollout/"))
         if not port:
@@ -132,6 +145,10 @@ def documents(item, app, log):
             log(f"id={key} try={attempt} interrupt={when} exit={run.returncode} ack={acknowledged}")
             if run.returncode not in (0, 75):
                 break
+            if run.returncode == 75 and app.opts.get("failure") == "discard":
+                log(f"id={key} discarded on worker exit")
+                app.inflight.pop(key)
+                return 202, {"id": key, "attempts": attempt}
             if acknowledged:
                 app.inflight.pop(key)
                 return 202, {"id": key, "attempts": attempt}
@@ -148,6 +165,8 @@ def discount(item, opts, log):
         offset = {"warehouse": 3, "utc": 0, "store": STORES[store]}[opts["clock"]]
         midnight = datetime.strptime(item["day"], "%Y-%m-%d") + timedelta(days=1)
         end = midnight.replace(tzinfo=timezone(timedelta(hours=offset))).astimezone(timezone.utc)
+        if opts.get("end") == "last_second":
+            end -= timedelta(seconds=1)
         now = datetime.strptime(item["at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
     except (KeyError, OverflowError, TypeError, ValueError):
         return 400, {"error": "Use store id east or west, day YYYY-MM-DD and UTC at YYYY-MM-DDTHH:MM:SSZ"}

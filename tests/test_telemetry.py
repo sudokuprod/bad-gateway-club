@@ -90,8 +90,11 @@ class Telemetry(unittest.TestCase):
         self.assertTrue(all(self.check(threshold=5, minutes=3)))
         for samples, expected in (([5, 5, 5, 100], [False, False, True, True]),
                                   ([100, 4, 5, 5, 5, 4], [False, False, False, False, True, False])):
-            self.assertEqual(self.request(8080, "/alerts", {"id": "test", "samples": samples}),
-                             (200, {"id": "test", "firing": expected}))
+            code, data = self.request(8080, "/alerts", {"id": "test", "samples": samples})
+            self.assertEqual((code, data["firing"]), (200, expected))
+            self.assertTrue(data["ack"])
+        for mode in ("repeat", "muted"):
+            self.assertEqual(self.check(notify=mode), [True, True, False, True])
 
     def test_invalid_inputs_and_unrelated_responses(self):
         for case in telemetry.POLICIES:

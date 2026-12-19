@@ -696,8 +696,11 @@ figure { margin: 0; min-width: 0 }
 .live #reader-criteria { grid-column: 1; margin: .45rem 0 0 }
 .workspace #reader-criteria { gap: .28rem; font-size: .91rem; color: var(--cream) }
 .workspace #reader-criteria small { color: var(--cream) }
-.workspace #reader-criteria [data-outcome=pass] small { color: var(--mint) }
-.workspace #reader-criteria [data-outcome=fail] small { color: var(--butter) }
+.workspace #reader-criteria [data-outcome] small {
+  color:var(--plum); background:var(--mint); font-weight:750; padding:.04rem .32rem; border-radius:.2rem;
+}
+.workspace #reader-criteria [data-outcome=fail] small { background:var(--wash); color:#291d22 }
+:root[data-theme=dark] .workspace #reader-criteria [data-outcome=fail] small { background:#ffd1bc }
 #incidents small { flex: none; white-space: nowrap; color: var(--good); font-weight: 650; margin-left: auto }
 #incidents [aria-current] small { color: inherit }
 .criteria li::before {
@@ -715,6 +718,7 @@ figure { margin: 0; min-width: 0 }
 #reader-query::placeholder { color: var(--soft); opacity: 1 }
 #incidents { max-height: min(52vh, 32rem); padding-inline: .5rem; margin-inline: -.5rem; overflow-y: auto }
 #incidents button { min-height: 44px; padding-block: .58rem }
+#transfer-title { margin-top:1.25rem }
 #incidents button:focus-visible { outline-offset: -3px }
 #demo-pager { display: none }
 .brief:has(+ #practice:not([hidden])) {
@@ -779,4 +783,27 @@ figure { margin: 0; min-width: 0 }
   .brief:has(+ #practice:not([hidden])) #impact { font-size: .96rem }
   #compare-response { width: 100% }
   #compare-result { margin-inline: auto; font-size: .87rem }
+}
+
+.proof { display:grid; gap:.55rem; margin:.6rem 0 }
+.proof button { text-align:left; justify-content:flex-start; line-height:1.35; white-space:normal;
+  padding:.65rem .8rem; border:1px solid var(--line); background:var(--quiet); color:var(--ink) }
+.proof button:is(:hover,[aria-pressed=true]) { border-color:currentColor; color:var(--accent) }
+.proof p:empty { display:none }
+#live-proof { margin: .55rem 0 }
+#live-proof summary { font-weight:690; cursor:pointer; padding:.45rem 0 }
+#live-proof[data-proven] summary { color:var(--good) }
+#try-ai { margin:0 .35rem .45rem 0 }
+#comparison { display:grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items:center;
+  gap:.5rem; border-block:1px solid var(--line); padding:.75rem 0; margin:.6rem 0 .9rem; font-size:.9rem }
+#comparison strong { display:block; font-size:.83rem; color:var(--soft); margin-bottom:.2rem }
+#comparison span { overflow-wrap:anywhere }
+#comparison small { grid-column:1/-1; font-weight:700; font-size:.85rem }
+#comparison svg { width:1.2rem; height:1.2rem; stroke:currentColor; stroke-width:1.8; fill:none }
+.workspace #full-goal { margin:.2rem 0; color:var(--cream); grid-column:1 }
+.workspace #full-goal summary { min-height:2rem }
+.workspace #full-goal p { color:inherit }
+@media (max-width: 33rem) {
+  #comparison { grid-template-columns:minmax(0,1fr) }
+  #comparison svg { display:none }
 }

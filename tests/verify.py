@@ -83,6 +83,26 @@ COUNTEREXAMPLES = {
 
 
 ALTERNATES = {
+    "rates": ("chmod 644 zone.ini", "sed -i s/area/region/ zone.ini && chmod 400 zone.ini"),
+    "stock": ("sed -i s/8080/8082/ neighbor.conf && reload neighbor && "
+              "python -I /opt/bf/tools.py edit stock.conf --replace 1 listen=8080 && reload stock",
+              "sed -i s/latest/all/ stock.conf && reload stock"),
+    "space": ("reload space", "truncate -s 0 audit.log.1"),
+    "events": (CASES["events"][0] + " && sed -i s/buffer_pages=80/buffer_pages=2/ events.conf && reload events",
+               CASES["events"][1]),
+    "returns": (CHECKOUT_ALT[1], "sed -i s/duplicate/single/g orders.conf && reload orders"),
+    "uploads": ("sed -i -e s/stall/stream/g -e s/max_body=1024/max_body=2048/ uploads.conf && reload uploads",
+                CASES["uploads"][1]),
+    "queue": ("sed -i s/retired/spool/g queue.conf && reload queue && chmod 777 spool", "chmod 700 spool"),
+    "prices": ("sed -i s/cache=previous/cache=off/ prices.conf && reload prices", CASES["prices"][1]),
+    "rollout": ("sed -i s/rose=maintenance/rose=none/ rollout.conf && " + CASES["rollout"][0], CASES["rollout"][1]),
+    "papers": ("sed -i s/failure=discard/failure=retry/ papers.conf && reload papers", CASES["papers"][1]),
+    "coupon": ("sed -i -e s/clock=store/clock=utc/ -e s/end=last_second/end=midnight/ coupon.conf && reload coupon",
+               CASES["coupon"][1]),
+    "alerts": ("sed -i s/minutes=6/minutes=1/ alerts.conf && reload alerts",
+               "sed -i -e s/minutes=1/minutes=3/ -e s/notify=repeat/notify=transitions/ alerts.conf && reload alerts"),
+    "deploy": ("sed -i -e s/guard=start/guard=version/ -e s/artifact=latest/artifact=pinned/ deploy.conf && reload deploy",
+               CASES["deploy"][1]),
     "checkout": CHECKOUT_ALT,
     "delivery": ("sed -i s/retention=none/retention=last/ delivery.conf && reload delivery",
                  "sed -i s/retention=last/retention=memory/ delivery.conf && reload delivery"),
@@ -194,10 +214,23 @@ def acceptance(client, case, evidence, *, alternate=False):
                 require([brief, plain] == evidence["opening"], "Variant leaked to the initial display")
             else:
                 evidence["opening"] = [brief, plain]
-        first_draw = run(client, cid, "cat", case + ".conf") if case in DYNAMIC - {"checkout"} else None
+        def signature(container):
+            if case == "rates":
+                return run(client, container, "stat", "-c", "%a", "zone.ini")
+            if case == "ledger":
+                return run(client, container, "stat", "-c", "%s", "damaged.db")
+            if case == "returns":
+                return run(client, container, "cat", "proxy.conf", "orders.conf")
+            value = run(client, container, "cat", case + ".conf")
+            if case == "latency":
+                return "count=0" in value and "p95_ms=0" in value
+            return value
+        first_draw = signature(cid) if case != "checkout" else None
+        expected_detail = ({"stock": "404", "uploads": "HTTP 504"}.get(case, EXPECTED[case])
+                           if alternate else EXPECTED[case])
         base = measure(1)
         symptom = base["checks"][0]
-        require(not symptom["ok"] and EXPECTED[case] in symptom["detail"], str(symptom))
+        require(not symptom["ok"] and expected_detail in symptom["detail"], str(symptom))
         if case in ("space", "stock"):
             clue = "unlinked" if case == "space" else "8081"
             require(clue not in json.dumps(base["checks"]), "Premature disclosure in initial check")
@@ -242,7 +275,7 @@ def acceptance(client, case, evidence, *, alternate=False):
         false_fix, repair = ALTERNATES.get(case, CASES[case]) if alternate else CASES[case]
         if case in ALTERNATES and case != "checkout":
             original = evidence["cases"].get(case)
-            if alternate:
+            if alternate and case not in ("stock", "events", "space", "uploads"):
                 require(original and original["initial"]["checks"][0] == symptom,
                         f"{case} draw changed the public symptom")
             if case == "retries":
@@ -260,10 +293,10 @@ def acceptance(client, case, evidence, *, alternate=False):
                         "No evidence of two dispatches for one order")
             if case == "uploads":
                 require(len(run(client, cid, "cat", "sample.json").encode()) == 1024
-                        and "rejected body of 1024 bytes" in run(client, cid, "cat", "uploads.log"),
+                        and ("simulated transport stall" if alternate else "rejected body of 1024 bytes") in run(client, cid, "cat", "uploads.log"),
                         "Sample and wire size disagree")
             if case == "queue":
-                require("Permission denied" in run(client, cid, "cat", "queue.log"), "No OS failure recorded")
+                require(("No such directory" if alternate else "Permission denied") in run(client, cid, "cat", "queue.log"), "No OS failure recorded")
             if case == "prices":
                 log = run(client, cid, "cat", "prices.log")
                 require("catalog write id='tea' cents=450" in log and "id='tea' cents=400 source=cache" in log,
@@ -285,6 +318,9 @@ def acceptance(client, case, evidence, *, alternate=False):
         if case == "stock":
             require(any(e["kind"] == "edit" and e["text"] == "Saved stock.conf"
                         for e in rejected["timeline"]), "Missing single-line edit event")
+        if case == "stock" and alternate:
+            require(rejected["checks"][0]["ok"] and "1/5" in rejected["checks"][-1]["detail"],
+                    "Port-only repair lost the wrong number of reservations")
         if case == "returns":
             require("502" in rejected["checks"][0]["detail"], "Host edit masked the third failure")
         if case == "events":
@@ -348,7 +384,7 @@ def acceptance(client, case, evidence, *, alternate=False):
             evidence["silentListenerRejected"] = True
         cli("reset", *session, "--yes")
         after = measure(1)
-        require(not after["checks"][0]["ok"] and EXPECTED[case] in after["checks"][0]["detail"], "Bad reset")
+        require(not after["checks"][0]["ok"] and expected_detail in after["checks"][0]["detail"], "Bad reset")
         replacement = client.get(case, SESSION)
         require(replacement != cid and not run(client, replacement, "cat", "notes.md"), "Reset kept state")
         if case == "checkout":
@@ -360,13 +396,13 @@ def acceptance(client, case, evidence, *, alternate=False):
             other = client.get(case, SESSION)
             require(run(client, other, "cat", "proxy.conf").strip() != original_config, "Shuffle repeated")
             require(cli("check", *session, expected=1) == plain, "Shuffle leaked the new cause")
-        elif first_draw:
-            require(run(client, replacement, "cat", case + ".conf") == first_draw, "Reset changed the fault")
+        elif first_draw is not None:
+            require(signature(replacement) == first_draw, "Reset changed the fault")
             if not alternate:
                 cli("reset", *session, "--yes", "--shuffle")
                 other = client.get(case, SESSION)
-                require(run(client, other, "cat", case + ".conf") != first_draw, "Shuffle repeated")
-                require(EXPECTED[case] in json.loads(cli("check", *session, "--json", expected=1))["checks"][0]["detail"],
+                require(signature(other) != first_draw, "Shuffle repeated")
+                require({"stock": "404", "uploads": "HTTP 504"}.get(case, EXPECTED[case]) in json.loads(cli("check", *session, "--json", expected=1))["checks"][0]["detail"],
                         "Shuffle did not reproduce the symptom")
         key = case + "-alt" if alternate else case
         evidence["cases"][key] = dict(codes=codes, initial=base, rejected=rejected, restored=restored,
@@ -409,9 +445,13 @@ def main():
         # Each case owns distinct containers. Keep both draws and their traces in order.
         local = {"cases": {}, "buildSeconds": build_seconds}
         client = Engine()
-        acceptance(client, case, local)
-        if case in DYNAMIC:
-            acceptance(client, case, local, alternate=True)
+        try:
+            acceptance(client, case, local)
+            if case in DYNAMIC:
+                acceptance(client, case, local, alternate=True)
+        except Exception as exc:
+            print(f"FAIL  {case} {type(exc).__name__} {str(exc)[:320]}", flush=True)
+            raise
         del local["buildSeconds"]
         return local
 

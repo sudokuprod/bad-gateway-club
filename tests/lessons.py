@@ -47,7 +47,7 @@ SIGNALS = {
                (0, r'"id":\s*"(queue|tick)-'), (0, "pool_size=.*write_events=")],
     "returns": [(1, "HTTP 502"), (1, "HTTP 502"), (0, "POST /orders upstream_status=201.*headers"),
                 (0, "header_budget=")],
-    "delivery": [(0, "attempt"), (0, "HTTP 201.*attempt"), (0, "HTTP 201.*attempt"), (0, "attempt")],
+    "delivery": [(0, "attempt"), (0, "HTTP 201.*attempt"), (0, "HTTP 201.*attempt"), (0, "dedupe_by=attempt.*retention=memory.*attempt")],
     "uploads": [(1, "HTTP 413"), (0, r"1024\s+sample\.json"), (0, "HTTP 201"),
                 (0, "rejected body of 1024 bytes.*limit=")],
     "queue": [(1, "HTTP 503"), (0, "spool/.*Permission denied"), (0, "Avail.*/work"),
@@ -106,6 +106,7 @@ def read_lessons():
 def run_trial(engine, case, steps, seed=None):
     session = "guided-" + secrets.token_hex(7)
     label = case if not seed else f"{case}/{seed}"
+    outputs = []
     signals = SIGNALS[case].copy()
     if seed == "trial-a" and case == "checkout":
         signals[2] = (0, "RemoteDisconnected")
@@ -115,6 +116,22 @@ def run_trial(engine, case, steps, seed=None):
                    (0, "liveness=live.*readiness=ready.*live_source=database")]
     if seed == "trial-a" and case == "retries":
         signals[2:] = [(1, 'HTTP 504.*"attempts": 1'), (0, "gateway_retries=8.*client_retries=0")]
+    if seed == "trial-a":
+        alternate = {
+            "delivery": {3: (0, "dedupe_by=id.*retention=none.*attempt")},
+            "prices": {2: (0, 'HTTP 200.*"cents": *450')},
+            "rates": {2: (0, "region unavailable.*region"), 3: (0, r"-rw-------.*zone\.ini")},
+            "stock": {0: (1, "HTTP 404")},
+            "space": {2: (0, r"audit\.log\.1")},
+            "uploads": {0: (1, "HTTP 504"), 3: (0, "simulated transport stall after 768 of 1024")},
+            "queue": {1: (0, "retired/.*No such directory"), 3: (0, r"drwx------.*spool/pending\.json")},
+            "rollout": {0: (0, "peer=9144 excluded by maintenance")},
+            "alerts": {1: (0, '"threshold": 5'), 2: (0, "false, false"), 3: (0, "threshold=5.*minutes=6")},
+            "latency": {0: (0, r'"count": [1-9].*"p95_ms": 10001'), 3: (0, r"count=[1-9].*p95_ms=10001")},
+            "deploy": {2: (0, "active=42 running=42.*active=42 running=41"), 3: (0, "guard=start.*scope=global")},
+        }
+        for at, signal in alternate.get(case, {}).items():
+            signals[at] = signal
     cid = engine.start(case, session, seed=seed)
     try:
         baseline = engine.exec(cid, [*DESK, "baseline"])
@@ -123,10 +140,16 @@ def run_trial(engine, case, steps, seed=None):
             where = f"{label} step {index}"
             result = engine.exec(cid, [*BASH, INIT + step["command"]])
             require(result.returncode == code, f"{where}: exit {result.returncode}, expected {code}")
-            refusal = case == "stock" and index == 1
+            refusal = case == "stock" and index == 1 and seed != "trial-a"
             require(refusal or not result.stderr.strip(), f"{where}: unexpected diagnostic error")
             output = result.stderr if refusal else result.stdout
             require(re.search(pattern, output, re.S), f"{where}: expected evidence missing")
+            # Only the four fixed diagnostics from a fresh synthetic container.
+            # Exclude volatile clock prefixes, run names and randomly generated IDs.
+            require(session not in output and len(output) <= 8192, f"{where}: unsafe recording")
+            text = re.sub(r"(?m)^\d\d:\d\d:\d\d ", "", output.strip())
+            text = re.sub(r"(?<![0-9a-f])[0-9a-f]{12,16}(?![0-9a-f])", "sample-id", text)
+            outputs.append(text)
             if case == "delivery" and index in (1, 4):
                 first, second = map(json.loads, output.splitlines()[-2:])
                 require(first["id"] == second["id"] and first["attempt"] != second["attempt"],
@@ -142,6 +165,7 @@ def run_trial(engine, case, steps, seed=None):
     finally:
         engine.remove(case, session, expected=cid)
     print(f"PASS  {label} · {len(steps)} steps", flush=True)
+    return outputs
 
 
 def main():
@@ -153,11 +177,29 @@ def main():
     if args.content_only:
         return
     engine = Engine()
-    total = 0
-    for case, steps in lessons.items():
-        for seed in (("trial-c", "trial-a") if case in DYNAMIC else (None,)):
-            run_trial(engine, case, steps, seed)
-            total += len(steps)
+    from concurrent.futures import ThreadPoolExecutor
+    import os
+    def trial(args):
+        try:
+            return run_trial(engine, *args)
+        except Exception as exc:
+            print("FAIL ", args[0], args[2], str(exc)[:140], flush=True)
+            raise
+
+    jobs = max(1, min(4, int(os.environ.get("BGC_VERIFY_JOBS", "1"))))
+    draws = [(case, steps, seed) for case, steps in lessons.items()
+             for seed in (("trial-c", "trial-a") if case in DYNAMIC else (None,))]
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        captures = list(pool.map(trial, draws))
+    total = sum(map(len, captures))
+    examples = {}
+    for (case, _, seed), captured in zip(draws, captures, strict=True):
+        examples.setdefault(case, []).append(captured)
+    for case in DYNAMIC:
+        first, second = examples[case]
+        require(first != second, f"{case}: no contrasting evidence in the guided probes")
+    (ROOT / "out").mkdir(exist_ok=True)
+    (ROOT / "out/synthetic.json").write_text(json.dumps(examples, ensure_ascii=False) + "\n")
     print(f"PASS  {total} diagnostic steps including all dynamic variants")
 
 

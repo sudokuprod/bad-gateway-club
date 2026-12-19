@@ -4,15 +4,17 @@
 
 # Interactive DevOps training
 
-**Bad Gateway Club** is a local DevOps trainer with **39 Linux labs and 63 incident variants**. Diagnose HTTP failures, recover SQLite data, investigate release regressions and evaluate the cost and quality of AI services.
+**Bad Gateway Club** is a local DevOps trainer with **46 Linux labs and 92 incident variants**. Diagnose HTTP failures, recover SQLite data, investigate release regressions and evaluate the cost and quality of AI services.
 
 Each lab runs in its own Docker container. Work in a browser-based Bash terminal alongside live metrics, an evolving service map and a timeline. Optional guidance helps you interpret each observation. Automated checks send new requests and verify the outcome for customers, including what happens after a retry or a restart.
 
-## Try a 502 without Docker
+## Try a lab without Docker
+
+For the complete collection, run `python3 -B showcase.py` in the project folder. Open `out/showcase/index.html`. This single file includes 92 recordings with four probes each. Append `#lab=artifact` to investigate a release. Use the evidence to explain the mismatch, choose a repair and compare the result with the alternative. You can share the file with a colleague who only has a browser.
 
 Open [web/index.html](web/index.html) in a browser from your local copy of the project. **Compare responses** puts the order failure next to the health check. Follow the proxy log, propose a change and try the other recording with the same symptom. Both branches use synthetic Linux sessions.
 
-For a second exercise, search for [the model evaluation lab](docs/LEARNING.md#paths-and-transfer) by typing `evals`. Decide whether two versions with the same overall score should ship. You can also inspect recorded checks for all 39 incidents. These exercises leave your local practice history untouched.
+For a second exercise, search for [the model evaluation lab](docs/LEARNING.md#paths-and-transfer) by typing `evals`. Decide whether two versions with the same overall score should ship. You can also inspect recorded checks for all 46 incidents. These exercises leave your local practice history untouched.
 
 ## Quick start
 
@@ -52,9 +54,9 @@ Run `./bgc` for Checkout in your terminal, or `./bgc start checkout --session ni
 
 At the last step, choose **I’m stuck**. Ask how to use a tool, what to look for after a change or how to investigate a failed check. The examples use unrelated files. **Independent** hides the steps and keeps the same shell.
 
-## Fourteen practice paths
+## Eighteen practice paths
 
-Use **All labs** to choose a path or filter by skill and level. Search for a symptom, an HTTP code or an incident ID in either language. Each preview lists three recovery conditions. On small screens open **Search and filters**. Thirteen paths have three exercises. AI engineering has four. Between the first and last tickets you can reveal each command when you need it. The final ticket opens in Independent mode. Help remains available from the toolbar.
+Use **All labs** to choose a path or filter by skill and level. Search for a symptom, an HTTP code or an incident ID in either language. Each preview lists three recovery conditions. On small screens open **Search and filters**. Seventeen paths have three exercises. AI engineering has four. Between the first and last tickets you can reveal each command when you need it. The final ticket opens in Independent mode. Help remains available from the toolbar.
 
 | Path | What you will practice |
 | --- | --- |
@@ -71,6 +73,10 @@ Use **All labs** to choose a path or filter by skill and level. Search for a sym
 | **Under load** | Retire a replica, drain a queue after a burst and decide whether to stop a canary. |
 | **Infrastructure** | Investigate client trust, long-lived connections and file limits. |
 | **Consistency** | Read a recent update, audit a latency report and protect data during a rollback. |
+| **From CI to production** | Fit a build into its time budget, verify the running artifact and find the first broken release. |
+| **Shared resources** | Distinguish retained memory from open files, collect exited children and limit queue wait. |
+| **Database recovery** | Read a SQL plan, investigate a lock and reconcile restored payments with a journal. |
+| **A chain of failures** | Resolve a port collision while keeping reservations, protect accepted events on shutdown and compare payment snapshots. |
 | **AI engineering** | Control inference costs, compare languages, roll back a model safely and review an assistant’s advice. |
 
 ## Six ways to practice
@@ -111,7 +117,7 @@ In the `./bgc --web` catalogue, **My progress** separates a successful service c
 
 After relevant edits or reloads, the lab sends fresh traffic when Bash returns to the prompt. For Checkout, five different orders must survive creation and readback. A fresh pair of processes must also handle an order using the saved settings. Run `check` to measure the service yourself. Once a check finishes, `check --details` shows that result without sending new traffic.
 
-In 24 labs a second cause can produce the same ticket. **Try independently** preserves your work in the original lab. To discard an existing attempt and switch its cause from the host, use `./bgc reset receipt --shuffle` and rejoin with `./bgc shell receipt --web`. A regular reset keeps the cause.
+Each lab has two possible causes. After a probe, you can explain your diagnosis. When the main request works, compare the opening observation with the latest result and look for unmet recovery conditions. **Try independently** preserves your work in the original lab. To discard an existing attempt and switch its cause from the host, use `./bgc reset receipt --shuffle` and rejoin with `./bgc shell receipt --web`. A regular reset keeps the cause.
 
 ## AI engineering in DevOps
 
@@ -135,10 +141,10 @@ Check labelled measurements from two releases on the same examples. Both files b
 | Level | Search by incident ID |
 | --- | --- |
 | Beginner · 5 | `checkout`, `rates`, `stock`, `uploads`, `digest` |
-| Intermediate · 16 | `queue`, `space`, `prices`, `coupon`, `alerts`, `latency`, `probes`, `billing`, `clients`, `cutover`, `storage`, `profile`, `report`, `storefront`, `inference`, `evals` |
-| Advanced · 18 | `retries`, `deploy`, `ledger`, `events`, `delivery`, `rollout`, `papers`, `returns`, `receipt`, `drain`, `backlog`, `writers`, `canary`, `rollback`, `blindspot`, `flush`, `copilot`, `modelgate` |
+| Intermediate · 22 | `queue`, `space`, `prices`, `coupon`, `alerts`, `latency`, `probes`, `billing`, `clients`, `cutover`, `storage`, `profile`, `report`, `storefront`, `slowquery`, `regression`, `artifact`, `pipeline`, `zombies`, `starvation`, `inference`, `evals` |
+| Advanced · 19 | `retries`, `deploy`, `ledger`, `events`, `delivery`, `rollout`, `papers`, `returns`, `receipt`, `drain`, `backlog`, `writers`, `canary`, `rollback`, `blindspot`, `flush`, `backup`, `copilot`, `modelgate` |
 
-Open **All labs** to choose a new ticket. See the [39 recovery targets](docs/FIELD-GUIDE.md#choose-another-incident).
+Open **All labs** to choose a new ticket. See the [46 recovery targets](docs/FIELD-GUIDE.md#choose-another-incident).
 
 ## Switching labs and saving your work
 

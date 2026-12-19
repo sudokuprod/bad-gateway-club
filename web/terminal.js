@@ -32,6 +32,9 @@ window.createTerminal = function createTerminal(token, disconnect) {
   rail.append($(".report"), $("#feed"));
   // Keep the debrief reachable above the scrollable list of successful probes.
   $("#check-help").after($("#review"));
+  window.addEventListener("languagechange", () => {
+    if ($("#review").open) $("#review").scrollIntoView({block: "nearest"});
+  });
   $("#review").ontoggle = () => {
     if ($("#review").open) $("#review").scrollIntoView({block: "nearest"});
   };

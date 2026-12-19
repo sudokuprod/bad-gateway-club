@@ -11,16 +11,18 @@ window.bgcModes = (() => {
     challenge: ["Challenge", "Вызов"], review: ["Review", "Ревью"]
   };
   const skills = [
-    ["Linux", "Linux", "rates stock queue space events storage digest"],
+    ["Linux", "Linux", "rates stock queue space events storage digest zombies"],
     ["HTTP & routing", "HTTP и маршрутизация", "checkout uploads returns clients cutover storefront"],
-    ["Delivery guarantees", "Доставка и повторы", "delivery papers retries receipt backlog flush"],
-    ["Data integrity", "Целостность данных", "ledger billing writers profile prices coupon"],
+    ["Delivery guarantees", "Доставка и повторы", "delivery papers retries receipt backlog flush starvation"],
+    ["Data integrity", "Целостность данных", "ledger billing writers profile prices coupon slowquery backup"],
     ["Observability", "Наблюдаемость", "alerts latency report probes blindspot"],
-    ["Safe releases", "Безопасный релиз", "rollout deploy drain canary rollback"],
+    ["Safe releases", "Безопасный релиз", "rollout deploy drain canary rollback pipeline artifact regression"],
     ["AI operations", "Эксплуатация ИИ", "inference evals copilot modelgate"]
   ];
   const changedCause = (id, facts, library) => library?.dynamic?.includes(id) &&
-    facts.includes(["delivery", "retries", "probes"].includes(id) ? "alternate" : "replay");
+    facts.includes(["delivery", "retries", "probes", "returns", "rates", "stock",
+      "space", "events", "uploads", "queue", "prices", "rollout", "papers", "coupon",
+      "alerts", "latency", "deploy", "ledger"].includes(id) ? "alternate" : "replay");
 
   // Wait for two other distinct recoveries. A fresh replay requires the
   // original sandbox and must never take over an existing second attempt.
@@ -394,6 +396,18 @@ window.bgcModes = (() => {
     lines.push(statusLine);
     // Keep diagnostic rows out of a failing attempt, even in the downloaded file.
     if (completed(data)) {
+      const diagnosis = TRAINING[data.case]?.evidence[Number(isRussian())]?.[data.contrast];
+      const details = [];
+      if (data.opening) {
+        details.push(local("Before · ", "До · ") + proofText(data.opening));
+        details.push(local("Now · ", "Сейчас · ") + proofText(data.latest.checks[0].detail));
+      }
+      if (diagnosis && $("#live-proof").dataset.proven)
+        details.push(local("Supporting observation · ", "Наблюдение · ") + diagnosis);
+      for (const detail of details) {
+        evidence.append(element("span", detail));
+        lines.push(detail);
+      }
       for (const check of data.latest.checks) {
         const name = proofText(check.name);
         lines.push(name);

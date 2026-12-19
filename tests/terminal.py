@@ -64,7 +64,7 @@ class Terminal:
 @contextlib.contextmanager
 def checkout(columns, *, workspace=False, case="checkout"):
     session = [case, "--session", "pty-" + secrets.token_hex(6)]
-    flags = ["--seed", "trial-c"] if case == "checkout" else []
+    flags = ["--seed", "trial-c"]
     if not workspace:
         flags.append("--plain")
     env = os.environ.copy()

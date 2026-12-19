@@ -107,7 +107,7 @@ body:has(#console.wide) { overflow: hidden }
 .workspace #verdict.pass { color: var(--good) }
 .workspace #check-help { margin: .75rem 0 0; font-size: .95rem }
 .workspace #source { font: .82rem/1.5 var(--mono); margin: .5rem 0 }
-.workspace #source:has(+ #check-help:not([hidden])) { display: none }
+.workspace #source:has(~ #check-help:not([hidden])) { display: none }
 .workspace table,.workspace tbody { display: block }
 .workspace thead { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden }
 .workspace tr { display: grid; grid-template-columns: 1fr auto; gap: .15rem .5rem; padding: .5rem 0; border-top: 1px solid var(--line) }
@@ -115,6 +115,7 @@ body:has(#console.wide) { overflow: hidden }
 #compare-checkouts dd { margin: .25rem 0 1rem; line-height: 1.45 }
 .workspace #review summary { padding-block: .65rem; color: var(--good) }
 .workspace #review p { padding-bottom: 1rem }
+.workspace .report:has(#review[open]) :is(#comparison, #live-proof) { display:none }
 .workspace #review[open] { scroll-margin-block: .5rem }
 .workspace td { display: block; padding: 0; width: auto; border: 0; font-size: .94rem }
 .workspace td:first-child { grid-column: 2; grid-row: 1; font-size: .83rem }

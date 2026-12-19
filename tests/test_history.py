@@ -23,6 +23,19 @@ class History(unittest.TestCase):
     def setUp(self):
         self.enterContext(contextlib.chdir(self.enterContext(tempfile.TemporaryDirectory())))
 
+    def test_start_signal_is_preserved_but_hidden_until_primary_recovers(self):
+        history.record("start", "Request failed", opening="GET /orders · 502")
+        self.assertNotIn("opening", history.state("checkout"))
+        inputs = history.fingerprint("checkout")
+        history.record("check", "Fail", report=report(), inputs=inputs)
+        self.assertNotIn("opening", history.state("checkout"))
+        for _ in range(60):
+            history.record("note", "Note added")
+        history.record("restored", "OK", report=report(200), inputs=inputs)
+        self.assertEqual(history.state("checkout")["opening"], "GET /orders · 502")
+        history.record("edit", "Settings changed")
+        self.assertNotIn("opening", history.state("checkout"))
+
     def test_attempt_journal_allows_appends_but_invalidates_on_hard_links(self):
         journal = Path("attempts.ndjson")
         journal.touch()
