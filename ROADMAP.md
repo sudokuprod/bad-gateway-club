@@ -6,11 +6,11 @@ An engineer should be able to restore an unfamiliar service and point to evidenc
 
 ## Current scope and acceptance goals
 
-There are 35 labs, 55 incident variants and ten paths. Two causes of the same ticket count as one lab. The middle column describes this build. The last column defines how to evaluate future work.
+There are 39 labs, 63 incident variants and fourteen paths. Two causes of the same ticket count as one lab. The middle column describes this build. The last column defines how to evaluate future work.
 
 | Track | Available locally | Next acceptance goal |
 | --- | --- | --- |
-| 01 · Dynamic causes | 20 labs support two causes. The same model release can hide two different admission errors. Replaying a single change in quality isolates them. | Give the remaining 15 labs distinct causes and document a discriminating observation for each. |
+| 01 · Dynamic causes | 24 labs support two causes. The same model release can hide two different admission errors. Replaying a single change in quality isolates them. | Give the remaining 15 labs distinct causes and document a discriminating observation for each. |
 | 02 · Recovery checks | Checks reject duplicate or lost requests even when traffic returns to the previous model. Both valid rollback strategies pass. The desk refreshes promptly after terminal activity. | Track false passes, false rejections and time to feedback independently across all cases. |
 | 03 · Live metrics | Pin a 30-second sample and compare six readings. In checkout, `wave` sends 12 pairs of writes and reads in three phases. Timings are descriptive. A correct order must match its original payload. | Compare runs by phase, retain a reference run locally and replay the same arrival pattern against a queue. |
 | 04 · Service topology | Inspect each order’s POST and GET responses. Move from a service on the map to its requests and back. The model rollout inspector shows which version completed each request. | Correlate the individual hops through a proxy and an order service across a process restart using a temporary synthetic key. |

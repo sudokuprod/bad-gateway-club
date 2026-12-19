@@ -73,6 +73,11 @@ async function run(browser) {
     })));
   await click("[data-lang=en]");
   assert.equal(await text("#output"), rawOutput);
+  await click("#compare-response");
+  assert.match(await text("#output"), /HTTP 200/);
+  assert.match(await text("#compare-result"), /orders 502.*health 200/);
+  await click("#compare-response");
+  assert.match(await text("#output"), /ConnectionRefusedError|RemoteDisconnected/);
   await click("#theme");
   await click("[data-key=log]");
   await shot("night");
@@ -114,6 +119,10 @@ async function run(browser) {
   await click("#retry");
   await click("#lab-mode");
   assert.equal(await text("#start"), "./bgc start checkout");
+  await click("[data-copy=guided-launch]");
+  assert.equal(await page.evaluate(() => copied), "./bgc --web");
+  assert.equal(await page.locator("#reader-criteria [data-outcome]").count(), 0);
+  assert.match(await text("#reader-criteria"), /Not run/);
   await click("#with-web");
   await click("[data-copy=start]");
   assert.equal(await page.evaluate(() => copied), "./bgc start checkout --web");
@@ -132,6 +141,7 @@ async function run(browser) {
   assert.match(await text("#checks"), /Saved route/);
   await click("[data-phase='1']");
   assert.equal(await text("#title"), "Checkout restored");
+  assert.equal(await page.locator('#reader-criteria [data-outcome="pass"]').count(), 3);
   assert.match(await page.title(), /^Checkout restored/);
   await click("#history summary");
   assert.match(await text("#events-list"), /Cold start passed/);
@@ -143,15 +153,39 @@ async function run(browser) {
   await page.keyboard.press("Home");
   await page.keyboard.press("ArrowDown");
   assert.equal(await page.evaluate(() => document.activeElement.dataset.id), "rates");
+  await page.fill("#reader-query", "unmatched-404");
+  assert(await page.locator("#reader-empty").isVisible());
+  await page.fill("#reader-query", "evals");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await page.locator("#quality-trial").waitFor();
+  await click("#split-results");
+  assert((await text(".quality-rows")).includes("RU6/10"));
+  await click("#ship");
+  assert.match(await text("#quality-verdict"), /Check the threshold/);
+  await click("#hold");
+  assert.match(await text("#quality-verdict"), /Correct/);
+  await click("#swap-trial");
+  await click("#split-results");
+  await click("#ship");
+  assert.match(await text("#quality-verdict"), /Correct/);
+  await click("[data-lang=ru]");
+  assert.match(await text("#quality-verdict"), /Верно/);
+  await audit("quality");
+  await shot("quality-ru");
+  await click("[data-lang=en]");
+  await page.fill("#reader-query", "");
   const cases = await page.evaluate(() => Object.keys(INCIDENTS).filter(id => id !== "checkout"));
   assert.deepEqual(cases.sort(), [
-    "alerts","backlog","billing","canary","clients","copilot","coupon","cutover","delivery","deploy","drain",
-    "evals","events","inference","latency","ledger","modelgate","papers","prices","probes","profile","queue","rates",
-    "receipt","report","retries","returns","rollback","rollout","space","stock","storage","uploads","writers"
+    "alerts","backlog","billing","blindspot","canary","clients","copilot","coupon","cutover","delivery","deploy","digest","drain",
+    "evals","events","flush","inference","latency","ledger","modelgate","papers","prices","probes","profile","queue","rates",
+    "receipt","report","retries","returns","rollback","rollout","space","stock","storage","storefront","uploads","writers"
   ]);
   for (const caseId of cases) {
     await click("[data-id=" + caseId + "]");
     assert.equal(await text("#start"), "./bgc start " + caseId + " --web");
+    assert.equal(await page.locator("#reader-criteria li").count(), 3);
+    assert.equal(await text("#full-goal p"), await page.evaluate(id => INCIDENTS[id].goal, caseId));
     assert.equal(await page.locator("#checks tr").count(), 1);
     assert(await page.locator("[data-id=" + caseId + "] svg").evaluate(el => el.getBBox().width > 0));
     await click("[data-phase='1']");
@@ -231,7 +265,7 @@ async function run(browser) {
     assert.equal((await page.request.post(source)).status(),501);
   }
   assert.deepEqual(errors,[]);
-  console.log("PASS 35 cases, replay branches, recovery, hints, keyboard, imports, 320–1366, large text, file access");
+  console.log("PASS 39 cases, replay branches, recovery, hints, keyboard, imports, 320–1366, large text, file access");
   await page.close();
 }
 

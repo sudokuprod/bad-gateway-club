@@ -113,14 +113,18 @@ Run `./bgc list` on the host. Use `./bgc start prices --web` to investigate stal
 | `report` | Latency improves as complaints grow | Measure nearest-rank p95 for timed successes, the overall error rate and missing durations. |
 | `canary` | A release hurts a small group | Halt promotion at 5% errors on the new version, counting timeouts. Keep stable traffic serving and allow healthy releases. |
 | `rollback` | Updates vanish after rollback | Both API versions read each saved name. Preferences survive concurrent edits and rollback. |
+| `storefront` | The shopper sees another cart | Check both visit orders, update the first cart, keep two cache hits and return no items for an unknown shop. |
+| `blindspot` | A dashboard goes quiet during an outage | Track failed requests, distinguish one late interval from sustained loss and page again after recovery. |
+| `digest` | The scheduled shift summary is empty | Match the IDs and totals of both shifts in a clean process. Preserve the journal and survive a rerun. |
+| `flush` | Events vanish at shutdown | Persist three accepted IDs at either stop point. Reject late work and handle retries in a fresh process without duplicates. |
 | `inference` | AI summaries exceed budget | Retain the measured signal and source within 800 ms and 12 credits per summary. |
 | `evals` | A weaker model passed review | Require four distinct examples and 75% success per language. Allow qualifying releases. |
 | `modelgate` | A model rollout hurt one language | Protect requests across the switch. [Inspect the canary](#inspect-a-model-canary) and keep healthy candidates moving. |
 | `copilot` | AI suggests an unsupported action | Withhold unsupported advice, allow verified diagnostics and require human approval for justified changes. |
 
-`checkout`, `delivery`, `probes`, `retries` and the last 16 cases in the table (starting with `receipt`) each have two possible causes. For a repeatable draw use `./bgc start inference --seed monday`. An unseeded fresh start can repeat a previous draw. To switch causes after saving your work, run `./bgc reset inference --shuffle`, then `./bgc shell inference --web`.
+`checkout`, `delivery`, `probes`, `retries` and the last 20 cases in the table (starting with `receipt`) each have two possible causes. For a repeatable draw use `./bgc start inference --seed monday`. An unseeded fresh start can repeat a previous draw. To switch causes after saving your work, run `./bgc reset inference --shuffle`, then `./bgc shell inference --web`.
 
-Each new `latency` or `ledger` attempt draws fresh data. You may recognise the incident and still need to measure it again. The [interview guide](INTERVIEW.md) suggests follow-up questions for On-call signals and Safe releases. See [learning design](LEARNING.md) for all 35 incidents.
+Each new `latency` or `ledger` attempt draws fresh data. You may recognise the incident and still need to measure it again. The [interview guide](INTERVIEW.md) suggests follow-up questions for On-call signals and Safe releases. See [learning design](LEARNING.md) for all 39 incidents.
 
 The desk identifies checks repeated after a fresh start. Rates, queue, events and space focus on the live service. Rates and queue also validate saved settings. An open prerequisite can leave the cold test pending. A fresh start proves that a new operation works with saved configuration. This test does not migrate historical data.
 

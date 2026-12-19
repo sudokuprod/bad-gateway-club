@@ -11,11 +11,11 @@ window.bgcModes = (() => {
     challenge: ["Challenge", "Вызов"], review: ["Review", "Ревью"]
   };
   const skills = [
-    ["Linux", "Linux", "rates stock queue space events storage"],
-    ["HTTP & routing", "HTTP и маршрутизация", "checkout uploads returns clients cutover"],
-    ["Delivery guarantees", "Доставка и повторы", "delivery papers retries receipt backlog"],
+    ["Linux", "Linux", "rates stock queue space events storage digest"],
+    ["HTTP & routing", "HTTP и маршрутизация", "checkout uploads returns clients cutover storefront"],
+    ["Delivery guarantees", "Доставка и повторы", "delivery papers retries receipt backlog flush"],
     ["Data integrity", "Целостность данных", "ledger billing writers profile prices coupon"],
-    ["Observability", "Наблюдаемость", "alerts latency report probes"],
+    ["Observability", "Наблюдаемость", "alerts latency report probes blindspot"],
     ["Safe releases", "Безопасный релиз", "rollout deploy drain canary rollback"],
     ["AI operations", "Эксплуатация ИИ", "inference evals copilot modelgate"]
   ];
@@ -114,10 +114,20 @@ window.bgcModes = (() => {
     guide.append(text("p", "Solo means no built-in help before the first pass. New counts independent first attempts and independent replays with a different cause. Older attempts may lack this information.",
       "Без помощи — до первой успешной проверки не было встроенных подсказок. Новое — самостоятельное решение с первой попытки или повтор с другой причиной. Для старых попыток часть данных недоступна."));
     const revisit = due(library);
-    const transfer = facts.receipt?.includes("recovered") && !facts.billing &&
-      !library.blocked.includes("billing") && !library.running.includes("billing");
+    // Only suggest a transfer to an unseen case. A replay has its own evidence.
+    const transfer = [
+      ["receipt", "billing", "Which ID survives a retry?", "Какой ID сохраняется при повторе?"],
+      ["storefront", "prices", "Can you tell an old value from another customer’s value?", "Как отличить старую цену от чужого значения?"],
+      ["blindspot", "report", "Which requests are missing from the denominator?", "Какие запросы выпали из знаменателя?"],
+      ["digest", "ledger", "What independent record proves completeness?", "По чему независимо проверить полноту?"],
+      ["flush", "billing", "What must a retry never charge twice?", "За что при повторе нельзя списать деньги дважды?"],
+      ["space", "events", "Which resource stays open between requests?", "Какой ресурс остаётся открытым между запросами?"],
+      ["report", "canary", "Which requests decide whether a rollout is safe?", "По каким запросам решать судьбу релиза?"]
+    ].find(([source, target]) => facts[source]?.includes("recovered") && cases.includes(target) &&
+      !facts[target] && !library.attempts.some(a => a.case === target) &&
+      !library.blocked.includes(target) && !library.running.includes(target));
     const first = !Object.keys(facts).length && !library.running.length && !library.blocked.includes("checkout");
-    const suggestion = first ? {id:"checkout", priority:2} : transfer ? {id:"billing", priority:0} :
+    const suggestion = first ? {id:"checkout", priority:2} : transfer ? {id:transfer[1], priority:0} :
       next.sort((a,b) => a.priority - b.priority)[0];
     if (revisit) {
       body.append(element("h3", local("Revisit · ", "Повтор · ") + ticket(revisit).title),
@@ -131,7 +141,7 @@ window.bgcModes = (() => {
       replay.id = "spaced-replay";
       body.append(replay);
     } else if (suggestion) {
-      body.append(transfer ? text("h3","Apply the skill to billing","Проверьте навык на биллинге") :
+      body.append(transfer ? text("h3",transfer[2],transfer[3]) :
         text("h3", "Next lab", "Следующее задание"),
         element("p", ticket(suggestion.id).impact),
         action(ticket(suggestion.id).title, () => {
@@ -474,5 +484,5 @@ window.bgcModes = (() => {
     reportButton.hidden = false;
     updateReportLabel();
   }
-  return {catalogue, mount, observe, setRound};
+  return {catalogue, mount, observe, setRound, skills};
 })();

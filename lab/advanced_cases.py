@@ -1,4 +1,4 @@
-"""Bilingual briefs and paired experiments for the twelve reliability labs."""
+"""Bilingual briefs and paired experiments for the reliability labs."""
 
 CASES = {}
 RU = {}
@@ -357,4 +357,100 @@ TRANSLATIONS.update({
     "Both versions read the new name": "Обе версии читают новое имя",
     "Concurrent preferences": "Параллельное изменение настроек",
     "Keep both changes when the order of writes changes": "Сохраните обе правки при смене порядка записи",
+})
+
+
+_register("storefront", 2, (
+    "Someone else’s cart",
+    "Both shops return 200. A Bay shopper sees tea from Hill instead of pears.",
+    "Keep the carts separate in both visit orders, including after an edit. Return nothing for unknown shops and keep two cache hits per run.",
+    "Read the first three rows. Which two shops used the same cart ID?",
+    "Bay now goes first. Does the wrong item follow the shop or the order of visits?",
+    "Find the first wrong read in logs. Was the backend correct? Was this a hit?",
+    "Predict the fourth and fifth items after the first shopper adds milk. Which read should reuse data?",
+    "Why can switching off the cache hide the symptom? How would you distinguish a stale cart from a different shopper’s cart?",
+), (
+    "Чужая корзина",
+    "Оба магазина отвечают 200. Покупатель Bay видит чай из Hill вместо груш.",
+    "Разделите корзины при любом порядке посещений и после правки. Неизвестный магазин не получает данных. Сохраните два попадания в кеш за опыт.",
+    "Сравните первые три строки. Какие магазины использовали один номер корзины?",
+    "Теперь первым идёт Bay. Ошибка привязана к магазину или к порядку посещений?",
+    "Найдите первое неверное чтение в logs. Куда направлен запрос? Было ли попадание в кеш?",
+    "Первый покупатель добавил молоко. Предскажите четвёртый и пятый ответы. Какой можно взять из кеша?",
+    "Почему отключение кеша может скрыть симптом? Как отличить старую версию корзины от чужой?",
+))
+
+_register("blindspot", 3, (
+    "A silent dashboard",
+    "Orders are failing, but the dashboard shows no errors.",
+    "Count failed requests. Page once per error episode or two consecutive missing windows. Tolerate a single gap and detect a relapse.",
+    "Each row lists ingress requests, measured responses and errors. What does the first row actually cover?",
+    "The control starts with a single gap. Compare it with the longer gap near the end.",
+    "Compare ingress, feed and measured for the same minute. Where does the count first change?",
+    "Predict the page minutes for two bad windows, a recovery and a new failure.",
+    "How could an apparently perfect error rate coincide with a complete outage? Which independent count would you keep?",
+), (
+    "График замолчал",
+    "Заказы по-прежнему падают, а на графике больше нет ошибок.",
+    "Учтите ошибки. Поднимайте одну тревогу при сбое или двух пропусках подряд. Пропустите одиночный разрыв и заметьте новый сбой после восстановления.",
+    "В строке число входящих запросов, измеренных ответов и ошибок. Что попало в первое измерение?",
+    "В начале пропущена одна минута. Сравните с длинным разрывом ближе к концу.",
+    "Сопоставьте ingress, feed и measured за одну минуту. На каком шаге изменилось число запросов?",
+    "Предскажите минуты тревог для двух плохих окон, восстановления и нового сбоя.",
+    "Как нулевая доля ошибок может совпасть с полным отказом? Какой независимый счётчик вы бы оставили?",
+))
+
+_register("digest", 1, (
+    "Missing shift summary",
+    "The manual job finds the orders. The scheduled job publishes an empty summary.",
+    "Produce both shift totals in a clean process. Count each order once on rerun and leave the journal intact.",
+    "Compare manual and scheduled. Which order IDs should appear in the morning shift?",
+    "The two probe runs each retain just one part of the manual environment. Which one finds the orders?",
+    "Read cwd and SHIFT_ROOT in logs for each probe. What else changed between the two runs?",
+    "Predict the totals for am, am, pm. What would an empty environment change?",
+    "Which assumptions about the launch directory and environment can a successful manual run hide? How did you exclude duplicates?",
+), (
+    "Пропала сводка за смену",
+    "Вручную заказы попадают в сводку. По расписанию приходит пустой отчёт.",
+    "Получите итоги обеих смен в чистом процессе. При повторе учтите каждый заказ один раз и сохраните исходный журнал.",
+    "Сравните manual и scheduled. Какие номера заказов должны попасть в утреннюю смену?",
+    "В каждом запуске probe сохранено одно условие ручного запуска. В каком из них нашлись заказы?",
+    "Сверьте cwd и SHIFT_ROOT в logs для двух запусков probe. Что ещё изменилось?",
+    "Предскажите суммы для am, am, pm. Что изменится при пустом окружении?",
+    "Какие зависимости от каталога и окружения скрывал ручной запуск? Как вы исключили дубли?",
+))
+
+_register("flush", 3, (
+    "Lost on shutdown",
+    "Three events were acknowledged before the update. They are missing from the journal after shutdown.",
+    "Keep all three IDs across both stop points. Refuse work during shutdown and replay once in a new worker without duplicates.",
+    "Compare accepted and saved before looking at replay. Can a successful retry hide loss?",
+    "The worker now stops at checkpoint instead of intake. Which IDs survived before replay?",
+    "Follow pending, staged and committed in logs. What remained in memory at each stop?",
+    "Predict saved and replay after a stop with three accepted events and one late request.",
+    "When is an acknowledgement safe during a graceful stop? What extra guarantee would a sudden crash require?",
+), (
+    "Потеря при остановке",
+    "Перед обновлением обработчик подтвердил три события. После остановки их нет в журнале.",
+    "Сохраните три ID в обеих точках остановки. Закройте приём на время завершения и повторите доставку в новом процессе без дублей.",
+    "Сначала сопоставьте accepted и saved. Может ли успешный повтор в replay скрыть потерю?",
+    "Теперь процесс завершается на этапе checkpoint. Какие ID сохранились до повтора?",
+    "Проследите за pending, staged и committed в logs. Что оставалось в памяти при каждой остановке?",
+    "Предскажите saved и replay для трёх принятых событий и одного опоздавшего запроса.",
+    "Когда безопасно подтвердить приём при штатной остановке? Чего ещё потребует аварийное завершение?",
+))
+
+TRANSLATIONS.update({
+    "Cart contents": "Содержимое корзин", "Wrong cart returned": "Вернулась чужая корзина",
+    "Both carts isolated": "Корзины разделены", "Cache reuse": "Повторное чтение из кеша",
+    "Two cache hits in each shopping sequence": "Два попадания в кеш в каждом опыте",
+    "Request coverage": "Охват запросов", "Failed requests missing": "Пропали запросы с ошибками",
+    "Each measured failure is visible": "Все измеренные ошибки видны", "Alert transitions": "Переходы тревоги",
+    "Page once per error episode or sustained gap": "Одна тревога на каждый сбой или длительный пропуск",
+    "Scheduled summary": "Сводка по расписанию", "Shift summary missing": "Нет сводки за смену",
+    "Both shifts published": "Обе сводки выпущены", "Shift totals": "Итоги смен",
+    "Match each order once and preserve the source journal": "Учтите каждый заказ один раз и сохраните исходный журнал",
+    "Shutdown journal": "Журнал после остановки", "Acknowledged events lost": "Потеряны подтверждённые события",
+    "Every accepted event persisted": "Все принятые события сохранены", "Restart replay": "Повтор после запуска",
+    "Reject late intake and handle retries once in a new worker": "Отклоните поздний запрос и обработайте повторы без дублей в новом процессе",
 })

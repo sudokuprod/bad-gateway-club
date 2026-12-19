@@ -16,6 +16,10 @@ from catalog import checkout_draw
 # The two draws expose the same customer symptom via different mechanisms.
 # The lab never grades these switches directly.
 OPTIONS = {
+    "storefront": dict(route=("shop", "first"), cache=("shared", "scoped", "partitioned", "off")),
+    "blindspot": dict(source=("idle", "live"), include=("success", "all"), gap=("alert", "ignore")),
+    "digest": dict(path=("shell", "cwd", "fixed"), publish=("replace", "append")),
+    "flush": dict(ack=("queued", "staged"), stop=("drain", "discard", "open"), retry=("unique", "append")),
     "receipt": dict(identify=("attempt", "order", "sku"), journal=("memory", "durable")),
     "billing": dict(group=("route", "attempt", "event"), rate=("first", "event", "latest")),
     "drain": dict(drain=("kill", "grace", "finish"), join=("boot", "ready", "never")),
@@ -31,6 +35,10 @@ OPTIONS = {
 }
 
 FAULTS = {
+    "storefront": (("first", "scoped"), ("shop", "shared")),
+    "blindspot": (("idle", "all", "alert"), ("live", "success", "alert")),
+    "digest": (("shell", "replace"), ("cwd", "replace")),
+    "flush": (("queued", "drain", "unique"), ("staged", "discard", "unique")),
     "receipt": (("order", "memory"), ("attempt", "durable")),
     "billing": (("attempt", "event"), ("event", "latest")),
     "drain": (("kill", "ready"), ("finish", "boot")),
@@ -46,6 +54,11 @@ FAULTS = {
 }
 
 NOTES = {
+    "storefront": "Hill sells tea, Bay sells pears. The first shopper adds milk after three reads. "
+                  "Scoped keys include the shop. Partitioned stores keep separate caches.",
+    "blindspot": "Rows: [ingress, measured, errors]. A page starts on errors or two consecutive missing windows.",
+    "digest": "Each child runs am, am, pm. Only the manual job is guaranteed both app cwd and SHIFT_ROOT.",
+    "flush": "The child stops after intake or checkpoint. Only staged work can drain. A new child retries the batch.",
     "receipt": "The worker exits after dispatch. The retry has a new attempt ID. Each run has its own journal.",
     "billing": "Replay. The tariff changes from 2 to 4 cents at minute 60. Route names may repeat.",
     "drain": "Replay. Old work ends at tick 2 or 4. Grace lasts 2 ticks. Green boots at tick 1 and is ready at 3.",
@@ -119,6 +132,14 @@ def ready(case, fetch):
     """Require the advertised failing observation, not an arbitrary non-200."""
     result = _request(fetch, case, "incident")
     try:
+        if case == "storefront":
+            return result["reads"][:2] == [["hill", result["id"]+"-tea"], ["bay", result["id"]+"-tea"]]
+        if case == "blindspot":
+            return result["windows"][0][2] in (0, None) and [0, "errors"] not in result["pages"]
+        if case == "digest":
+            return len(result["manual"]) == 2 and result["scheduled"] == []
+        if case == "flush":
+            return len(result["accepted"]) == 3 and not result["saved"] and len(set(result["workers"])) == 2
         if case == "receipt":
             return result["warehouse"].count(result["id"]+"-A") == 2 and len(set(result["workers"])) == 2
         if case == "billing":
@@ -234,7 +255,43 @@ def _rollback(row, control):
             row["new_reader"] == name and row["theme"] == "dark" and row["revisions"] == [first, last])
 
 
+def _shops(row, control):
+    hill, bay = ["hill", row["id"]+"-tea"], ["bay", row["id"]+"-pear"]
+    a, b = (bay, hill) if control else (hill, bay)
+    return row["reads"] == [a, b, a, [a[0], a[1]+"+milk"], b, ["unknown", None]]
+
+
+def _digest(row):
+    key = row["id"]
+    amount = 10 + sum(key.encode()) % 90
+    expected = [["am", [key+"-1", key+"-2"], amount+7], ["pm", [key+"-3"], 9]]
+    return (row["scheduled"] == row["probe"] == row["manual"] == expected
+            and row["unchanged"] is True and row["orders"] == [
+                ["am", key+"-1", amount], ["am", key+"-2", 7], ["pm", key+"-3", 9]])
+
+
+def _windows(row, control):
+    n = 4 + int(hashlib.sha256(row["id"].encode()).hexdigest()[:4], 16) % 4
+    bad, ok, absent = [n, n, 2], [5, 5, 0], [5, 0, None]
+    expected = ([absent, ok, bad, bad, ok, absent, absent, absent, ok, bad] if control
+                else [bad, ok, absent, absent, ok, bad])
+    return row["windows"] == expected
+
+
 def _checks(case, live, control, fetch):
+    both = (live, control)
+    if case == "storefront":
+        return (_shops(live, False) and _shops(control, True), all(r["hits"] == 2 for r in both))
+    if case == "blindspot":
+        return (_windows(live, False) and _windows(control, True),
+                live["pages"] == [[0, "errors"], [3, "missing"], [5, "errors"]]
+                and control["pages"] == [[2, "errors"], [6, "missing"], [9, "errors"]])
+    if case == "digest":
+        return (all(len(r["scheduled"]) == 2 for r in both), all(_digest(r) for r in both))
+    if case == "flush":
+        return (all(r["accepted"] == r["saved"] == [r["id"]+s for s in ("-1", "-2", "-3")] for r in both),
+                all(r["late"] is False and r["replay"] == r["saved"] and len(set(r["workers"])) == 2
+                    for r in both) and live["phase"] == "intake" and control["phase"] == "checkpoint")
     if case == "receipt":
         a, b = _receipt(live, False), _receipt(control, True)
         return a[0], a[1] and b[0] and b[1], a[2] and b[2]
@@ -273,6 +330,14 @@ def _checks(case, live, control, fetch):
 # Exact strings are localized by advanced_cases. Public output uses only the
 # first row until the learner requests the underlying checks.
 LABELS = {
+    "storefront": ("Cart contents", "Wrong cart returned", "Both carts isolated",
+                   ("Cache reuse", "Two cache hits in each shopping sequence")),
+    "blindspot": ("Request coverage", "Failed requests missing", "Each measured failure is visible",
+                  ("Alert transitions", "Page once per error episode or sustained gap")),
+    "digest": ("Scheduled summary", "Shift summary missing", "Both shifts published",
+               ("Shift totals", "Match each order once and preserve the source journal")),
+    "flush": ("Shutdown journal", "Acknowledged events lost", "Every accepted event persisted",
+              ("Restart replay", "Reject late intake and handle retries once in a new worker")),
     "receipt": ("Shipment after restart", "Order repeated at the warehouse", "One shipment after restart",
                 ("Second purchase", "Both same-item purchases must retain separate original receipts"),
                 ("Worker restart", "The receipt journal must survive a change of worker PID")),

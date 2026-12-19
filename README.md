@@ -4,9 +4,15 @@
 
 # Interactive DevOps training
 
-**Bad Gateway Club** is a local DevOps trainer with **35 Linux labs and 55 incident variants**. Diagnose HTTP failures, recover SQLite data, investigate release regressions and evaluate the cost and quality of AI services.
+**Bad Gateway Club** is a local DevOps trainer with **39 Linux labs and 63 incident variants**. Diagnose HTTP failures, recover SQLite data, investigate release regressions and evaluate the cost and quality of AI services.
 
 Each lab runs in its own Docker container. Work in a browser-based Bash terminal alongside live metrics, an evolving service map and a timeline. Optional guidance helps you interpret each observation. Automated checks send new requests and verify the outcome for customers, including what happens after a retry or a restart.
+
+## Try a 502 without Docker
+
+Open [web/index.html](web/index.html) in a browser from your local copy of the project. **Compare responses** puts the order failure next to the health check. Follow the proxy log, propose a change and try the other recording with the same symptom. Both branches use synthetic Linux sessions.
+
+For a second exercise, search for [the model evaluation lab](docs/LEARNING.md#paths-and-transfer) by typing `evals`. Decide whether two versions with the same overall score should ship. You can also inspect recorded checks for all 39 incidents. These exercises leave your local practice history untouched.
 
 ## Quick start
 
@@ -46,13 +52,17 @@ Run `./bgc` for Checkout in your terminal, or `./bgc start checkout --session ni
 
 At the last step, choose **I’m stuck**. Ask how to use a tool, what to look for after a change or how to investigate a failed check. The examples use unrelated files. **Independent** hides the steps and keeps the same shell.
 
-## Ten practice paths
+## Fourteen practice paths
 
-Open **All labs** to choose a path. Nine paths have three exercises. AI engineering has four. Between the first and last tickets you can reveal each command when you need it. The final ticket opens in Independent mode. Help remains available from the toolbar.
+Use **All labs** to choose a path or filter by skill and level. Search for a symptom, an HTTP code or an incident ID in either language. Each preview lists three recovery conditions. On small screens open **Search and filters**. Thirteen paths have three exercises. AI engineering has four. Between the first and last tickets you can reveal each command when you need it. The final ticket opens in Independent mode. Help remains available from the toolbar.
 
 | Path | What you will practice |
 | --- | --- |
 | **First shift** | Investigate a 502, compare small and large uploads, then handle the same 502 with a different cause in a separate lab. |
+| **Linux on call** | Restore access to a file and a queue, then recover disk space while services stay up. |
+| **Can you trust a 200?** | Test a price update and a profile edit, then check whether the latency report covers the right traffic. |
+| **Jobs and shutdown** | Compare shift summaries, track open files between batches and verify a worker shutdown. |
+| **Storefront release** | Separate two carts, detect a blind spot in the dashboard and decide whether to promote the release. |
 | **Lost replies** | Follow a return, a repeated shipment and an invoice that goes missing between acceptance and delivery. |
 | **Edge cases** | Test a missing endpoint, an early coupon expiry and a service that fails every fourth request. |
 | **On-call signals** | Replay an alert, reconstruct p95 from a fresh access log and explain nine upstream calls for one request. |
@@ -101,7 +111,7 @@ In the `./bgc --web` catalogue, **My progress** separates a successful service c
 
 After relevant edits or reloads, the lab sends fresh traffic when Bash returns to the prompt. For Checkout, five different orders must survive creation and readback. A fresh pair of processes must also handle an order using the saved settings. Run `check` to measure the service yourself. Once a check finishes, `check --details` shows that result without sending new traffic.
 
-In 20 labs a second cause can produce the same ticket. **Try independently** preserves your work in the original lab. To discard an existing attempt and switch its cause from the host, use `./bgc reset receipt --shuffle` and rejoin with `./bgc shell receipt --web`. A regular reset keeps the cause.
+In 24 labs a second cause can produce the same ticket. **Try independently** preserves your work in the original lab. To discard an existing attempt and switch its cause from the host, use `./bgc reset receipt --shuffle` and rejoin with `./bgc shell receipt --web`. A regular reset keeps the cause.
 
 ## AI engineering in DevOps
 
@@ -122,13 +132,13 @@ Check labelled measurements from two releases on the same examples. Both files b
 
 ## Labs by difficulty
 
-| Level | Try investigating |
+| Level | Search by incident ID |
 | --- | --- |
-| Beginner | Checkout failures, missing shipping quotes, unreachable stock, rejected uploads |
-| Intermediate | A stalled print queue, a full disk after cleanup, stale prices behind a 200, early coupon expiry, missed alerts, an empty p95 report, API restarts |
-| Advanced | A growing file count, duplicate shipments, another 502 on returns, intermittent order failures, missing invoices, retry amplification, overlapping deployments, ledger recovery |
+| Beginner · 5 | `checkout`, `rates`, `stock`, `uploads`, `digest` |
+| Intermediate · 16 | `queue`, `space`, `prices`, `coupon`, `alerts`, `latency`, `probes`, `billing`, `clients`, `cutover`, `storage`, `profile`, `report`, `storefront`, `inference`, `evals` |
+| Advanced · 18 | `retries`, `deploy`, `ledger`, `events`, `delivery`, `rollout`, `papers`, `returns`, `receipt`, `drain`, `backlog`, `writers`, `canary`, `rollback`, `blindspot`, `flush`, `copilot`, `modelgate` |
 
-Open **All labs** to choose a new ticket. See the [35 recovery targets](docs/FIELD-GUIDE.md#choose-another-incident).
+Open **All labs** to choose a new ticket. See the [39 recovery targets](docs/FIELD-GUIDE.md#choose-another-incident).
 
 ## Switching labs and saving your work
 
@@ -156,7 +166,6 @@ Keep session links and reports private. Use synthetic data only. The lab runs wi
 ### More ways to practice
 
 - Use `./bgc list` to see lab IDs and `./bgc start uploads` to practice another incident.
-- To preview the labs without Docker, open [web/index.html](web/index.html) from your local copy to explore recorded checks for all 35 labs.
 - To contribute a lab, read [Contributing](CONTRIBUTING.md) and [Verification](docs/VERIFY.md). The maintainer tests include solutions.
 
 [MIT License](LICENSE) © 2026 sudokuprod · [Third-party notices](docs/PROVENANCE.md)

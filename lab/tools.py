@@ -15,7 +15,8 @@ from urllib.parse import urlsplit
 PROC = Path("/proc")
 LIMIT = 64 * 1024
 LAB_ROUTES = ("receipt", "billing", "drain", "backlog", "clients", "cutover", "storage", "writers",
-             "profile", "report", "canary", "rollback", "inference", "evals", "copilot", "modelgate", "studio")
+             "profile", "report", "canary", "rollback", "inference", "evals", "copilot", "modelgate",
+             "storefront", "blindspot", "digest", "flush", "studio")
 
 
 def visible(text):

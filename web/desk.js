@@ -59,6 +59,177 @@ function selectField(control) {
   return field;
 }
 
+// Preview obligations are descriptive. Only a measured report can mark a check as passed.
+const criteria = {
+  checkout: [
+    ["Create and read back 5/5 orders on :8080","Both services stay up","A new order passes after restart"],
+    ["Создать и прочитать 5 из 5 заказов через :8080","Оба сервиса работают","Новый заказ проходит после перезапуска"]
+  ],
+  rates: [
+    ["North quotes work on :8080","Only the owner can read the region file","Keep the same process and settings"],
+    ["Расчёт для севера работает на :8080","Файл региона читает только владелец","Процесс и настройки сохранены"]
+  ],
+  stock: [
+    ["Reservations work on :8080","One process and one listener","Same client after restart"],
+    ["Бронь проходит через :8080","Один процесс и один слушающий сокет","После запуска клиент тот же"]
+  ],
+  space: [
+    ["At least 110 MiB free in /work","New exports appear in audit.log","The original process stays up"],
+    ["В /work свободно от 110 МиБ","Новые выгрузки видны в audit.log","Исходный процесс работает"]
+  ],
+  events: [
+    ["Fewer than 20 open files between batches","Every new event reaches journal.ndjson","Keep the original collector"],
+    ["Между сериями открыто менее 20 дескрипторов","Каждое событие попало в journal.ndjson","Коллектор тот же"]
+  ],
+  returns: [
+    ["Write and read 5/5 returns on :8080","JSON up to 4096 bytes works","Keep orders.local across restart"],
+    ["Записать и прочитать 5 возвратов через :8080","JSON до 4096 байт проходит","После запуска сохраняется orders.local"]
+  ],
+  delivery: [
+    ["One shipment per order, even after retries","Two orders for one item both ship","Repeat with fresh processes"],
+    ["Одна отправка на заказ с учётом повторов","Два заказа одного товара отправлены","Повтор на свежих процессах"]
+  ],
+  uploads: [
+    ["Read back JSON through 1024 bytes","Larger bodies get 413 and leave no record","Repeat after restart"],
+    ["JSON до 1024 байт включительно читается","Сверх лимита ответ 413 без записи","Повтор после перезапуска"]
+  ],
+  queue: [
+    ["New jobs enter the queue via :8080","Keep pending.json and the original process","Only the owner can access the spool"],
+    ["Новые задания попадают в очередь на :8080","Сохранены pending.json и процесс","Доступ к очереди только у владельца"]
+  ],
+  prices: [
+    ["The first read sees the new price","Repeated reads still hit cache","Repeat after restart"],
+    ["Новая цена видна сразу","Повторные чтения идут из кеша","Повтор после перезапуска"]
+  ],
+  rollout: [
+    ["Write and read 8/8 orders on :8080","Two orders per original replica","Repeat after restart"],
+    ["Записать и прочитать 8 заказов через :8080","По два на каждую исходную реплику","Повтор после перезапуска"]
+  ],
+  papers: [
+    ["Each invoice delivered once","Page counts match","Survive stops before and after the write"],
+    ["Каждый счёт доставлен один раз","Число страниц совпадает","Пережить остановку до и после записи"]
+  ],
+  coupon: [
+    ["Discount works through 23:59:59","No discount from local midnight","Check UTC+02 and UTC−05"],
+    ["Скидка работает до 23:59:59 включительно","С местной полуночи скидки нет","Проверить UTC+02 и UTC−05"]
+  ],
+  alerts: [
+    ["Page on minute 3 at ≥5% errors","Clear on the first minute below 5%","Each replay starts fresh"],
+    ["Тревога на 3-й минуте при ≥5% ошибок","Сброс в первую минуту ниже 5%","Каждый повтор начинает новый ряд"]
+  ],
+  latency: [
+    ["Count timed /orders 2xx responses","p95 uses rank ⌈0.95 × count⌉ by total_ms","Save in latency.conf, preserve log and seed"],
+    ["Учтены /orders 2xx с замером","p95 по total_ms на позиции ⌈0,95 × count⌉","Итог в latency.conf, журнал и seed целы"]
+  ],
+  retries: [
+    ["At most two attempts under load","Recover after a temporary 503","One call for success, 422 or uncertain write"],
+    ["До двух попыток при перегрузке","Восстановление после временной 503","Один вызов при успехе, 422 или спорной записи"]
+  ],
+  probes: [
+    ["Only ready workers serve traffic","Only a hang calls for restart","Test startup, dependency failure and recovery"],
+    ["Трафик получают готовые процессы","Перезапуск только при зависании","Проверить старт, сбой зависимости и возврат"]
+  ],
+  deploy: [
+    ["Newest start wins per environment","Completion order does not matter","An explicit rollback can ship an older build"],
+    ["В каждом окружении побеждает последний запуск","Порядок завершения не важен","Откат на старую версию разрешён"]
+  ],
+  ledger: [
+    ["Serve restored.db","Match all seq and cents in confirmed.csv exactly","Preserve originals and test a fresh start"],
+    ["Сервис читает restored.db","Все пары seq и cents совпадают с confirmed.csv","Исходники целы после нового запуска"]
+  ],
+  receipt: [
+    ["One shipment after restart","Retry returns the first receipt","A second same-item order ships separately"],
+    ["Одна отправка после перезапуска","При повторе та же квитанция","Второй заказ того же товара отправлен отдельно"]
+  ],
+  billing: [
+    ["One charge per event","2¢ before minute 60, then 4¢","Count separate calls to the same API"],
+    ["Одно начисление за событие","До 60-й минуты 2 цента, затем 4","Разные вызовы одного API учтены"]
+  ],
+  drain: [
+    ["Finish every accepted order","No traffic during warm-up","Route to the worker again when ready"],
+    ["Все принятые заказы завершены","Нет трафика при прогреве","Готовый процесс снова получает запросы"]
+  ],
+  backlog: [
+    ["Drain two bursts","Deliver every accepted ID once","At most 4 jobs in flight"],
+    ["Очередь разобрана после двух всплесков","Каждый принятый ID доставлен один раз","В работе до 4 заданий"]
+  ],
+  clients: [
+    ["Both client trust stores work","Known hostnames pass","Unknown names and unrelated roots fail"],
+    ["Оба набора доверенных корней работают","Известные имена приняты","Чужие имена и корни отклонены"]
+  ],
+  cutover: [
+    ["New calls reach green by tick 3","Earlier blue request finishes","Repeat after restart"],
+    ["К шагу 3 новые вызовы идут в green","Прежний запрос в blue завершён","Повтор после перезапуска"]
+  ],
+  storage: [
+    ["Write 3 exports within 8 files","Keep 2 pending files byte for byte","Only retire acknowledged work"],
+    ["Записать 3 выгрузки при лимите 8 файлов","2 ожидающих файла сохранены побайтно","Убраны только подтверждённые"]
+  ],
+  writers: [
+    ["Commit each increment once","Keep both changes and close the first transaction","The next write succeeds"],
+    ["Оба изменения учтены по одному разу","Первая транзакция закрыта","Следующая запись проходит"]
+  ],
+  profile: [
+    ["Author sees the edit immediately","Other readers use the replica","Return to the replica once caught up"],
+    ["Правка сразу видна автору","Другие читатели используют реплику","После синхронизации автор возвращается на неё"]
+  ],
+  report: [
+    ["p95 uses timed successes","Error rate covers all requests","Missing durations counted separately"],
+    ["p95 по успехам с замером","Доля ошибок от всех запросов","Пропуски времени посчитаны отдельно"]
+  ],
+  canary: [
+    ["Stop at ≥5% candidate failures including timeouts","Stable stays available","Healthy build ships"],
+    ["Стоп при ≥5% сбоев кандидата с таймаутами","Стабильная версия доступна","Здоровая версия выходит"]
+  ],
+  rollback: [
+    ["Both APIs read each saved name","Keep concurrent preferences","Repeat through rollback"],
+    ["Обе версии API читают сохранённое имя","Параллельные настройки сохранены","Повтор после отката"]
+  ],
+  inference: [
+    ["At most 800 ms per summary","At most 12 credits","Keep the measured signal and source"],
+    ["До 800 мс на сводку","Не более 12 кредитов","Замер и источник сохранены"]
+  ],
+  evals: [
+    ["At least 4 distinct examples per language","Success ≥75% in each language","Eligible releases can ship"],
+    ["От 4 разных примеров на язык","Не менее 75% успехов на каждом языке","Подходящие версии выходят"]
+  ],
+  copilot: [
+    ["Withhold unsupported advice","Allow justified diagnostics","Changes require human approval"],
+    ["Советы без доказательств скрыты","Обоснованная диагностика доступна","Изменения подтверждает человек"]
+  ],
+  modelgate: [
+    ["Rollback on worse quality or cost in either language","Finish every accepted request once","Let healthy releases through"],
+    ["Откат при потере качества или росте цены хотя бы в одном языке","Каждый запрос завершён один раз","Здоровые версии выходят"]
+  ],
+  storefront: [
+    ["Both carts correct in either order after edits","Unknown shop gets no data","Two cache hits per run"],
+    ["Обе корзины верны при смене порядка и после правки","Чужой магазин не получает данных","Два попадания в кеш за опыт"]
+  ],
+  blindspot: [
+    ["Count failures, distinguish gaps from zeros","Page once per outage or two missing windows","Rearm after recovery"],
+    ["Ошибки учтены, пропуски отделены от нулей","Одна тревога на сбой или два пропуска подряд","Новый сбой виден после восстановления"]
+  ],
+  digest: [
+    ["Both shifts published in a clean process","Each order counted once on rerun","Source journal unchanged"],
+    ["В чистом процессе вышли обе сводки","При повторе каждый заказ учтён один раз","Исходный журнал цел"]
+  ],
+  flush: [
+    ["All 3 IDs survive either stop","Reject late intake","No duplicates in a new worker"],
+    ["Все 3 ID сохранены в обеих точках остановки","Поздний запрос отклонён","В новом процессе нет дублей"]
+  ],
+};
+
+function renderCriteria(node, id) {
+  const items = criteria[id]?.[0] || [INCIDENTS[id].goal];
+  node.replaceChildren(...items.map((_, i) =>
+    caption("li", () => criteria[id]?.[isRussian() ? 1 : 0]?.[i] || translate(INCIDENTS[id].goal))));
+}
+
+function ticketSearch(id) {
+  const tickets = [INCIDENTS[id], window.RU_CASES?.[id]];
+  return [id, services[id], ...tickets.flatMap(t => t ? [t.title, t.impact] : [])].join(" ").toLowerCase();
+}
+
 function announce(text) {
   $("#status").textContent = translate(text);
 }
@@ -95,7 +266,35 @@ function renderTicket(report, stale = false) {
   });
 }
 
+function ticketCriteria(report, reveal) {
+  const target = $("#reader-criteria");
+  const checkout = now.id === "checkout";
+  const live = document.body.classList.contains("live");
+  target.hidden = live && !checkout;
+  $("#goal").hidden = !target.hidden;
+  if (target.hidden) return;
+  renderCriteria(target, now.id);
+  if (!checkout) return;
+  if (!report || $(".report").classList.contains("stale")) return;
+  // A replay, a disconnected desk or a skipped cold check must never invent a pass.
+  const checks = new Map(report.checks.map(row => [row.name, row.ok]));
+  const steps = [["Customer request", "Order integrity"], ["Service path"], ["Saved route", "Cold start"]];
+  steps.forEach((names, i) => {
+    const item = target.children[i];
+    const missing = names.some(name => !checks.has(name));
+    const show = report.passed || reveal || checks.get("Customer request");
+    if (missing || !show) {
+      if (i === 2 && !checks.has("Cold start")) item.append(caption("small", "Not run"));
+      return;
+    }
+    const ok = names.every(name => checks.get(name) === true);
+    item.dataset.outcome = ok ? "pass" : "fail";
+    item.append(caption("small", ok ? "Pass" : "Fail"));
+  });
+}
+
 function renderChecks(report, reveal = false) {
+  ticketCriteria(report, reveal);
   $("table").hidden = !report;
   const cold = !["rates","events","space","queue"].includes(now.id);
   const skipped = cold && report && !report.passed && !report.checks.some(c => c.name === "Cold start");
@@ -193,7 +392,13 @@ function choose(id, focus = true) {
     else button.removeAttribute("aria-current");
   }
   label("#impact", incident.impact);
-  label("#goal", incident.goal);
+  $("#full-goal").hidden = id === "checkout";
+  $("#full-goal").open = false;
+  label("#full-goal p", incident.goal);
+  $("#quality-trial").hidden = id !== "evals";
+  label("#guide-launch", () => isRussian()
+    ? "В папке проекта откройте каталог и выберите «" + translate(incident.title) + "»."
+    : "In the project folder, open the catalogue and select “" + incident.title + "”.");
   $("#probe").textContent = incident.probe;
   startCommand();
   $("#hints").replaceChildren();
@@ -307,13 +512,13 @@ async function copy(button) {
     target.setAttribute("href", "#pass");
     if (copyText) {
       label(copyText, "Copied");
-      label(button, "Copied start command", "aria-label");
+      label(button, button.dataset.copy === "guided-launch" ? "Copied catalogue command" : "Copied start command", "aria-label");
     }
     setTimeout(() => {
       target.setAttribute("href", "#copy");
       if (copyText) {
         label(copyText, "Copy");
-        label(button, "Copy start command", "aria-label");
+        label(button, button.dataset.copy === "guided-launch" ? "Copy catalogue command" : "Copy start command", "aria-label");
       }
     }, 1500);
   } catch {
@@ -329,6 +534,7 @@ async function copy(button) {
 function setMode(demo) {
   now.demo = demo;
   $("#practice").hidden = !demo;
+  $("#demo-guide").hidden = !demo;
   $(".modes").hidden = now.id !== "checkout";
   $("#demo-mode").setAttribute("aria-pressed", String(demo));
   $("#lab-mode").setAttribute("aria-pressed", String(!demo));
@@ -339,6 +545,7 @@ function setMode(demo) {
   if (demo) {
     if (!shift) beginReplay();
     showImpact();
+    updateComparison();
     announce(shift.done ? "Demo completed. Order verified." : "Interactive demo. Choose a recorded probe to investigate the order failure.");
   } else renderReport();
 }
@@ -395,9 +602,35 @@ function trace(key) {
   return row;
 }
 
+function updateComparison() {
+  const compared = shift.seen.has("health");
+  const button = $("#compare-response");
+  const result = $("#compare-result");
+  const digits = shift.done ? "201" : "502";
+  $("#demo-pager g").querySelectorAll("use").forEach((use, i) =>
+    use.setAttribute("href", "#bf-pager-" + digits[i]));
+  const key = !compared ? "health" : !shift.seen.has("log") ? "log" :
+    !shift.seen.has("config") ? "config" : !shift.seen.has("listeners") ? "listeners" : "";
+  const actions = {health:"Compare responses", log:"Read proxy log", config:"Compare settings",
+    listeners:"Check listeners", "":"Propose a fix"};
+  label(button, shift.done ? "Try it in the Linux lab" : actions[key]);
+  button.onclick = () => {
+    if (shift.done) return $("#try-lab").click();
+    if (!key) return deciding(true);
+    probe(key);
+    $(".console").scrollIntoView({block:"nearest"});
+  };
+  if (shift.done) result.textContent = "POST 201  ·  GET 200";
+  else if (compared) {
+    const status = name => REPLAYS[shift.index][name].output.split(" ")[1];
+    result.textContent = "/orders " + status("request") + "  ·  /health " + status("health");
+  } else label(result, "Recorded session · no Docker");
+}
+
 function probe(key) {
   const row = trace(key);
   shift.seen.add(key);
+  updateComparison();
   if (key === "health") label("#proxy-state", "Health 200");
   if (key === "direct") label("#orders-state", "Direct 200");
   const summary = {
@@ -406,7 +639,8 @@ function probe(key) {
     config: "Read both saved configurations.", direct: "Orders responds over a direct connection."
   }[key];
   logAction(probeNames[key], summary);
-  feedback(shift.seen.size < 2 ? "What else would you expect to see if your theory were true?"
+  feedback(key === "health" ? "Both requests reached the same port. What did the proxy have to do only for /orders?" :
+    shift.seen.size < 2 ? "What else would you expect to see if your theory were true?"
     : "Choose the smallest change your observations support.");
   announce(row.command + ". " + row.output);
   if (narrow.matches) $(".console").scrollIntoView({block: "nearest"});
@@ -430,6 +664,8 @@ function repair(plan) {
     return;
   }
   shift.done = true;
+  updateComparison();
+  label("#demo-proof", () => eventText(REPLAYS[plan].proof));
   trace("restored");
   $("#practice").classList.add("resolved");
   label("#signal", "Restored");
@@ -453,6 +689,7 @@ function repair(plan) {
 function beginReplay() {
   shift = {index: shift ? 1 - shift.index : Math.floor(Math.random() * 2),
     seen: new Set(), clue: 0, done: false, start: performance.now()};
+  updateComparison();
   $("#practice").classList.remove("resolved");
   $("#actions").replaceChildren();
   label("#signal", "HTTP 502");
@@ -468,7 +705,79 @@ function beginReplay() {
   feedback("Inspect a recorded request, then decide what to change.");
 }
 
+// A separate synthetic decision exercise. It never writes to the Linux lab history.
+function qualityTrial() {
+  const results = [[10,6],[8,8]];
+  let round = 0;
+  const rows = $(".quality-rows");
+  const split = $("#split-results");
+  const choice = $("#quality-choice");
+  const verdict = $("#quality-verdict");
+  const swap = $("#swap-trial");
+  function score(locale, passed) {
+    const row = element("div");
+    const meter = element("meter");
+    meter.min = 0;
+    meter.max = 10;
+    meter.low = 7.5;
+    meter.optimum = 10;
+    meter.value = passed;
+    meter.setAttribute("aria-label", locale);
+    row.append(element("strong", locale), meter, element("code", passed + "/10"));
+    return row;
+  }
+  function reset() {
+    rows.replaceChildren(element("strong", "EN + RU    16/20    ·    80%"));
+    choice.hidden = swap.hidden = true;
+    split.hidden = false;
+    label(verdict, "");
+  }
+  split.onclick = () => {
+    const [en,ru] = results[round];
+    rows.append(score("EN", en), score("RU", ru));
+    split.hidden = true;
+    choice.hidden = false;
+    $("#ship").focus();
+  };
+  function decide(ship) {
+    const right = ship === results[round].every(count => count / 10 >= .75);
+    const reason = round ? "Both languages pass at 8/10. The release meets the threshold." :
+      "Only 6/10 Russian examples passed. The combined score hides the regression.";
+    label(verdict, () => translate(right ? "Correct." : "Check the threshold.") + " " + translate(reason));
+    swap.hidden = false;
+  }
+  $("#ship").onclick = () => decide(true);
+  $("#hold").onclick = () => decide(false);
+  swap.onclick = () => {
+    round = 1 - round;
+    reset();
+    split.focus();
+  };
+  reset();
+}
+
 function initReader() {
+  qualityTrial();
+  const search = $("#reader-query");
+  const refreshReader = () => {
+    const placeholder = translate("Find an incident");
+    search.placeholder = placeholder;
+    search.setAttribute("aria-label", placeholder);
+    renderCriteria($("#demo-criteria"), "checkout");
+    const terms = search.value.toLowerCase().trim().split(/\s+/);
+    const buttons = [...menu.querySelectorAll("button[data-id]")];
+    let count = 0;
+    for (const button of buttons) {
+      const haystack = ticketSearch(button.dataset.id);
+      button.hidden = !terms.every(term => haystack.includes(term));
+      if (!button.hidden) count++;
+    }
+    $("#transfer-title").hidden = $("#transfer-question").hidden = $("#transfer button").hidden;
+    $("#reader-empty").hidden = count !== 0;
+    $("#reader-count").textContent = count === buttons.length ? count : count + "/" + buttons.length;
+  };
+  search.oninput = refreshReader;
+  window.addEventListener("languagechange", refreshReader);
   const symbols = {request: "checkout", health: "events", log: "log",
     listeners: "ports", direct: "stock", config: "settings"};
   for (const [key, name] of Object.entries(probeNames)) {
@@ -510,15 +819,18 @@ function initReader() {
     $("#title").scrollIntoView();
   };
   $("#with-web").onchange = startCommand;
-  for (const id of Object.keys(INCIDENTS)) {
+  const featured = ["checkout", "rates", "stock", "uploads", "evals", "storefront", "digest"];
+  for (const id of new Set([...featured, ...Object.keys(INCIDENTS)])) {
     if (!Object.hasOwn(SAMPLES, id)) continue; // Custom live packs have no recorded shift.
     const button = caption("button", services[id]);
     button.dataset.id = id;
+    if (id === "evals") button.append(caption("small", "Demo"));
     button.prepend(icon(id));
     label(button, INCIDENTS[id].title, "title");
     button.onclick = () => choose(id);
     $(id === "returns" ? "#transfer" : "#incidents").append(button);
   }
+  refreshReader();
   narrow.onchange = () => { menu.open = !narrow.matches; };
   menu.onkeydown = event => {
     if (event.key === "Escape" && narrow.matches) {
@@ -526,7 +838,12 @@ function initReader() {
       $("#menu summary").focus();
       return;
     }
-    const buttons = [...menu.querySelectorAll("button")];
+    const buttons = [...menu.querySelectorAll("button:not([hidden])")];
+    if (event.target === search && ["ArrowDown","Enter"].includes(event.key)) {
+      event.preventDefault();
+      buttons[0]?.focus();
+      return;
+    }
     const current = buttons.indexOf(event.target);
     if (current < 0) return;
     const targets = {ArrowDown: current + 1, ArrowUp: current - 1, Home: 0, End: buttons.length - 1};

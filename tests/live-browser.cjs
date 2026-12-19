@@ -25,6 +25,8 @@ module.exports = async function testLive(browser, controls) {
       {name:"Diagnostic", ok:false, detail:"Synthetic diagnostic detail"}]};
   const restored = {...failed, checkedAt: event(12).at, passed: true,
     checks: [{name:"Customer request", ok:true, detail:"GET /orders via :8080 · 200"},
+      {name:"Saved route", ok:true, detail:"Route matches the service"},
+      {name:"Service path", ok:true, detail:"Both services running"},
       {name:"Order integrity", ok:true, detail:"5/5 created and read back with distinct payloads"},
       {name:"Cold start", ok:true, detail:"Fresh proxy and service confirmed"}]};
   let state = first, requests = 0, pending = 0, mode = "ok";
@@ -100,8 +102,14 @@ module.exports = async function testLive(browser, controls) {
   const recovered = {...first, status:"restored", latest:restored, timeline:[...events,
     event(10, "edit", "proxy.conf"), event(11, "reload", "proxy"),
     event(12, "restored", "GET /orders via :8080 · 200 · 5/5 orders verified · Cold start passed")]};
+  state = {...recovered, status:"open", latest:{...restored, passed:false,
+    checks:restored.checks.map(row => row.name === "Cold start" ? {...row, ok:false, detail:"Cold boot failed"} : row)}};
+  await wait("#checks", "Cold start");
+  assert.equal(await page.locator('#reader-criteria [data-outcome="pass"]').count(), 2);
+  assert.equal(await page.locator('#reader-criteria [data-outcome="fail"]').count(), 1);
   state = recovered;
   await wait("#title", "Checkout restored");
+  assert.equal(await page.locator('#reader-criteria [data-outcome="pass"]').count(), 3);
   await wait("#verdict", "All passed");
   assert.equal(await text("#probe"), "review");
   await shot("live-recovered");
@@ -111,6 +119,7 @@ module.exports = async function testLive(browser, controls) {
     await wait("#verdict", label);
     assert(!/restored|502/.test(await text("#title")));
     assert.match(await text("#source"), /Previous result/);
+    assert.equal(await page.locator("#reader-criteria [data-outcome]").count(), 0);
   }
   state = {...first, status:"checking", timeline:events};
   await wait("#verdict", "Checking");

@@ -105,12 +105,12 @@ async function exercise(browser) {
   await catalog.waitFor();
   await item("stock").waitFor();
   const ids = await catalog.locator("[data-case]").evaluateAll(nodes => nodes.map(n => n.dataset.case));
-  assert.equal(new Set(ids).size, 36);
-  assert.equal(await catalog.locator("[data-case]:visible").count(), 35);
+  assert.equal(new Set(ids).size, 40);
+  assert.equal(await catalog.locator("[data-case]:visible").count(), 39);
   assert(await page.evaluate(() => performance.getEntriesByType("resource").every(r => !r.name.includes("xterm"))));
-  await page.locator('[data-track="first"]').click();
+  await page.selectOption("#path-compact", "first");
   assert.equal(await catalog.locator("[data-case]:visible").count(), 3);
-  await page.locator('[data-track="all"]').click();
+  await page.selectOption("#path-compact", "all");
   assert.equal(await page.locator("html").getAttribute("lang"), "en");
   assert.equal(await language("en").getAttribute("aria-pressed"), "true");
   assert.doesNotMatch(await item("stock").innerText(), cyrillic);
@@ -150,14 +150,18 @@ async function exercise(browser) {
   await item("probes").click();
   assert(await page.locator("#begin-lab").evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
   await page.setViewportSize(desktop);
-  for (const [track, names] of [["signals", ["alerts", "latency", "retries"]],
+  for (const [track, names] of [["linux", ["rates", "queue", "space"]],
+                                ["truth", ["prices", "profile", "report"]],
+                                ["shiftwork", ["digest", "events", "flush"]],
+                                ["shops", ["storefront", "blindspot", "canary"]],
+                                ["signals", ["alerts", "latency", "retries"]],
                                 ["recovery", ["probes", "deploy", "ledger"]],
                                 ["state", ["receipt", "billing", "writers"]],
                                 ["surge", ["drain", "backlog", "canary"]],
                                 ["edgeops", ["clients", "cutover", "storage"]],
                                 ["consistency", ["profile", "report", "rollback"]],
                                 ["ai", ["inference", "evals", "modelgate", "copilot"]]]) {
-    await page.locator('[data-track="' + track + '"]').click();
+    await page.selectOption("#path-compact", track);
     assert.deepEqual(await catalog.locator("[data-case]:visible").evaluateAll(
       nodes => nodes.map(n => n.dataset.case)), names);
     for (const name of names) {
@@ -172,7 +176,7 @@ async function exercise(browser) {
     }
     await shot(track);
   }
-  await page.locator('[data-track="all"]').click();
+  await page.selectOption("#path-compact", "all");
   await item("checkout").click();
   await page.locator("#theme").click();
   await shot("dark");
@@ -263,7 +267,7 @@ async function exercise(browser) {
   await page.waitForFunction(() => document.querySelectorAll("#attempts li").length === 2);
   await shot("history");
   await page.locator("#open-history").click();
-  await page.locator('[data-track="signals"]').click();
+  await page.selectOption("#path-compact", "signals");
   await item("alerts").click();
   await page.locator("#with-steps").click();
   await begin("alerts");
@@ -281,7 +285,7 @@ async function exercise(browser) {
   assert.match(await page.locator("#review p").innerText(), cyrillic);
   await shot("alerts");
   await page.locator("#all-labs").click();
-  await page.locator('[data-track="recovery"]').click();
+  await page.selectOption("#path-compact", "recovery");
   await item("ledger").click();
   await page.locator("#with-steps").click();
   await begin("ledger");
@@ -297,7 +301,7 @@ async function exercise(browser) {
   assert.match(await page.locator("#reopen").textContent(), /^\.\/bgc --web --session choose-/);
   assert.match(await page.locator("#connection").innerText(), /закрыта/);
   assert.deepEqual(errors, []);
-  console.log("PASS ", browser.version(), "35 labs, default EN, persistent RU, keyboard, 320–1440, " +
+  console.log("PASS ", browser.version(), "39 labs, default EN, persistent RU, keyboard, 320–1440, " +
     "unchanged Bash and input, translated timeline, switch to another lab");
 }
 

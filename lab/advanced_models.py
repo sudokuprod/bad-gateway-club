@@ -7,6 +7,7 @@ import sqlite3
 import tempfile
 
 from advanced_receipt import receipt
+from advanced_jobs import digest, flush
 
 
 def _draw(key):
@@ -278,3 +279,48 @@ def rollback(opts, key, control, log):
     log(f"rollback=v1 modified=region stored={persisted}")
     return dict(requested=name, revisions=observations, old_reader=persisted.get("name"),
                 new_reader=persisted.get("display_name"), theme=persisted.get("theme"))
+
+
+def storefront(opts, key, control, log):
+    first, other = ("bay", "hill") if control else ("hill", "bay")
+    carts = {"hill": key + "-tea", "bay": key + "-pear"}
+    shared, partitions, reads, hits = {}, {}, [], 0
+    for i, shop in enumerate([first, other, first, first, other, "unknown"]):
+        # A shop-local cache and a composite key in one cache are both valid.
+        cache = partitions.setdefault(shop, {}) if opts["cache"] == "partitioned" else shared
+        slot = (shop, key) if opts["cache"] == "scoped" else key
+        if i == 3:
+            carts[first] += "+milk"
+            cache.pop(slot, None)
+        target = shop if opts["route"] == "shop" else first
+        hit = slot in cache
+        value = cache[slot] if hit else carts.get(target)
+        if shop not in carts:
+            value, hit = None, False
+        if value and opts["cache"] != "off":
+            cache[slot] = value
+        hits += hit
+        log(f"shop={shop} cart={key} backend={target} hit={int(hit)} item={value}")
+        reads.append([shop, value])
+    return dict(reads=reads, hits=hits)
+
+
+def blindspot(opts, key, control, log):
+    # (requests seen at ingress, actual failures, samples delivered on time)
+    failure = (4 + _draw(key) % 4, 2, True)
+    healthy, lost = (5, 0, True), (5, 0, False)
+    windows = ([lost, healthy, failure, failure, healthy, lost, lost, lost, healthy, failure]
+               if control else [failure, healthy, lost, lost, healthy, failure])
+    gaps, active, pages, series = 0, None, [], []
+    for minute, (count, errors, on_time) in enumerate(windows):
+        incoming = count if on_time and opts["source"] == "live" else 0
+        measured = incoming - errors if incoming and opts["include"] == "success" else incoming
+        bad = errors if incoming and measured == incoming else 0
+        gaps = gaps + 1 if measured != count else 0
+        state = "errors" if bad else "missing" if gaps >= 2 and opts["gap"] == "alert" else None
+        if state and state != active:
+            pages.append([minute, state])
+        active = state
+        series.append([count, measured, bad if measured else None])
+        log(f"minute={minute} ingress={count} feed={incoming} measured={measured} errors={bad}")
+    return dict(windows=series, pages=pages)

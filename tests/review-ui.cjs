@@ -81,7 +81,7 @@ module.exports = async function review(page,check) {
   await click("#theme");
   await page.reload();
   await page.locator("#begin-lab:enabled").waitFor();
-  await click("[data-track=ai]");
+  await page.selectOption("#path-compact", "ai");
   await open();
   await click(".review-brief > button");
   assert.match(await page.locator(".study-review h3").innerText(),/минимальн/i);

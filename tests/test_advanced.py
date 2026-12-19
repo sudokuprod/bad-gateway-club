@@ -57,7 +57,7 @@ class Reliability(unittest.TestCase):
         return advanced.POLICIES[self.case](self.fetch, Path("."))
 
     def test_both_draws_have_the_same_symptom_and_reject_superficial_repairs(self):
-        self.assertEqual(len(content.CASES), 12)
+        self.assertEqual(len(content.CASES), 16)
         for group in (content.RU, content.LESSONS, content.OPENER, fixtures.TRIALS,
                       advanced.POLICIES, advanced.RUN, advanced.FAULTS):
             self.assertEqual(group.keys(), content.CASES.keys())
@@ -116,6 +116,55 @@ class Reliability(unittest.TestCase):
                         return reply
                     self.assertFalse(advanced.ready(case, missing))
                     self.assertFalse(advanced.POLICIES[case](missing, Path("."))[0][1])
+
+    def test_cart_cache_can_be_isolated_by_key_or_by_store(self):
+        for seed in ("trial-a", "trial-c"):
+            self.start("storefront", seed)
+            for scheme in ("partitioned", "scoped"):
+                with self.subTest(scheme=scheme, seed=seed):
+                    self.assertTrue(all(ok for _, ok, _ in self.checks(route="shop", cache=scheme)))
+                    trial = self.trial("control")
+                    self.assertEqual(trial["reads"][3:], [
+                        ["bay", "demo-pear+milk"], ["hill", "demo-tea"], ["unknown", None]])
+                    self.assertEqual(trial["hits"], 2)
+
+    def test_jobs_distinguish_the_environment_and_shutdown_phase(self):
+        for case in ("digest", "flush"):
+            outcomes = set()
+            for seed in ("trial-a", "trial-c"):
+                self.start(case, seed)
+                a, b = self.trial(), self.trial("control")
+                if case == "digest":
+                    self.assertTrue(a["manual"])
+                    self.assertEqual(a["scheduled"], [])
+                    self.assertNotEqual(bool(a["probe"]), bool(b["probe"]))
+                    outcomes.add(bool(a["probe"]))
+                else:
+                    self.assertEqual(len(set(a["workers"])), 2)
+                    self.assertEqual(a["saved"], [])
+                    self.assertEqual(a["accepted"], a["replay"])
+                    outcomes.add(bool(b["saved"]))
+            self.assertEqual(outcomes, {True, False})
+
+    def test_reject_forged_evidence_even_with_a_passing_first_request(self):
+        mutations = {
+            "storefront": lambda r: r["reads"].__setitem__(-1, ["unknown", "tea"]),
+            "blindspot": lambda r: r["pages"].append([7, "missing"]),
+            "digest": lambda r: r["orders"].pop(),
+            "flush": lambda r: r.update(late=True),
+        }
+        for case, mutate in mutations.items():
+            self.start(case)
+            self.assertTrue(all(ok for _, ok, _ in self.checks(**settings(case, 1))))
+
+            def tampered(port, path, item):
+                code, row = self.fetch(port, path, item)
+                if item["trial"] == "control":
+                    mutate(row)
+                return code, row
+
+            rows = advanced.POLICIES[case](tampered, Path("."))
+            self.assertTrue(any(not ok for _, ok, _ in rows), case)
 
     def test_receipt_crosses_a_real_process_boundary(self):
         self.start("receipt")

@@ -24,10 +24,8 @@
 }
 #incident-report.ready { color:var(--plum); background:var(--mint) }
 #incident-report:hover, #open-skills:hover { color:var(--plum); background:var(--butter) }
-.select-field:has(> #path-compact) { display:none; color:var(--on-selected) }
 #open-skills { margin-top:.4rem; border:1px solid var(--line); font-size:.875rem }
 #attempts:has(#open-skills) { max-height:34vh }
-.browsing #tracks:has(> button:nth-child(10)) > button:first-child { grid-column:span 2 }
 @media (max-width:76rem) {
   .browsing #language { margin-left:auto }
   .browsing .study-modes { order:4; flex-basis:100% }
@@ -48,13 +46,7 @@
 @media (max-width:42rem) {
   #incident-report { order:1 }
   .index-pane #lab-rows { max-height:26rem; overflow-y:auto; overscroll-behavior:auto }
-  .index-pane #tracks { display:none }
-  .select-field:has(> #path-compact) { display:grid }
-  #path-compact {
-    min-height:2.9rem; padding-block:.5rem;
-    color:var(--on-selected); background:var(--selected);
-    font:600 1rem/1.35 var(--sans); border:none; border-radius:.36rem;
-  }
+
 }
 @media (max-width:62rem) and (min-width:42.01rem) {
   .index-pane #lab-rows { max-height:30rem; overflow-y:auto }

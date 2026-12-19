@@ -14,7 +14,7 @@ make verify
 `make check` runs unit tests and the offline incident list without Docker. It needs Bash and a working Unix PTY. The background-job cleanup test runs only on Linux. `make verify` runs seven groups with the Python standard library, Docker and no desktop browser.
 
 1. Run `make check`.
-2. Build the image and exercise 55 variants across 35 incidents with `tests/verify.py`. The 20 incidents with two possible causes each run twice with different seeds. The other 15 cases run once each. The checkout trial also records `checkoutWave` before and after a reset, with all 12 confirmed orders followed by 12 failures.
+2. Build the image and exercise 63 variants across 39 incidents with `tests/verify.py`. The 24 incidents with two possible causes each run twice with different seeds. The other 15 cases run once each. The checkout trial also records `checkoutWave` before and after a reset, with all 12 confirmed orders followed by 12 failures.
 3. Exercise alternate routes, boundary sizes, changed settings, early review and journal rotation with `tests/regressions.py`.
 4. Drive five real Bash sessions with `tests/terminal.py`. Two manual sessions cover pasted input, timeline updates, edits and reloads at 42 and 88 columns. Three automatic sessions cover checkout at 118 columns and after resize, queue permissions at 42 columns and Ctrl-C during an events check at 88 columns.
 5. Run `tests/attached.py` against `--watch`. Verify read-only access, note redaction, absence of idle service traffic, recovery and shutdown.
@@ -27,9 +27,11 @@ Each variant in `out/verification.json` must record **1, 1, 0, 0, 1** for the in
 
 A result is current only while its inputs match the ones measured. For small regular inputs (up to 128 KiB), the desk also checks content so an equal-length rewrite within a single filesystem tick invalidates a pass. Tests simulate identical timestamps during and after a measurement. Append-only activity from the checks themselves must not trigger more checks.
 
-The two checkout variants must give identical briefs and plain first checks. Tests cross the repairs, exercise reset and shuffle, and verify that cached diagnostics send no traffic. For the other 19 two-cause labs, a regular reset must preserve the initial configuration. A shuffled reset must change the configuration and reproduce the visible symptom. Checkout, returns, rates and stock reread earlier records with three concurrent clients after the live batch. All cases except rates, space, events and queue require fresh requests after a cold start from saved settings. The returns trial includes five successful live orders and a deliberately failed cold check.
+The two checkout variants must give identical briefs and plain first checks. Tests cross the repairs, exercise reset and shuffle, and verify that cached diagnostics send no traffic. For the other 23 two-cause labs, a regular reset must preserve the initial configuration. A shuffled reset must change the configuration and reproduce the visible symptom. Checkout, returns, rates and stock reread earlier records with three concurrent clients after the live batch. All cases except rates, space, events and queue require fresh requests after a cold start from saved settings. The returns trial includes five successful live orders and a deliberately failed cold check.
 
-The matrix requires named counterexamples in 29 cases, including all 16 additional labs. The first customer-facing measurement must recover while a named second measurement still fails. For all of these except queue, after recovery replace the saved configuration with the initial one while the running process retains the fix. Only the cold check should fail. Dedicated unit tests also cover altered logs, coordinated snapshot changes, invalid job payloads, stale responses and false reports of upstream work.
+By default the matrix runs sequentially. For a faster local run, set `BGC_VERIFY_JOBS=3` before `make verify`. The limit is four distinct incidents in parallel. Each pair of draws stays together and runs in order. The checkout comparison and evidence collection therefore use the same case history.
+
+The matrix requires named counterexamples in 33 cases, including all 20 additional labs. The first customer-facing measurement must recover while a named second measurement still fails. For all of these except queue, after recovery replace the saved configuration with the initial one while the running process retains the fix. Only the cold check should fail. Dedicated unit tests also cover altered logs, coordinated snapshot changes, invalid job payloads, stale responses and false reports of upstream work.
 
 The test interventions stay under tests/. The image contains no repair fixtures. To refresh the static reader after a trusted full synthetic run, use `python3 -B tests/samples.py`. The generator uses the synthetic matrix, including validated probe output and two matching lines from each synthetic proxy log. It excludes user reports, notes and free-form logs.
 
@@ -53,9 +55,9 @@ python3 -B tests/lessons.py --content-only
 python3 -B tests/lessons.py
 ```
 
-The first command checks all 35 English and Russian lessons without Docker. It checks the opening probe against each ticket, validates the other commands and scans the text for known repair instructions.
+The first command checks all 39 English and Russian lessons without Docker. It checks the opening probe against each ticket, validates the other commands and scans the text for known repair instructions.
 
-The second repeats those checks and needs the local lab image built by `make verify` or `./bgc build`. It runs four Bash diagnostics in each of 55 fresh containers, including both draws for the 20 two-cause labs. Each of the 220 commands must produce the expected exit status and evidence. Each run checks the timeline, confirms that the original incident remains open and removes its container.
+The second repeats those checks and needs the local lab image built by `make verify` or `./bgc build`. It runs four Bash diagnostics in each of 63 fresh containers, including both draws for the 24 two-cause labs. Each of the 252 commands must produce the expected exit status and evidence. Each run checks the timeline, confirms that the original incident remains open and removes its container.
 
 ## Optional Chrome checks
 

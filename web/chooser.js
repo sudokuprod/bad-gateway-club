@@ -48,12 +48,16 @@
 
   const routes = {
     all: Object.keys(labs),
+    first: ["checkout", "uploads", "checkout:repeat"],
+    linux: ["rates", "queue", "space"],
+    truth: ["prices", "profile", "report"],
+    shiftwork: ["digest", "events", "flush"],
+    shops: ["storefront", "blindspot", "canary"],
     state: ["receipt", "billing", "writers"],
     surge: ["drain", "backlog", "canary"],
     edgeops: ["clients", "cutover", "storage"],
     consistency: ["profile", "report", "rollback"],
     ai: ["inference", "evals", "modelgate", "copilot"],
-    first: ["checkout", "uploads", "checkout:repeat"],
     reply: ["returns", "delivery", "papers"],
     signals: ["alerts", "latency", "retries"],
     recovery: ["probes", "deploy", "ledger"],
@@ -63,6 +67,10 @@
   const again = slot => slot.endsWith(":repeat");
   const middleOf = (track, slot) => track !== "all" && routes[track].slice(1,-1).includes(slot);
   const trackNames = {
+    linux: ["Linux on call", "Linux на дежурстве"],
+    truth: ["Can you trust a 200?", "Можно ли верить 200"],
+    shiftwork: ["Jobs and shutdown", "Задания и остановка"],
+    shops: ["Storefront release", "Релиз магазина"],
     state: ["Data integrity", "Целостность данных"],
     surge: ["Under load", "Под нагрузкой"],
     edgeops: ["Infrastructure", "Инфраструктура"],
@@ -76,6 +84,14 @@
     edge: ["Edge cases", "Пограничные случаи"]
   };
   const introductions = {
+    linux: ["Read a protected file, recover a queue and release space while keeping the services up.",
+      "Верните доступ к файлу, восстановите очередь и освободите место без остановки сервисов."],
+    truth: ["Check what readers actually see after a write. Then decide which requests belong in the report.",
+      "Проверьте, что увидят читатели после записи. Затем решите, какие запросы войдут в отчёт."],
+    shiftwork: ["Reproduce a scheduled job, watch open files between batches and verify a worker shutdown.",
+      "Повторите запуск по расписанию, сравните открытые файлы между сериями и проверьте остановку обработчика."],
+    shops: ["Check two shoppers’ carts, test the dashboard and decide whether to promote the release.",
+      "Сверьте две корзины, проверьте показания графика и решите, выпускать ли новую версию."],
     state: ["Follow a shipment across a restart, reconcile a bill and investigate blocked writes.",
       "Проследите отправку после перезапуска, сверьте счёт и исследуйте блокировку записи."],
     surge: ["Take a replica out of service, drain a queue and assess a canary release.",
@@ -96,6 +112,16 @@
       "Решите, когда пускать трафик, разберите гонку выкладок и восстановите платежи. Как убедиться, что откат безопасен?"],
     edge: ["Test an endpoint, a time boundary and an intermittent failure. How many successful probes are enough?",
       "Проверьте доступность сервиса, границу суток и нерегулярный сбой. Сколько успешных запросов достаточно?"]
+  };
+  const reflections = {
+    linux: ["What proved you recovered space while keeping the original process?",
+      "Как вы доказали, что освободили место и сохранили исходный процесс?"],
+    truth: ["Which successful responses would you exclude from p95, and why?",
+      "Какие успешные ответы вы исключите из p95 и почему?"],
+    shiftwork: ["Which observation before the retry proved that no event was lost?",
+      "Какое наблюдение до повторной доставки доказало, что события сохранились?"],
+    shops: ["How could missing samples change your release decision?",
+      "Как пропавшие измерения могли повлиять на решение о релизе?"]
   };
   const scope = id => {
     if (["rates","space","events","queue"].includes(id)) {
@@ -239,7 +265,7 @@
       launch:choose,
       select(id) {
         if (!historyPanel.hidden) $("#open-history").click();
-        $("#tracks [data-track=all]").click();
+        switchPath("all");
         const button = rows.get(id);
         button.click();
         if (!compact.matches) button.scrollIntoView({block:"nearest"});
@@ -280,32 +306,72 @@
       $("#open-history").setAttribute("aria-expanded", String(!historyPanel.hidden));
       drawHistory();
     };
-    for (const id of Object.keys(routes)) {
-      if ([...$("#tracks").children].some(button => button.dataset.track === id)) continue;
-      const button = element("button");
-      button.dataset.track = id;
-      $("#tracks").append(button);
+    const query = $("#lab-query");
+    const skills = window.bgcModes.skills;
+    function dropdown(parent, name, values) {
+      const field = element("select");
+      field.id = name;
+      for (const value of values) field.append(new Option("", value));
+      $(parent).append(selectField(field));
+      return field;
     }
-    const compactPath = element("select");
-    compactPath.id = "path-compact";
-    $("#tracks").before(selectField(compactPath));
-    compactPath.onchange = () => $("#tracks").children[compactPath.selectedIndex]?.click();
-    for (const button of $("#tracks").children) {
-      const option = element("option");
-      option.value = button.dataset.track;
-      compactPath.append(option);
-      button.onclick = () => {
-        if (starting) return;
-        track = button.dataset.track;
-        const path = routes[track];
-        chosen = track === "all" ? idOf(chosen) :
-          path.find(slot => !completed(slot) && (!again(slot) || canRepeat(idOf(slot)))) || path[0];
-        if (track === "first" && chosen === "checkout") window.walkthrough.setMode(true);
-        if (again(chosen) || (track !== "all" && path.indexOf(chosen) === path.length - 1)) window.walkthrough.setMode(false);
-        retry = null;
-        render();
-      };
+    const compactPath = dropdown("#tracks", "path-compact", Object.keys(routes));
+    const skill = dropdown("#lab-filters", "lab-skill", ["all", ...skills.map((_, i) => String(i))]);
+    const level = dropdown("#lab-filters", "lab-level", ["all", "1", "2", "3"]);
+    const shortcut = $("#path-shortcut");
+    const clear = $("#clear-filters");
+    $("#empty-preview button").onclick = () => clear.click();
+    const toggle = $("#toggle-filters");
+    toggle.onclick = () => {
+      const open = toggle.getAttribute("aria-expanded") !== "true";
+      toggle.setAttribute("aria-expanded", String(open));
+      if (open) query.focus();
+    };
+    let visible = routes.all;
+    function resetFilters() {
+      query.value = "";
+      skill.value = level.value = "all";
     }
+    const words = new Map(routes.all.map(id => [id, ticketSearch(id)]));
+    function matches(id) {
+      const terms = query.value.toLowerCase().trim().split(/\s+/);
+      const group = skills[skill.value];
+      const haystack = words.get(id);
+      return (!group || group[2].split(" ").includes(id)) &&
+        (level.value === "all" || Number(level.value) === labs[id][0]) &&
+        terms.every(term => haystack.includes(term));
+    }
+    function filterRows() {
+      if (starting) return;
+      retry = null;
+      $("#lab-rows").scrollTop = 0;
+      render();
+    }
+    query.oninput = skill.onchange = level.onchange = filterRows;
+    query.onkeydown = event => {
+      if (!["ArrowDown", "Enter"].includes(event.key) || !visible.length) return;
+      event.preventDefault();
+      rows.get(visible[0]).focus();
+    };
+    clear.onclick = () => {
+      resetFilters();
+      filterRows();
+      (query.getClientRects().length ? query : toggle).focus();
+    };
+    function switchPath(name) {
+      if (starting) return;
+      track = name;
+      resetFilters();
+      const path = routes[track];
+      chosen = track === "all" ? idOf(chosen) :
+        path.find(slot => !completed(slot) && (!again(slot) || canRepeat(idOf(slot)))) || path[0];
+      if (track === "first" && chosen === "checkout") window.walkthrough.setMode(true);
+      if (again(chosen) || (track !== "all" && chosen === path.at(-1))) window.walkthrough.setMode(false);
+      retry = null;
+      render();
+    }
+    compactPath.onchange = () => switchPath(compactPath.value);
+    shortcut.onclick = () => switchPath(track === "all" ? "first" : "all");
     for (const slot of [...Object.keys(labs), "checkout:repeat"]) {
       const id = idOf(slot);
       const row = element("button");
@@ -337,7 +403,7 @@
       };
       row.addEventListener("keydown", event => {
         if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-        const path = routes[track];
+        const path = visible;
         const at = path.indexOf(slot);
         const next = {ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: path.length - 1};
         if (!Object.hasOwn(next, event.key)) return;
@@ -350,6 +416,16 @@
 
     function render() {
       const current = active();
+      visible = track === "all" ? routes.all.filter(matches) : routes[track];
+      if (visible.length && !visible.includes(chosen)) chosen = visible[0];
+      const empty = !visible.length;
+      $("#selected-lab").hidden = empty;
+      $("#empty-labs").hidden = !empty;
+      $("#empty-preview").hidden = !empty;
+      text("#empty-preview h2", pick("No matching incidents", "Заданий не нашлось"));
+      text("#empty-preview button", pick("Show all labs", "Показать все задания"));
+      text("#empty-labs", pick("No match. Try a symptom, an HTTP code or a different level.",
+        "Ничего не найдено. Попробуйте другой симптом, код HTTP или уровень."));
       const id = idOf(chosen);
       const guided = window.walkthrough.guided() && !again(chosen);
       const middle = middleOf(track, chosen);
@@ -371,23 +447,31 @@
       drawHistory();
       drawModes?.();
       const pathLabel = pick("Practice paths", "Учебные маршруты");
-      $("#tracks").setAttribute("aria-label", pathLabel);
       compactPath.setAttribute("aria-label", pathLabel);
-      compactPath.disabled = starting;
+      compactPath.disabled = shortcut.disabled = query.disabled = skill.disabled = level.disabled = clear.disabled = starting;
       for (const option of compactPath.options) option.textContent = pick(...trackNames[option.value]);
       compactPath.value = track;
-      for (const button of $("#tracks").children) {
-        const name = button.dataset.track;
-        button.textContent = pick(...trackNames[name]);
-        button.setAttribute("aria-pressed", String(name === track));
-        button.disabled = starting;
+      shortcut.textContent = pick(...trackNames[track === "all" ? "first" : "all"]);
+      $("#lab-filters").hidden = track !== "all";
+      toggle.hidden = track !== "all";
+      toggle.textContent = pick("Search and filters", "Поиск и фильтры");
+      query.placeholder = pick("Symptom, HTTP code or name", "Симптом, код HTTP или название");
+      query.setAttribute("aria-label", query.placeholder);
+      for (const [field, title, labels] of [
+        [skill, pick("All skills", "Все навыки"), skills.map(([en,ru]) => pick(en,ru))],
+        [level, pick("All levels", "Все уровни"), levels.slice(1)]
+      ]) {
+        field.setAttribute("aria-label", title);
+        [title, ...labels].forEach((value,i) => field.options[i].textContent = value);
       }
-      const path = routes[track];
+      clear.textContent = pick("Clear filters", "Сбросить");
+      clear.hidden = track !== "all" || !(query.value || skill.value !== "all" || level.value !== "all");
+      const path = visible;
       $("#track-desc").hidden = track === "all";
       if (track !== "all") {
         const progress = path.filter(completed).length;
         const done = progress === path.length;
-        const reflection = track === "first" ?
+        const reflection = reflections[track] ? pick(...reflections[track]) : track === "first" ?
           pick("What did you observe on the second 502 that ruled out your first explanation?",
             "Какое наблюдение при втором 502 исключило вашу первую версию?") :
           track === "signals" || track === "recovery" ?
@@ -414,7 +498,8 @@
       txt("#jump-list span", pick("Browse all labs", "К списку заданий"));
       txt("#choices-title", pick("Incidents", "Инциденты"));
       const position = path.indexOf(chosen) + 1;
-      txt("#position", pick("Selected ", "Выбрано ") + position + " / " + path.length);
+      txt("#position", clear.hidden ? pick("Selected ", "Выбрано ") + position + " / " + path.length :
+        pick("Found ", "Найдено ") + path.length + " / " + routes.all.length);
       for (const [slot, row] of rows) {
         const id = idOf(slot);
         row.disabled = starting;
@@ -454,8 +539,8 @@
         pager.dataset.code = parts[1] || "";
       }
       txt("#preview-impact", selected.impact);
-      txt("#target-title", pick("Your goal", "Ваша цель"));
-      txt("#preview-target", selected.goal);
+      txt("#target-title", pick("Recovery checks", "Условия восстановления"));
+      renderCriteria($("#preview-target"), id);
       txt("#preview-scope", scope(id));
       $("#first-help").hidden = !guided || middle;
       $("#solo-plan").hidden = guided && !middle;
@@ -524,7 +609,7 @@
       const reconnect = catalogueError === "catalogue";
       const pending = reconnect && !!refreshRequest;
       const unavailable = catalogueError === "stale" || error === "build" || blocked.includes(target);
-      begin.disabled = starting || pending || (!reconnect && (needsFirst || !library || unavailable));
+      begin.disabled = empty || starting || pending || (!reconnect && (needsFirst || !library || unavailable));
       back.disabled = starting;
       for (const control of $("#practice-options").children) control.disabled = starting;
       begin.setAttribute("aria-busy", String(starting || pending));
@@ -562,6 +647,7 @@
       $(".skip").hidden = open;
       if (open) {
         if (library?.active) {
+          resetFilters();
           chosen = retry && retry.round?.mode !== "challenge" ? retry.slot : active();
           if (!routes[track].includes(chosen)) {
             track = "all";

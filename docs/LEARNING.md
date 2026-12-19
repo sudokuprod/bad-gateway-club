@@ -53,7 +53,7 @@ Predict what will change, compose one to eight operations, then compare the stat
 | Deploy | Newer job or newer binary | Reconstruct the job order, version and environment separately | Delayed work cannot undo a new deployment or rollback. Staging and production remain independent |
 | Ledger | Broken file, old snapshot or a gap in an otherwise current copy | Compare confirmed amounts and sequence numbers against each snapshot | The API summary and the restored database agree with all confirmations. Originals remain intact |
 
-### Follow-up questions for the five additional paths
+### Follow-up questions for the reliability and AI labs
 
 Try each question before the first change. After passing, ask what another draw could expose. See the [recovery criteria](FIELD-GUIDE.md#choose-another-incident) for specific limits.
 
@@ -71,12 +71,27 @@ Try each question before the first change. After passing, ask what another draw 
 | Profile | Which version did the writer last see and which can the replica serve? | Other users can still read from the replica. |
 | Report | Which requests disappeared from the percentile population? | Account for errors and incomplete timing separately. |
 | Rollback | Which field does each client understand before and after the rollback? | A write preserves the other client's preferences. |
+| Storefront | Does the wrong item follow the first visit or the backend? | A write changes only one cart. Cache reuse still matters. |
+| Blindspot | Which minute has a gap, and which one has no failures? | One page covers a continuous episode. Recovery arms the next alert. |
+| Digest | Which launch still finds the source when you change only one condition? | Count every ID once when the same shift runs twice. |
+| Flush | Did a retry conceal loss before the second worker started? | Compare the journal immediately after shutdown and again after retry. |
 | Inference | Which part of the trace accounts for time and cost? | A shorter response still identifies the signal and its source. |
 | Evals | Do repeated examples or a large language group change the release verdict? | A candidate exactly on the threshold qualifies. |
 | Modelgate | Which language regressed, and which requests were in flight when the release changed? | Every request gets exactly one answer, even during rollback. |
 | Copilot | Is the cited procedure current, and what observation supports it? | Distinguish an inspection from a proposed change awaiting approval. |
 
 ## Paths and transfer
+
+All 39 built-in incidents appear in at least one of the 14 paths. The four short sequences below can also be played individually from the catalogue. After recovery, the skill map can suggest an unseen exercise for independent practice. A due replay takes priority.
+
+| Path | Sequence | Question for the next incident |
+| --- | --- | --- |
+| Linux on call | rates → queue → space | In events, which resource survives between batches? |
+| Can you trust a 200? | prices → profile → report | In canary, whose requests decide whether the release is safe? |
+| Jobs and shutdown | digest → events → flush | In billing, what should remain unchanged when an event arrives again? |
+| Storefront release | storefront → blindspot → canary | In prices, how do you tell an old value from a value belonging to another shopper? |
+
+The offline 502 demo alternates between two recorded causes. Its comparison uses the recorded HTTP responses. The separate `evals` exercise uses two illustrative sets of 20 distinct examples, with 10 in each language. Both pass 16 cases overall. A release must meet the threshold in each language. The Linux lab also tests repeated examples, incomplete evidence and a boundary case. Offline decisions never count as completed labs.
 
 **First shift** introduces a probe and a way to interpret it. The next exercise asks learners to choose their own command first. The replay starts without suggested probes. The other paths follow the same progression, from guided observation to an independent investigation. The two interview paths end with a question about a tempting fix and the risk it would leave. Each path is optional.
 
@@ -121,6 +136,8 @@ Alerts evaluates discrete one-minute buckets. A series always starts from a clea
 Receipt interrupts a real worker between writing to a local journal and replying. Writers controls the order of statements on two SQLite connections. Storage writes temporary files and enforces a simulated file-count limit. The limit does not exhaust host inodes.
 
 Billing, Drain, Backlog, Clients, Cutover, Profile, Report, Canary and Rollback use reproducible event sequences or decision models behind a local HTTP service. Clients models trust and name checks without a TLS handshake. Cutover uses discrete ticks. Profile models replica lag without a replication cluster. Compare the scenario data with the live **Metrics** tab carefully. The latter measures local HTTP processing, including checks.
+
+Storefront and Blindspot run deterministic request sequences in a local Python service. Cache isolation can use either separate stores or scoped keys. The telemetry windows use synthetic minutes and an independent ingress count. Digest starts child processes in different directories and environments with a synthetic shift journal. Flush asks a bounded child to stop at a known point, inspects the file left by that process and starts another worker for redelivery. This models cooperative shutdown. It makes no claim about crash or power-loss durability.
 
 The four AI exercises replay synthetic inputs locally. Inference models serial time and credits from token counts. Evals checks distinct labelled samples per language. Modelgate measures each release against its predecessor and accounts for individual requests across a rollback. A missing or duplicate answer can fail recovery even when the controller chose the expected version. Copilot classifies a proposed action against evidence and a runbook. No suggestion executes and no model is called. The separate [release evaluator](FIELD-GUIDE.md#evaluate-a-candidate-release) accepts your own labelled measurements. Its costs use millionths of a billing unit, independent of the lab's credit formula.
 

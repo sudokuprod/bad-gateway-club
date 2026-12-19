@@ -133,6 +133,49 @@ async function scenario(browser) {
     await reset();
     assert.equal(await page.locator("[data-mode]").count(),6);
     await check("catalogue");
+    assert.equal(await page.locator("#preview-target li").count(), 3);
+    const list = () => page.locator("#lab-rows button:visible").evaluateAll(nodes => nodes.map(n => n.dataset.case));
+    const catalogueIDs = await list();
+    assert.equal(catalogueIDs.length, 39);
+    const groups = await page.locator("#lab-skill option").evaluateAll(nodes => nodes.slice(1).map(n => n.value));
+    const bySkill = [];
+    for (const group of groups) {
+      await page.selectOption("#lab-skill", group);
+      bySkill.push(...await list());
+    }
+    assert.deepEqual(bySkill.sort(), [...catalogueIDs].sort());
+    await click("#clear-filters");
+    await page.fill("#lab-query", "502");
+    assert((await list()).includes("checkout") && (await list()).includes("returns"));
+    await page.keyboard.press("ArrowDown");
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.case), "checkout");
+    await click("#clear-filters");
+    await page.fill("#lab-query", "чужая корзина");
+    assert.deepEqual(await list(), ["storefront"]);
+    await page.selectOption("#lab-level", "1");
+    assert(await page.locator("#empty-labs").isVisible());
+    assert(!await page.locator("#begin-lab").isVisible());
+    assert(await page.locator("#begin-lab").isDisabled());
+    await check("empty");
+    await click("#empty-preview button");
+    await page.selectOption("#lab-skill", {label:"Observability"});
+    assert((await list()).includes("blindspot"));
+    await page.locator("#lab-rows button:visible").first().focus();
+    await page.keyboard.press("End");
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.case), (await list()).at(-1));
+    await click("#clear-filters");
+    await click("#path-shortcut");
+    assert.deepEqual(await list(), ["checkout","uploads","checkout:repeat"]);
+    await click("#path-shortcut");
+    const onPaths = new Set();
+    for (const track of await page.locator("#path-compact option").evaluateAll(nodes => nodes.slice(1).map(n => n.value))) {
+      await page.selectOption("#path-compact", track);
+      for (const id of await list()) onPaths.add(id.split(":")[0]);
+    }
+    assert.deepEqual(onPaths, new Set(catalogueIDs));
+    await page.selectOption("#path-compact", "all");
+    await click("[data-case=checkout]");
+    assert.equal(launches.length,0);
     await click("[data-mode=practice]");
     assert(!await page.locator("#first-help").isVisible());
     await click("[data-mode=academy]");
@@ -148,6 +191,11 @@ async function scenario(browser) {
     await page.keyboard.press("Escape");
     await click("#open-history");
     await check("catalogue-small");
+    await click("#toggle-filters");
+    await page.fill("#lab-query","digest");
+    assert.deepEqual(await list(), ["digest"]);
+    await click("#clear-filters");
+    await click("#toggle-filters");
     await require("./select-field.cjs")(page,"#path-compact");
     await page.selectOption("#path-compact", "ai");
     assert.equal(await page.locator("#lab-rows button:visible").count(),4);

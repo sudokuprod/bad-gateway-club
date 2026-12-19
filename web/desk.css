@@ -682,3 +682,101 @@ figure { margin: 0; min-width: 0 }
 @media (forced-colors: active) {
   nav [aria-current],button[aria-pressed=true] { outline: 1px solid currentColor }
 }
+
+.criteria {
+  margin: 0; padding: 0; list-style: none;
+  display: grid; gap: .48rem; font-size: .97rem; line-height: 1.35;
+}
+.criteria li { display: grid; grid-template-columns: .56rem 1fr; gap: .6rem }
+#reader-criteria li { grid-template-columns: .56rem 1fr auto }
+#reader-criteria small { align-self: start; font-weight: 650; color: var(--soft) }
+#reader-criteria [data-outcome=pass] small { color: var(--good) }
+#reader-criteria [data-outcome=fail] small { color: var(--signal) }
+#reader-criteria [data-outcome]::before { background: currentColor }
+.live #reader-criteria { grid-column: 1; margin: .45rem 0 0 }
+.workspace #reader-criteria { gap: .28rem; font-size: .91rem; color: var(--cream) }
+.workspace #reader-criteria small { color: var(--cream) }
+.workspace #reader-criteria [data-outcome=pass] small { color: var(--mint) }
+.workspace #reader-criteria [data-outcome=fail] small { color: var(--butter) }
+#incidents small { flex: none; white-space: nowrap; color: var(--good); font-weight: 650; margin-left: auto }
+#incidents [aria-current] small { color: inherit }
+.criteria li::before {
+  content: ""; height: .52rem; margin-top: .38em;
+  border: 1.5px solid currentColor; border-radius: .1rem;
+}
+
+/* The public desk shares the catalogue artwork and the two recorded HTTP branches. */
+.reader-index { display: flex; justify-content: space-between; align-items: baseline }
+#reader-count { font: 600 .88rem var(--mono); color: var(--soft) }
+#reader-query {
+  background: var(--quiet); color: var(--ink); font: inherit; border: 1px solid var(--line);
+  padding: .68rem; border-radius: .36rem; width: 100%; margin-bottom: .65rem;
+}
+#reader-query::placeholder { color: var(--soft); opacity: 1 }
+#incidents { max-height: min(52vh, 32rem); padding-inline: .5rem; margin-inline: -.5rem; overflow-y: auto }
+#incidents button { min-height: 44px; padding-block: .58rem }
+#incidents button:focus-visible { outline-offset: -3px }
+#demo-pager { display: none }
+.brief:has(+ #practice:not([hidden])) {
+  grid-template-columns: minmax(0,1fr) clamp(10rem, 19vw, 18rem);
+  gap: .75rem 1rem; align-items: center;
+  background: var(--blue); color: var(--cream); padding: 1.5rem;
+  margin: 1.45rem 0; border-radius: .65rem;
+}
+.brief:has(+ #practice:not([hidden])) .headline { display: contents }
+.brief:has(+ #practice:not([hidden])) .modes {
+  grid-column: 1; grid-row: 1; justify-self: start;
+  background: #173887; color: var(--cream);
+}
+.brief:has(+ #practice:not([hidden])) .modes button { color: var(--cream) }
+.brief:has(+ #practice:not([hidden])) .modes button:hover:not([aria-pressed=true]) { color: var(--plum); background: var(--mint) }
+.brief:has(+ #practice:not([hidden])) .modes button[aria-pressed=true] {
+  background: var(--cream); color: var(--plum);
+}
+.brief:has(+ #practice:not([hidden])) #title { grid-column: 1; font-size: clamp(2.6rem,5.1vw,4.75rem); line-height: .96 }
+.brief:has(+ #practice:not([hidden])) #title em { color: var(--butter) }
+.restored .brief:has(+ #practice:not([hidden])) #title em { color: var(--mint) }
+.brief:has(+ #practice:not([hidden])) #impact { grid-column: 1; margin: 0; font-size: 1.05rem }
+.brief:has(+ #practice:not([hidden])) #demo-pager {
+  display: block; grid-column: 2; grid-row: 1 / span 4; width: 100%; overflow: visible;
+}
+#demo-guide { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; margin-top: .2rem }
+#compare-response {
+  padding: .72rem 1.05rem; background: var(--butter); color: var(--plum);
+  font-weight: 750; border-radius: .4rem; min-height: 44px;
+}
+#compare-response:hover { background: var(--mint) }
+#compare-result { font-size: .92rem; font-weight: 550 }
+.brief:has(+ #practice:not([hidden])) :focus-visible { outline-color: var(--cream) }
+#demo-proof { color: var(--good); font-weight: 650; margin-top: .5rem }
+#demo-criteria { font-size: .92rem }
+#reader-criteria { margin: .55rem 0 1.35rem }
+#full-goal { margin: -.85rem 0 1.1rem; font-size: .94rem }
+#full-goal summary { min-height: 2.6rem; padding: .5rem 0 }
+#full-goal p { color: var(--soft); margin-top: .35rem }
+.direct-launch { margin-top: 1.3rem }
+#guide-launch { margin-bottom: .6rem }
+#quality-trial { margin-bottom: 1.5rem; background: var(--quiet); border-radius: .45rem; padding: 1rem }
+#quality-trial h2 { font: 880 2rem/1 var(--display); text-transform: uppercase }
+.quality-rows { margin: .8rem 0; font-variant-numeric: tabular-nums }
+.quality-rows div { display: grid; align-items: center; grid-template-columns: 2rem 1fr auto; gap: .8rem }
+.quality-rows meter { width: 100%; height: 1.4rem }
+#quality-choice { display: flex; gap: .5rem }
+#quality-verdict:not(:empty) { margin: .8rem 0 }
+@media (max-width: 62rem) {
+  .brief:has(+ #practice:not([hidden])) { padding: 1rem; grid-template-columns: minmax(0, 1fr) 22% }
+  .brief:has(+ #practice:not([hidden])) #impact, #demo-guide { grid-column: 1 / -1 }
+  .brief:has(+ #practice:not([hidden])) #demo-pager { grid-row: 1 / span 2 }
+}
+@media (max-width: 38rem) {
+  .brief:has(+ #practice:not([hidden])) {
+    margin: .85rem 0; gap: .8rem .35rem; grid-template-columns: minmax(0,1fr) 33%;
+  }
+  .brief:has(+ #practice:not([hidden])) .modes { grid-column: 1 / -1; width: 100% }
+  .brief:has(+ #practice:not([hidden])) .modes button { flex: auto; padding-inline: .25rem }
+  .brief:has(+ #practice:not([hidden])) #demo-pager { grid-row: 2 }
+  .brief:has(+ #practice:not([hidden])) #title { font-size: clamp(2rem, 9.5vw, 3.2rem) }
+  .brief:has(+ #practice:not([hidden])) #impact { font-size: .96rem }
+  #compare-response { width: 100% }
+  #compare-result { margin-inline: auto; font-size: .87rem }
+}

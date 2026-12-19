@@ -3,6 +3,14 @@
 # Each first intervention restores the primary operation but breaks a second
 # obligation. None of the audit functions compares the submitted settings.
 TRIALS = {
+    "storefront": ("route=shop cache=off", "route=shop cache=scoped",
+                   "Wrong cart returned", "Cache reuse", "reads"),
+    "blindspot": ("source=live include=all gap=ignore", "source=live include=all gap=alert",
+                  "Failed requests missing", "Alert transitions", "windows"),
+    "digest": ("path=fixed publish=append", "path=fixed publish=replace",
+               "Shift summary missing", "Shift totals", "orders"),
+    "flush": ("ack=staged stop=drain retry=append", "ack=staged stop=drain retry=unique",
+              "Acknowledged events lost", "Restart replay", "accepted"),
     "receipt": ("identify=sku journal=durable", "identify=order journal=durable",
                 "Order repeated at the warehouse", "Second purchase", "warehouse"),
     "billing": ("group=route rate=event", "group=event rate=event",

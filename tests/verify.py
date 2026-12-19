@@ -1,4 +1,5 @@
 """Noninteractive end-to-end trials. This file never enters the learner image."""
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import platform
@@ -401,10 +402,24 @@ def main():
     evidence["image"] = engine.image()
     print(evidence["docker"], evidence["image"], flush=True)
     require(SESSION not in engine.sessions(), "Session collision, retry with a new trial name")
-    for case in CASES:
-        acceptance(engine, case, evidence)
+
+    build_seconds = evidence["buildSeconds"]
+
+    def verify_case(case):
+        # Each case owns distinct containers. Keep both draws and their traces in order.
+        local = {"cases": {}, "buildSeconds": build_seconds}
+        client = Engine()
+        acceptance(client, case, local)
         if case in DYNAMIC:
-            acceptance(engine, case, evidence, alternate=True)
+            acceptance(client, case, local, alternate=True)
+        del local["buildSeconds"]
+        return local
+
+    jobs = max(1, min(4, int(os.environ.get("BGC_VERIFY_JOBS", "1"))))
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        for report in pool.map(verify_case, CASES):
+            evidence["cases"].update(report.pop("cases"))
+            evidence.update(report)
     require(SESSION not in engine.sessions(), "Trial left a session behind")
     (OUT / "verification.json").write_text(json.dumps(evidence, indent=2) + "\n")
     print("PASS  two sessions · unconfirmed deletion refused · reset · export · cleanup")

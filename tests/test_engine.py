@@ -99,7 +99,7 @@ class EnvironmentTests(unittest.TestCase):
         files = {"Dockerfile", "service.py", "audit.py", "desk.py", "tools.py", "catalog.py",
                  "history.py", "restart.py", "panel.py", "shift.py", "bashrc", "scenarios.py", "evidence.py",
                  "telemetry.py", "resilience.py", "recovery.py",
-                 "advanced.py", "advanced_models.py", "advanced_receipt.py", "advanced_cases.py",
+                 "advanced.py", "advanced_models.py", "advanced_receipt.py", "advanced_jobs.py", "advanced_cases.py",
                  "aiops.py", "aiops_cases.py", "pulse.py", "studio.py", "loadwave.py", "release_view.py"}
         for name in files:
             (lab / name).write_text(name)

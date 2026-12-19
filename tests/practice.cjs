@@ -84,7 +84,7 @@ async function practice(browser) {
     await el("#catalog").waitFor();
   }
   await page.goto(url);
-  await click('[data-track="first"]');
+  await page.selectOption("#path-compact", "first");
   await page.screenshot({path:"out/practice-route.png",fullPage:true});
   await open("checkout");
   await cmd("echo first > first.txt");
@@ -121,7 +121,7 @@ async function practice(browser) {
   assert(!await el("#insert-probe").isVisible());
   assert(!/http 8080\/orders|orders\.local/.test(await el("body").innerText()));
   await click("#all-labs");
-  await click('[data-track="edge"]');
+  await page.selectOption("#path-compact", "edge");
   await click("#with-steps");
   await page.keyboard.press("Escape");
   assert(!await el("#walkthrough").isVisible());

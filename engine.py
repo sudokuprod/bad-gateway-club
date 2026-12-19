@@ -19,10 +19,11 @@ LAB = Path(__file__).resolve().parent / "lab"
 FILES = ("Dockerfile", "service.py", "audit.py", "desk.py", "tools.py", "catalog.py",
          "history.py", "restart.py", "shift.py", "panel.py", "bashrc", "scenarios.py", "evidence.py",
          "telemetry.py", "resilience.py", "recovery.py",
-         "advanced.py", "advanced_models.py", "advanced_receipt.py", "advanced_cases.py",
+         "advanced.py", "advanced_models.py", "advanced_receipt.py", "advanced_jobs.py", "advanced_cases.py",
          "aiops.py", "aiops_cases.py", "pulse.py", "studio.py", "loadwave.py", "release_view.py")
 EXPANSION = ("receipt", "billing", "drain", "backlog", "clients", "cutover", "storage", "writers",
-             "profile", "report", "canary", "rollback", "inference", "evals", "copilot", "modelgate")
+             "profile", "report", "canary", "rollback", "inference", "evals", "copilot", "modelgate",
+             "storefront", "blindspot", "digest", "flush")
 DYNAMIC = frozenset(("checkout", "delivery", "probes", "retries", *EXPANSION))
 CASES = ("checkout", "returns", "rates", "stock", "space", "events",
          "delivery", "uploads", "queue", "prices", "rollout", "papers", "coupon",
