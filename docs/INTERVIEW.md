@@ -2,6 +2,8 @@
 
 Pick a path in `./bgc --web`. The first exercise gives you an example, the second leaves commands folded and the third opens in Independent mode. To practise a single ticket, try `./bgc start deploy --web`. The same incident works in plain Bash.
 
+Open **Report → Interviewer view** at any point. Keep the queue, action chronology, measured checks and follow-up questions you want to discuss. Preview the exact brief and choose **Save standalone HTML**. The resulting local file has no scripts or controls. A draft in the ordinary report is separate and stays out of this view. A disconnected or incomplete attempt must be reviewed as such.
+
 Give one person the shell. The other plays the on-call engineer handing over the incident. Working alone? Use `note` to write down a prediction before running the probe. Keep the debrief closed until you have an explanation of your own.
 
 ## One practice round

@@ -43,7 +43,7 @@ async function exercise(browser) {
     const view = await el(".rail").innerText();
     assert(!/private-sample|scope=|upstream=|[a-f0-9]{32}/.test(view));
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
-      [".pulse-panel",".pulse-tabs",".exp-body"].every(q=>{
+      [".pulse-panel",".pulse-tabs",document.querySelector("#case-study") ? "#case-study" : document.querySelector("#pulse-meters") ? "#pulse-meters" : ".exp-body"].every(q=>{
         const target=document.querySelector(q);
         return target.scrollWidth <= target.clientWidth+1;
       })),key);
@@ -56,6 +56,27 @@ async function exercise(browser) {
   await page.goto(link);
   await wait(terminal,"/work");
   await click("[data-view=experiment]");
+  const lab=process.argv[2];
+  if (["oom","readonly","slo","tfplan"].includes(lab)) {
+    await el("#case-study").waitFor();
+    assert.equal(await el(".inspect-case").count(),0);
+    await command("http POST 8080/"+lab+" '{\"id\":\"sample\"}'");
+    await el(".inspect-case").waitFor();
+    const before=await el(".inspect-case").innerText();
+    await el(".case-switch button").last().click();
+    assert.notEqual(await el(".inspect-case").innerText(),before);
+    await el(".case-switch button").first().click();
+    await click("[data-lang=ru]");
+    await click("#clear");
+    await shot("study-"+lab);
+    await page.setViewportSize({width:320,height:760});
+    await shot("study-small-"+lab);
+    await command("exit");
+    await el("#offline.ended").waitFor();
+    assert.deepEqual(errors,[]);
+    console.log("PASS live opening and control",lab);
+    return;
+  }
   await shot(gate ? "gate-start" : "wave-start");
   await click("#exp-prefill");
   await wait(terminal,gate ? "candidate" : "wave");
@@ -121,7 +142,20 @@ async function exercise(browser) {
     assert.equal(await el(".exp-bar[data-result=good]").count(),12);
     await click(".exp-bar[data-n='6']");
     await wait(".exp-inspector","Заказ 07");
+    await wait(".exp-rate","Δ");
     await shot("wave-restored");
+    await click("[data-view=metrics]");
+    await wait(".pulse-marks","Восстановлено");
+    await shot("wave-actions");
+    await click("[data-view=experiment]");
+    for (const [profile,label] of [["steady","Ровно"],["ramp","Разгон"]]) {
+      await el("#wave-profile").selectOption(profile);
+      await click("#exp-prefill");
+      await wait(terminal,"wave "+profile);
+      await page.keyboard.press("Enter");
+      await wait(".exp-rate",label);
+      assert(!/Δ/.test(await el(".exp-rate").innerText()));
+    }
   }
   await click("#theme");
   await page.setViewportSize({width:1280,height:800});

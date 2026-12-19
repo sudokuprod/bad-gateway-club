@@ -126,7 +126,7 @@ class Routes(unittest.TestCase):
 
     def test_assets_and_socket_policy_are_limited_to_web(self):
         self.assertEqual(set(observer.DESK_ASSETS), {
-            "modes.js", "modes.css", "pulse.js", "pulse.css", "experiments.js", "experiments.css",
+            "modes.js", "modes.css", "watch.js", "watch.css", "investigation.js", "pulse.js", "pulse.css", "experiments.js", "experiments.css",
             "lessons.js", "walkthrough.js", "walkthrough.css",
             "terminal.js", "terminal.css", "vendor/xterm.js", "vendor/xterm.css", "vendor/addon-fit.js"})
         with patch.object(observer, "WEB") as folder:

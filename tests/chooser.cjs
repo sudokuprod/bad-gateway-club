@@ -105,8 +105,8 @@ async function exercise(browser) {
   await catalog.waitFor();
   await item("stock").waitFor();
   const ids = await catalog.locator("[data-case]").evaluateAll(nodes => nodes.map(n => n.dataset.case));
-  assert.equal(new Set(ids).size, 47);
-  assert.equal(await catalog.locator("[data-case]:visible").count(), 46);
+  assert.equal(new Set(ids).size, 51);
+  assert.equal(await catalog.locator("[data-case]:visible").count(), 50);
   assert(await page.evaluate(() => performance.getEntriesByType("resource").every(r => !r.name.includes("xterm"))));
   await page.selectOption("#path-compact", "first");
   assert.equal(await catalog.locator("[data-case]:visible").count(), 3);
@@ -153,6 +153,8 @@ async function exercise(browser) {
   for (const [track, names] of [["linux", ["rates", "queue", "space"]],
                                 ["build", ["pipeline", "artifact", "regression"]],
                                 ["capacity", ["events", "zombies", "starvation"]],
+                                ["watch", ["oom", "blindspot", "slo"]],
+                                ["volumes", ["readonly", "tfplan", "backup"]],
                                 ["dbops", ["slowquery", "writers", "backup"]],
                                 ["cascade", ["stock", "flush", "ledger"]],
                                 ["truth", ["prices", "profile", "report"]],
@@ -319,7 +321,7 @@ async function exercise(browser) {
   assert.match(await page.locator("#reopen").textContent(), /^\.\/bgc --web --session choose-/);
   assert.match(await page.locator("#connection").innerText(), /закрыта/);
   assert.deepEqual(errors, []);
-  console.log("PASS ", browser.version(), "46 labs, default EN, persistent RU, keyboard, 320–1440, " +
+  console.log("PASS ", browser.version(), "50 labs, default EN, persistent RU, keyboard, 320–1440, " +
     "unchanged Bash and input, translated timeline, switch to another lab");
 }
 

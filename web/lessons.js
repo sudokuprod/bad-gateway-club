@@ -1056,6 +1056,18 @@ for (const [id, [en,ru]] of Object.entries({
   zombies: [
     ["Count exit codes","Start another batch","Find the parent","Check how it waits"],
     ["Сверьте коды выхода","Запустите ещё партию","Найдите родителя","Проверьте ожидание"]],
+  oom: [
+    ["Rebuild the timeline","Swap worker roles","Match the kill events","Read the buffer policy"],
+    ["Изучите историю памяти","Смените роли","Сверьте события OOM","Проверьте буферы"]],
+  readonly: [
+    ["Inspect the write","Compare two more volumes","Read retry results","Inspect writer access"],
+    ["Разберите запись","Сравните ещё два тома","Проверьте повторы","Сверьте права"]],
+  slo: [
+    ["Split by client","Test the boundary","Find missing counts","Inspect the rule"],
+    ["Сравните группы","Проверьте границу","Найдите пропуски","Изучите правило"]],
+  tfplan: [
+    ["Compare the actions","Add a late order","Inspect the apply log","Read the plan selector"],
+    ["Сравните действия","Добавьте оплату","Изучите журнал","Проверьте выбор плана"]],
   starvation: [
     ["Measure queue wait","Extend the batch","Follow both queues","Review the scheduler"],
     ["Замерьте ожидание","Увеличьте партию","Сравните очереди","Проверьте планировщик"]],

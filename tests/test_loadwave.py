@@ -75,6 +75,20 @@ class Wave(unittest.TestCase):
             self.assertNotIn(key, self.file.read_text() + self.output.getvalue())
         self.assertLess(self.file.stat().st_size, wave.LIMIT)
 
+    def test_profiles_are_repeatable_and_accept_no_custom_arguments(self):
+        for profile in ("ramp", "steady", "burst"):
+            self.sleep.reset_mock()
+            self.assertEqual(wave.run(profile), 0)
+            sample = wave.snapshot()
+            self.assertEqual(sample["profile"], profile)
+            self.assertGreater(sample["elapsedUs"], 0)
+            self.assertEqual(sample["passed"], 12)
+            self.assertEqual([r.args[0] for r in self.sleep.call_args_list],
+                             [n for n in wave.DELAYS[profile] if n])
+            self.assertIsNone(wave.public(sample | dict(profile="unknown")))
+            self.assertIsNone(wave.public(sample | dict(elapsedUs=-1)))
+        self.assertRaises(ValueError, wave.run, "custom")
+
     def test_bad_ack_and_lost_or_wrong_orders_are_different(self):
         def changed():
             reply = self.answer()

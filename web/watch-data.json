@@ -1,0 +1,391 @@
+{
+  "stages": {
+    "rollout": [
+      {
+        "batch": 50200,
+        "incoming": 255,
+        "done": 187,
+        "detail": [
+          1,
+          2,
+          0,
+          4,
+          1,
+          2,
+          0,
+          4
+        ],
+        "pending": 255,
+        "complete": false
+      },
+      {
+        "batch": 50200,
+        "incoming": 255,
+        "done": 255,
+        "detail": [
+          4,
+          3,
+          2,
+          1,
+          4,
+          3,
+          2,
+          1
+        ],
+        "pending": 255,
+        "complete": true
+      },
+      {
+        "batch": 50200,
+        "incoming": 255,
+        "done": 255,
+        "detail": [
+          3,
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1
+        ],
+        "pending": 255,
+        "complete": false
+      }
+    ],
+    "drain": [
+      {
+        "batch": 50200,
+        "incoming": 255,
+        "done": 0,
+        "detail": [
+          2,
+          2,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 255,
+        "complete": false
+      },
+      {
+        "batch": 50200,
+        "incoming": 255,
+        "done": 7,
+        "detail": [
+          3,
+          3,
+          3,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 248,
+        "complete": true
+      },
+      {
+        "batch": 50200,
+        "incoming": 255,
+        "done": 0,
+        "detail": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 255,
+        "complete": false
+      }
+    ],
+    "backlog": [
+      {
+        "batch": 50200,
+        "incoming": 248,
+        "done": 0,
+        "detail": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 248,
+        "complete": false
+      },
+      {
+        "batch": 50200,
+        "incoming": 248,
+        "done": 248,
+        "detail": [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "pending": 0,
+        "complete": true
+      },
+      {
+        "batch": 50200,
+        "incoming": 248,
+        "done": 0,
+        "detail": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 248,
+        "complete": false
+      }
+    ],
+    "retries": [
+      {
+        "batch": 50200,
+        "incoming": 255,
+        "done": 0,
+        "detail": [
+          9,
+          9,
+          9,
+          9,
+          9,
+          0,
+          0,
+          0
+        ],
+        "pending": 255,
+        "complete": false
+      },
+      {
+        "batch": 50200,
+        "incoming": 255,
+        "done": 31,
+        "detail": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          0,
+          0,
+          0
+        ],
+        "pending": 224,
+        "complete": true
+      },
+      {
+        "batch": 50200,
+        "incoming": 255,
+        "done": 0,
+        "detail": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 255,
+        "complete": false
+      }
+    ],
+    "receipt": [
+      {
+        "batch": 50200,
+        "incoming": 224,
+        "done": 0,
+        "detail": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 224,
+        "complete": false
+      },
+      {
+        "batch": 50200,
+        "incoming": 224,
+        "done": 224,
+        "detail": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ],
+        "pending": 0,
+        "complete": true
+      },
+      {
+        "batch": 50200,
+        "incoming": 224,
+        "done": 0,
+        "detail": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 224,
+        "complete": false
+      }
+    ]
+  },
+  "waves": {
+    "burst": [
+      {
+        "passed": 0,
+        "elapsedUs": 3057320,
+        "p95": 8645,
+        "pairs": [
+          8645,
+          3350,
+          3625,
+          1816,
+          1838,
+          1307,
+          1277,
+          1366,
+          1499,
+          1281,
+          3505,
+          2869
+        ]
+      },
+      {
+        "passed": 12,
+        "elapsedUs": 3063840,
+        "p95": 6818,
+        "pairs": [
+          6818,
+          4168,
+          5563,
+          4377,
+          2649,
+          2743,
+          2769,
+          1901,
+          1971,
+          1813,
+          3414,
+          3422
+        ]
+      }
+    ],
+    "steady": [
+      {
+        "passed": 0,
+        "elapsedUs": 2849939,
+        "p95": 7916,
+        "pairs": [
+          7916,
+          3345,
+          2892,
+          2985,
+          3716,
+          3364,
+          2205,
+          2816,
+          2449,
+          3787,
+          2995,
+          4663
+        ]
+      },
+      {
+        "passed": 12,
+        "elapsedUs": 2854161,
+        "p95": 9448,
+        "pairs": [
+          9448,
+          3765,
+          3248,
+          2833,
+          2830,
+          2680,
+          5112,
+          4465,
+          4478,
+          4987,
+          4861,
+          5021
+        ]
+      }
+    ],
+    "ramp": [
+      {
+        "passed": 0,
+        "elapsedUs": 2857837,
+        "p95": 10012,
+        "pairs": [
+          10012,
+          3645,
+          3052,
+          3995,
+          2629,
+          3245,
+          2681,
+          3413,
+          2721,
+          2292,
+          3645,
+          2692
+        ]
+      },
+      {
+        "passed": 12,
+        "elapsedUs": 2879483,
+        "p95": 8681,
+        "pairs": [
+          8681,
+          4780,
+          3202,
+          4673,
+          5127,
+          4694,
+          4958,
+          5571,
+          4447,
+          5253,
+          4157,
+          4341
+        ]
+      }
+    ]
+  }
+}

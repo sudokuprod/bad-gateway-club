@@ -38,7 +38,7 @@ const {chromium} = require("playwright");
     await page.goto(source+"#lab=artifact");
     assert.deepEqual(errors,[]);
     await el("#field-replay").waitFor();
-    assert.equal(await el("#incidents button, #transfer button").count(),46);
+    assert.equal(await el("#incidents button, #transfer button").count(),50);
     assert(await el("#import").isHidden());
     await click("[data-lang=ru]");
     await audit("ru");
@@ -110,7 +110,7 @@ const {chromium} = require("playwright");
           let unlocked = false, rendered = false;
           [...document.querySelectorAll(".field-actions button")].forEach((btn, n) => {
             btn.click();
-            rendered ||= !!$(".field-screen .field-readings, .release-search");
+            rendered ||= !!$(".field-screen .field-readings, .release-search, .inspect-case");
             if ($(".field-screen pre").textContent !== run.output[n]) throw Error("trace " + id);
             if (!$("#field-prove").disabled && !unlocked) {
               if (run.output[n] === draws[1-index].output[n]) throw Error("indistinguishable evidence " + id);
@@ -118,7 +118,7 @@ const {chromium} = require("playwright");
             }
           });
           if (["deploy","events","stock","uploads","cutover","alerts","artifact","slowquery","pipeline",
-               "starvation","zombies","backup","regression"].includes(id) && !rendered) throw Error("missing reading " + id);
+               "starvation","zombies","backup","regression","oom","readonly","tfplan","slo"].includes(id) && !rendered) throw Error("missing reading " + id);
           $("#field-prove").click();
           $("#field-replay [data-option='" + index + "']").click();
           if ($("#field-full").hidden || $("#field-partial").hidden ||
@@ -140,7 +140,7 @@ const {chromium} = require("playwright");
       window.scrollTo(0,0);
       return count;
     });
-    assert.equal(count,92);
+    assert.equal(count,100);
     await page.setViewportSize({width:320,height:680});
     await page.goto(source+"#lab=regression");
     await click("[data-lang=ru]");
@@ -169,6 +169,6 @@ const {chromium} = require("playwright");
     await click("#field-partial");
     await audit("small-result");
     assert.deepEqual(errors,[]);
-    console.log("PASS showcase · 92 recordings · 368 commands · partial and restored checks · deep links · AI · 320–1366 · axe");
+    console.log("PASS showcase · 100 recordings · 400 commands · partial and restored checks · deep links · AI · 320–1366 · axe");
   } finally { await browser.close(); }
 })().catch(err => {console.error(err); process.exitCode = 1;});

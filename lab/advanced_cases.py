@@ -648,3 +648,117 @@ TRANSLATIONS.update({
     "Batch completion": "Пакетная очередь",
     "Finish every task once in queue order without dropping work": "Выполните все задачи по одному разу и по порядку",
 })
+
+TRANSLATIONS.update({'Worker memory': 'Память воркера',
+ 'Workers restarted under load': 'Под нагрузкой воркеры перезапускаются',
+ 'Six ticks within the limit': 'Шесть тактов в пределах лимита',
+ 'First victim': 'Первая жертва OOM',
+ 'Identify the first killed PID in both histories': 'В обеих историях найдите первый завершённый процесс',
+ 'Job continuity': 'Обработка заданий',
+ 'Complete every job once after replay': 'При повторе выполните каждое задание один раз',
+ 'Export retry': 'Повторная запись',
+ 'Export volume rejects writes': 'Том не принимает новые выгрузки',
+ 'All four writes succeeded': 'Запись прошла на четырёх томах',
+ 'Paid orders': 'Оплаченные заказы',
+ 'Retain the paid order and private access on every volume': 'Сохраните оплату и закройте посторонним '
+                                                             'доступ на всех томах',
+ 'Volume diagnosis': 'Диагностика томов',
+ 'Correct the failed layer on each target': 'Устраните причину на каждом томе',
+ 'Client alert': 'Сигнал по клиенту',
+ 'App degradation went unnoticed': 'Деградация приложения осталась незамеченной',
+ 'App degradation detected': 'Деградация приложения обнаружена',
+ 'Error budget': 'Бюджет ошибок',
+ 'Recalculate whole requests for each client and include slow successes': 'Учтите медленные ответы и '
+                                                                          'посчитайте целый бюджет по '
+                                                                          'каждому клиенту',
+ 'Quiet boundary': 'Граница тревоги',
+ 'Keep healthy clients and the exact boundary quiet': 'Исключите тревогу у здорового клиента и на границе '
+                                                      'бюджета',
+ 'Volume upgrade': 'Класс тома',
+ 'Storage change blocked': 'Изменение хранилища остановлено',
+ 'Tier two reached': 'Том переведён во второй класс',
+ 'Data continuity': 'Сохранность данных',
+ 'Preserve volume ID and every paid order including a late write': 'Сохраните ID тома и все заказы, '
+                                                                   'включая позднюю запись',
+ 'Plan convergence': 'Сходимость плана',
+ 'Expect an empty second plan in both trials': 'В обоих опытах повторный план должен быть пуст'})
+
+_register("oom", 3, (
+    "Who died before the restart?",
+    "Packing slips are missing. Both shop workers are back, and memory looks normal.",
+    "Identify the first OOM victim in each replay. Keep the 128 MiB limit and process six jobs.",
+    "Read history in time order. Map the first nonzero victim PID to initial_pids.",
+    "The roles swap in the control. Which process had the larger peak, and which disappeared first?",
+    "Compare each kill with the next PID and the drop in memory a second later.",
+    "Predict what replay_mib and the job list will show if oversized jobs disappear.",
+    "Show how a healthy last sample hides the outage. Which evidence proves the missing slips were printed?",
+), (
+    "Кто упал первым?",
+    "В посылках не хватает накладных. Оба воркера снова работают, память в норме.",
+    "Найдите первую жертву OOM в каждом повторе. Уложитесь в 128 МиБ и обработайте все шесть заданий.",
+    "Читайте history по времени. Сопоставьте первый ненулевой PID жертвы с initial_pids.",
+    "В контроле роли меняются местами. У кого был самый большой пик и кто исчез первым?",
+    "Сопоставьте завершения с новыми PID и падением памяти через секунду.",
+    "Что покажут replay_mib и список заданий, если пропустить тяжёлые накладные?",
+    "Почему последняя точка скрывала аварию? Чем подтвердить, что все накладные напечатаны?",
+))
+
+_register("readonly", 2, (
+    "Exports froze after maintenance",
+    "Finance can read old orders, but the next export fails on two volumes.",
+    "Restore all four writes in the volume model. Keep paid orders and team-only access.",
+    "Read errno next to mount mode, free blocks, remaining quota and writer permission.",
+    "The control has two other causes. When can free blocks coexist with a rejected write?",
+    "Compare each write error with its retry. Check readback for both the old and new order.",
+    "Which layer should change on each target? Which apparent repair would erase the archive?",
+    "Describe the four failure modes. Why would you inspect the underlying device before remounting a real volume?",
+), (
+    "Выгрузки замерли после обслуживания",
+    "Бухгалтер видит старые заказы, но свежая выгрузка не записывается на два тома.",
+    "В модели томов восстановите запись во всех четырёх случаях. Сохраните оплаченные заказы и доступ только для команды.",
+    "Сверьте errno с режимом тома, свободными блоками, остатком квоты и правом записи.",
+    "В контроле ещё две причины. Когда запись запрещена даже при наличии свободных блоков?",
+    "Сопоставьте каждую ошибку с повтором. Найдите старый и новый заказы в readback.",
+    "Какой параметр надо изменить на каждом томе? При каком ремонте исчезнет архив?",
+    "Объясните четыре отказа. Зачем проверять состояние устройства до перемонтирования реального тома?",
+))
+
+_register("slo", 3, (
+    "The green dashboard missed the app",
+    "The shop meets its target overall. App users still abandon checkout without a page.",
+    "For each client, 99% of requests must succeed within 400 ms. Calculate the whole error budget and page above it.",
+    "Each row lists requests, failures and slow successes. Which group spent its budget?",
+    "In the control a client is exactly at its whole-request allowance. Should the pager ring?",
+    "Compare requests and used per group. Where does averaging across clients hide the incident?",
+    "Calculate the allowance for 249 requests. Predict the result of one more slow success.",
+    "Explain why the app can be out of budget while the shop stays green. Which requests count twice if you mix populations?",
+), (
+    "Приложение тормозит, на графике всё хорошо",
+    "Общий показатель магазина в норме. Клиенты уходят с оформления заказа в приложении, дежурный не получает сигнал.",
+    "По каждому клиенту 99% запросов должны быть успешны за 400 мс. Считайте бюджет в целых запросах и вызывайте дежурного при превышении.",
+    "В каждой строке идут запросы, ошибки и медленные успешные ответы. Какая группа исчерпала бюджет?",
+    "В контроле клиент потратил ровно столько запросов, сколько разрешено. Нужна ли тревога?",
+    "Сверьте requests и used по группам. Где среднее по магазину скрывает инцидент?",
+    "Вычислите бюджет для 249 запросов. Что изменит ещё один медленный успешный ответ?",
+    "Почему приложение вышло за бюджет при здоровом магазине? Какие ответы можно случайно учесть дважды?",
+))
+
+_register("tfplan", 3, (
+    "Two plans for one order volume",
+    "A Terraform change renames the order volume and upgrades storage. The reviewer held the release.",
+    "Review both model plans. Reach tier two with the same volume, every order and an empty second plan.",
+    "Compare actions under resource_changes. Follow previous_address and the volume ID across the rename.",
+    "The control swaps the plans and adds a paid order just before the change. Track its checksum.",
+    "Compare selected actions, final tier, data and next_plan. Would a successful apply be sufficient?",
+    "Which review rule still works after the plan labels swap? Predict what is lost on replacement.",
+    "Walk a reviewer through the rejected diff. What would you compare before changing a real storage resource?",
+), (
+    "Два плана для одного тома",
+    "В Terraform переименовали том заказов и меняют класс хранения. Ревьюер остановил выпуск.",
+    "Разберите оба учебных плана. Получите второй класс на прежнем томе, сохраните заказы и добейтесь пустого повторного плана.",
+    "Сравните actions в resource_changes. Проследите previous_address и ID тома при переименовании.",
+    "В контроле планы меняются местами, перед изменением приходит ещё одна оплата. Сверьте контрольные суммы.",
+    "Сравните выбранные действия, класс тома, строки и next_plan. Достаточно ли успешного apply?",
+    "Как выбрать план после смены букв? Предскажите последствия замены тома.",
+    "Покажите опасное действие в отклонённом плане. Что сравнить перед изменением реального хранилища?",
+))

@@ -149,6 +149,8 @@ def measure(case):
     try:
         inputs = history.fingerprint(case)
         rows = audit.check(case)
+        import relay
+        relay.measure(case, audit.fetch)
         if inputs != history.fingerprint(case):
             raise ValueError("Files changed during verification. Run check again.")
     except (OSError, ValueError, KeyError, KeyboardInterrupt):
@@ -175,11 +177,14 @@ def main(args):
         return 0
     if cmd == "brief":
         brief(case)
+    elif cmd == "handoff":
+        import relay
+        relay.show(case)
     elif cmd == "wave":
-        if case != "checkout" or len(args) != 1:
-            raise ValueError("Use wave without arguments in checkout")
         import loadwave
-        code = loadwave.run()
+        if case != "checkout" or len(args) > 2 or (len(args) == 2 and args[1] not in loadwave.DELAYS):
+            raise ValueError("Use wave [burst|steady|ramp] in checkout")
+        code = loadwave.run(args[1] if len(args) == 2 else "burst")
         history.record("probe", {0: "Load run · 12/12 orders confirmed", 1: "Load run · orders unconfirmed",
                                  130: "Load run · interrupted"}.get(code, "Load run · unavailable"))
         return code
@@ -196,8 +201,10 @@ def main(args):
             "coupon": '{"id":"east","day":"2028-02-29","at":"2028-02-29T21:59:59Z"}',
         }.get(case, '{"id":"trial"}')
         line("Investigate  /  /work", "1;36")
+        if case in ("rollout", "drain", "backlog", "retries", "receipt"):
+            line("handoff · inspect the eight orders attached by the on-call desk", prefix="  ")
         if case == "checkout":
-            line("wave · create and read 12 test orders across warm-up, burst and recovery", prefix="  ")
+            line("wave [burst|steady|ramp] · create and read 12 test orders", prefix="  ")
         if case == "modelgate":
             line("http 8080/modelgate · inspect the release policy, cases and phases", prefix="  ")
             line("Append | cat to a replay command to see the raw JSON response.", prefix="  ")

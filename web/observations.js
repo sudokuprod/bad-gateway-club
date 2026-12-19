@@ -105,6 +105,11 @@ function recordedSignals(id, index, capture) {
     try { v = JSON.parse(raw.slice(raw.indexOf("\n"))); }
     catch { return null; }
     switch (id) {
+      case "oom":
+      case "readonly":
+      case "tfplan":
+      case "slo":
+        return investigation(id, v);
       case "regression":
         if (!index) return releaseSearch(v.probes);
         row("Versions probed", "Проверены сборки", chain(v.probes.map(([n]) => n)));

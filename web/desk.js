@@ -85,6 +85,22 @@ const criteria = {
     ["No child left waiting for collection", "Keep all exit codes including errors", "Repeat with a new parent"],
     ["Родитель собрал всех потомков", "Сохранены коды выхода и ошибки", "Повтор с новым родителем"]
   ],
+  oom: [
+    ["No restart at 128 MiB","Identify the first victim twice","All six jobs survive the replay"],
+    ["Нет рестартов при 128 МиБ","Первая жертва найдена в обоих опытах","Все шесть заданий завершены"]
+  ],
+  readonly: [
+    ["Four writable targets","Paid orders kept private","Repair each failed layer"],
+    ["Запись на все четыре тома","Оплаты сохранены и защищены","Устранена причина каждого отказа"]
+  ],
+  slo: [
+    ["Page for app checkout","99% within 400 ms per client","No alert at exactly the budget"],
+    ["Тревога для приложения","99% за 400 мс по каждому клиенту","На границе бюджета тихо"]
+  ],
+  tfplan: [
+    ["Upgrade to tier two","Keep the volume and every order","Empty second plan"],
+    ["Том второго класса","Сохранены том и все заказы","Повторный план пуст"]
+  ],
   starvation: [
     ["Each interactive wait ≤1 tick", "No dropped jobs or queue reordering", "Same guarantees after restart"],
     ["Запрос API ждёт не больше такта", "Очереди обработаны по порядку без потерь", "Гарантии сохраняются после перезапуска"]
@@ -254,6 +270,10 @@ function renderCriteria(node, id) {
 }
 
 const keywords = {
+  oom: "OOM cgroup RSS memory pressure kill Linux память процесс лимит рестарт",
+  readonly: "EROFS EDQUOT EACCES ENOSPC filesystem read-only mount quota права диск квота место",
+  slo: "SLO SLI error budget burn rate latency бюджет ошибок клиент доля деградация",
+  tfplan: "Terraform IaC plan apply moved diff state план перенос данные инфраструктура",
   slowquery: "SQL SQLite EXPLAIN SELECT index индекс план запроса оптимизация",
   writers: "SQL SQLite lock транзакции блокировки",
   ledger: "SQL SQLite backup restore бэкап резервная копия",

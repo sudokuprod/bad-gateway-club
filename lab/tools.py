@@ -17,7 +17,7 @@ LIMIT = 64 * 1024
 LAB_ROUTES = ("receipt", "billing", "drain", "backlog", "clients", "cutover", "storage", "writers",
              "profile", "report", "canary", "rollback", "inference", "evals", "copilot", "modelgate",
              "storefront", "blindspot", "digest", "flush",
-             "slowquery", "regression", "artifact", "pipeline", "backup", "zombies", "starvation", "studio")
+             "slowquery", "regression", "artifact", "pipeline", "backup", "zombies", "starvation", "oom", "readonly", "slo", "tfplan", "studio")
 
 
 def visible(text):

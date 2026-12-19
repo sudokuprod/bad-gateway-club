@@ -167,6 +167,22 @@ const REPAIRS = {
     ["Collect every child and record successful exits", "Дождаться всех процессов и записать успешные завершения"],
     ["Collect every child and record every exit code", "Дождаться всех процессов и записать все коды выхода"]
   ],
+  oom: [
+    ["Track the first death and skip oversized jobs","Отследить первое падение и пропускать тяжёлые задания"],
+    ["Track the first death and stream large jobs in parts","Отследить первое падение и обрабатывать задания частями"]
+  ],
+  readonly: [
+    ["Recreate each volume with team access","Пересоздать тома с доступом для команды"],
+    ["Use each write error to repair its layer and keep team access","Исправить причину каждой ошибки и сохранить доступ команды"]
+  ],
+  slo: [
+    ["Allow two bad requests per client in every window","Выделить по две ошибки каждому клиенту в любом окне"],
+    ["Count slow successes and failures against each client’s whole budget","Сравнить медленные ответы и ошибки с целым бюджетом каждого клиента"]
+  ],
+  tfplan: [
+    ["Recreate storage at tier two, then check for drift","Пересоздать том во втором классе и проверить расхождения"],
+    ["Follow the existing volume through its rename and recheck the plan","Сохранить том при смене адреса и проверить повторный план"]
+  ],
   starvation: [
     ["Use a shared queue and drop overflow", "Объединить очереди и сбрасывать лишние задания"],
     ["Alternate queues while preserving pending work", "Чередовать очереди и сохранять ожидающие задания"]

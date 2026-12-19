@@ -119,6 +119,10 @@ Run `./bgc list` on the host. Use `./bgc start prices --web` to investigate stal
 | `blindspot` | A dashboard goes quiet during an outage | Track failed requests, distinguish one late interval from sustained loss and page again after recovery. |
 | `digest` | The scheduled shift summary is empty | Match the IDs and totals of both shifts in a clean process. Preserve the journal and survive a rerun. |
 | `flush` | Events vanish at shutdown | Persist three accepted IDs at either stop point. Reject late work and handle retries in a fresh process without duplicates. |
+| `oom` | A packing worker restarts | Identify the first victim from pre-restart PID and memory samples. Keep six jobs within the limit. |
+| `readonly` | A paid export stalls | Compare read-only mode, free blocks, writer and quota across four model volumes. Preserve old orders. |
+| `slo` | App checkout misses the target | Compute whole budgets per client. Include slow successes and keep the boundary quiet. |
+| `tfplan` | A rename can replace a volume | Review both plan models, keep volume identity, data and an empty second diff after a late order. |
 | `slowquery` | A lookup scans the order archive | Use indexed SQLite search for exact references. Keep both matches and find a new row after insertion. |
 | `regression` | One of twelve builds broke checkout | Prove the adjacent last pass and first failure in at most four comparisons. |
 | `artifact` | Production runs a different file from CI | Match the tested binary, block promotion on a failed smoke test and preserve staging. |
@@ -131,9 +135,9 @@ Run `./bgc list` on the host. Use `./bgc start prices --web` to investigate stal
 | `modelgate` | A model rollout hurt one language | Protect requests across the switch. [Inspect the canary](#inspect-a-model-canary) and keep healthy candidates moving. |
 | `copilot` | AI suggests an unsupported action | Withhold unsupported advice, allow verified diagnostics and require human approval for justified changes. |
 
-All 46 built-in incidents have two possible causes. For a repeatable draw use `./bgc start inference --seed monday`. An unseeded fresh start can repeat a previous draw. To switch causes after saving your work, run `./bgc reset inference --shuffle`, then `./bgc shell inference --web`.
+All 50 built-in incidents have two possible causes. For a repeatable draw use `./bgc start inference --seed monday`. An unseeded fresh start can repeat a previous draw. To switch causes after saving your work, run `./bgc reset inference --shuffle`, then `./bgc shell inference --web`.
 
-Each new `latency` or `ledger` attempt draws fresh data. You may recognise the incident and still need to measure it again. The [interview guide](INTERVIEW.md) suggests follow-up questions for On-call signals and Safe releases. See [learning design](LEARNING.md) for all 46 incidents.
+Each new `latency` or `ledger` attempt draws fresh data. You may recognise the incident and still need to measure it again. The [interview guide](INTERVIEW.md) suggests follow-up questions for On-call signals and Safe releases. See [learning design](LEARNING.md) for all 50 incidents.
 
 The desk identifies checks repeated after a fresh start. Rates, queue, events and space focus on the live service. Rates and queue also validate saved settings. An open prerequisite can leave the cold test pending. A fresh start proves that a new operation works with saved configuration. This test does not migrate historical data.
 
@@ -177,9 +181,19 @@ Supply one labelled observation per line using exactly the fields in the example
 
 For [paired release evaluation](EVALUATION.md), add `--baseline examples/baseline.jsonl`. Both sides must contain identical sample IDs per group. Policy applies to each group even if overall quality stays constant.
 
+## Follow a dispatch
+
+Start **On-call** in `./bgc --web`. Use `handoff` to inspect the eight synthetic IDs. A gateway write is confirmed through a read and a direct match on a single replica. Every replica must own two writes. **Map → Trace an order** shows what was observed for each order. Click a port to cycle through its orders.
+
+The on-call clock uses fixed dispatch windows. Draining a worker has room for three. Limiting retries has room for five. The host passes only the remaining positions and the batch number into the next isolated lab. Each remaining ID drives its own queue or warehouse experiment. Suffixes distinguish subrequests and a second purchase. An unsuccessful check can show provisional outcomes, but cannot transfer the queue. Rerunning the check starts the same window again. The terminal, configuration and working files stay with their original sandbox.
+
+Use **Shift review** to inspect the chronology. The portable **On call** exercise replays the same two branches from fixed numeric captures. It awards no practice credit.
+
 ## Replay checkout traffic
 
 In the `checkout` Bash session, run `wave`. This sends 12 sequential pairs through the local proxy on port 8080. Two orders arrive 600 ms apart, followed by another 600 ms wait, eight immediate pairs, a 1.2 second pause and two final orders 600 ms apart. Every order gets an independent read, including writes without a confirmed response. Select a bar in **Load** to compare HTTP codes and elapsed times. A matching body is required for each operation. The p95 is the nearest-rank duration across complete pairs including failed attempts. With only 12 observations it is the slowest pair.
+
+Use `wave steady` for 250 ms waits and `wave ramp` for a decreasing delay from 500 to 25 ms. All profiles use the same twelve sequential pairs. Goodput is the number of confirmed orders divided by total elapsed seconds including pacing. The first complete run of each profile stays in the page for comparison. **Use as baseline** replaces it. Interrupted runs never replace the baseline. This is a fixed client workload and does not establish a saturation limit. The metrics chart marks recent actions in UTC over the same 30-second window.
 
 A slow machine may report a higher p95. The timing never awards credit. Use `check` for the independent recovery test. Ctrl-C interrupts the run and preserves its partial sample. Each new run replaces the previous chart.
 

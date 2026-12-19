@@ -109,3 +109,8 @@
 @media (max-width:23rem) {
   .workspace .pulse-tabs:has(.experiment-tab:not([hidden])) button { font-size:.71rem }
 }
+
+.exp-rate { display:grid; gap:.3rem; padding:.2rem .15rem; overflow-wrap:anywhere }
+.exp-rate strong { font:720 1rem/1.26 var(--sans); color:var(--accent) }
+.exp-rate .exp-reset { min-height:2.5rem; justify-self:start; background:var(--quiet); color:var(--ink); padding:.5rem .7rem; font-weight:650 }
+.exp-rate .exp-reset:hover { background:var(--mint); color:var(--plum) }

@@ -1,7 +1,7 @@
 "use strict";
 
 // No terminal stream or commands are recorded. The only history passed to the next
-// shift consists of case names, choices and counts from confirmed measurements.
+// stage contains a bounded projection of order outcomes, choices and measurements.
 window.bgcModes = (() => {
   const local = (en, ru) => window.ui.lang === "ru" ? ru : en;
   const ticket = id => (window.ui.lang === "ru" ? window.RU_CASES : INCIDENTS)[id];
@@ -11,12 +11,12 @@ window.bgcModes = (() => {
     challenge: ["Challenge", "Вызов"], review: ["Review", "Ревью"]
   };
   const skills = [
-    ["Linux", "Linux", "rates stock queue space events storage digest zombies"],
+    ["Linux", "Linux", "rates stock queue space events storage digest zombies oom readonly"],
     ["HTTP & routing", "HTTP и маршрутизация", "checkout uploads returns clients cutover storefront"],
     ["Delivery guarantees", "Доставка и повторы", "delivery papers retries receipt backlog flush starvation"],
     ["Data integrity", "Целостность данных", "ledger billing writers profile prices coupon slowquery backup"],
-    ["Observability", "Наблюдаемость", "alerts latency report probes blindspot"],
-    ["Safe releases", "Безопасный релиз", "rollout deploy drain canary rollback pipeline artifact regression"],
+    ["Observability", "Наблюдаемость", "alerts latency report probes blindspot slo"],
+    ["Safe releases", "Безопасный релиз", "rollout deploy drain canary rollback pipeline artifact regression tfplan"],
     ["AI operations", "Эксплуатация ИИ", "inference evals copilot modelgate"]
   ];
   const changedCause = (id, facts, library) => library?.dynamic?.includes(id) &&
@@ -210,8 +210,8 @@ window.bgcModes = (() => {
       body.append(text("h3","Three linked incidents", "Три связанных инцидента"),
         text("p","Orders fail during a rollout. Restore traffic, then choose which consequence to investigate first. Your choice sets the next two labs.",
           "При выкладке часть заказов теряется. Восстановите трафик и решите, какие последствия разбирать дальше. От решения зависят следующие два задания."),
-        text("small","Each lab has its own Linux sandbox. The handoff carries the measurements and your decision to the next stage.",
-          "У каждого задания своё окружение Linux. При передаче смены сохранятся результаты проверок и ваше решение."));
+        text("small","Track eight orders through three Linux labs. Type handoff in Bash to inspect the remaining queue.",
+          "Проследите восемь заказов через три окружения Linux. Команда handoff в Bash покажет остаток очереди."));
     }
     if (slot) {
       const active = library.active && library.active + (library.repeat ? ":repeat" : "");
@@ -275,6 +275,11 @@ window.bgcModes = (() => {
     const checks = data.latest?.checks || [];
     return {
       id: data.case, at:data.latest?.checkedAt,
+      passed:Boolean(completed(data)), stale:!online() || ["checking","error"].includes(data.status),
+      flow:mode()==="shift" ? data.flow : undefined,
+      actions:useful.map(({kind,at})=>({kind,at})),
+      tests:completed(data) ? checks.filter(c=>TRAINING[data.case]?.checks.flat().includes(c.name) ||
+        ["Service continuity","Saved settings","Cold start"].includes(c.name)).map(({name,ok})=>({name,ok})) : [],
       succeeded:checks.filter(c => c.ok).length, total:checks.length,
       probes:useful.filter(e => e.kind === "probe").length,
       failed:useful.filter(e => e.kind === "check").length
@@ -298,7 +303,22 @@ window.bgcModes = (() => {
     for (const row of past) {
       body.append(element("p", resultLine(row)), element("strong",local(...choices[row.choice])));
     }
+    const rows = [...past, measurement(data)];
+    if (data.flow) {
+      body.append(element("p",window.bgcWatch.queueText(rows.at(-1))));
+      const open = action(local("Trace an order","Путь заказа"),()=>window.bgcWatch.show({rows}));
+      open.id="watch-open";
+      body.append(open);
+    }
+    const log = action(local("Review shift","Итоги смены"),()=>window.bgcWatch.show({rows,page:"log"}));
+    log.id="watch-log";
+    body.append(log);
     const restored = online() && completed(data);
+    if (restored && !data.flow?.complete) {
+      body.append(text("p","Run check again to confirm this batch before handover.",
+        "Повторите check для подтверждения партии перед передачей."));
+      return;
+    }
     if (!restored) {
       body.append(text("p", "Confirm recovery in Bash to hand over this stage.",
         "Подтвердите восстановление в Bash, чтобы перейти к следующему этапу."));
@@ -321,7 +341,7 @@ window.bgcModes = (() => {
       const slot = fresh(id,library);
       const next = action(local(...choices[id]), () => {
         // A stale or regressed result cannot advance the shift.
-        if (!online() || !completed(sample) || sample.latest.checkedAt !== data.latest.checkedAt) {
+        if (!online() || !completed(sample) || !sample.flow?.complete || sample.flow.batch !== data.flow.batch || sample.latest.checkedAt !== data.latest.checkedAt) {
           close();
           report();
           return;
@@ -381,6 +401,12 @@ window.bgcModes = (() => {
         local("Challenge in progress","Вызов в процессе")));
     }
     handover(body,data,close);
+    const reviewer=action(local("Interviewer view","Для интервьюера"),()=>{
+      const rows = [...(round?.past || []), measurement(data)];
+      window.bgcWatch.show({rows,page:"review"});
+    });
+    reviewer.id="watch-review";
+    body.append(reviewer);
     for (const row of round?.past || []) lines.push(resultLine(row),local(...choices[row.choice]));
     body.append(element("h3",ticket(data.case).title),element("p",ticket(data.case).impact));
     const row = measurement(data);
@@ -498,5 +524,11 @@ window.bgcModes = (() => {
     reportButton.hidden = false;
     updateReportLabel();
   }
-  return {catalogue, mount, observe, setRound, skills};
+  function trace() {
+    if (!sample?.flow) return;
+    const row=measurement(sample);
+    row.flow=sample.flow;
+    window.bgcWatch.show({rows:[...(round?.past || []),row]});
+  }
+  return {catalogue, mount, observe, setRound, skills, trace};
 })();

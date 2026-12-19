@@ -205,7 +205,8 @@ def launch(port, *, chrome=False, practice=False, on_call=False, spaced=False):
         if spaced:
             expected = {"delivery", "rates", "stock"}
         elif on_call:
-            expected = {"rollout", "drain", "backlog"}
+            expected = ({"rollout", "retries", "receipt"} if os.getenv("BGC_BRANCH") == "retries"
+                        else {"rollout", "drain", "backlog"})
         elif chrome and not practice:
             expected.update({"alerts", "ledger"})
         require(containers(session) == expected, "Unexpected set of retained attempts")

@@ -20,6 +20,30 @@ def digest(source):
     return "'sha256-" + encoded(sha256(source.encode()).digest()) + "'"
 
 
+def watch_data():
+    from lab import relay, loadwave
+    data = json.loads((WEB / "watch-data.json").read_text())
+    if (set(data) != {"stages", "waves"} or set(data["stages"]) != set(relay.LIMIT)
+            or set(data["waves"]) != set(loadwave.DELAYS)):
+        raise ValueError("Incomplete shift")
+    for case, rows in data["stages"].items():
+        previous = relay.PREVIOUS.get(case)
+        pending = data["stages"][previous][1]["pending"] if previous else 255
+        if (len(rows) != 3 or not rows[1]["complete"] or any(
+                relay.public(case, r) != r or r["batch"] != 50200 or r["incoming"] != pending for r in rows)):
+            raise ValueError("Invalid order transfer")
+    for pair in data["waves"].values():
+        if len(pair) != 2:
+            raise ValueError("Unpaired traffic sample")
+        for row, expected in zip(pair, (0, 12)):
+            if (set(row) != {"elapsedUs", "p95", "pairs", "passed"} or len(row["pairs"]) != 12
+                    or any(type(n) is not int or not 0 <= n <= loadwave.MAX_US for n in
+                           [row["elapsedUs"], row["p95"], row["passed"], *row["pairs"]])
+                    or row["passed"] != expected or not row["elapsedUs"] or max(row["pairs"]) != row["p95"]):
+                raise ValueError("Invalid traffic sample")
+    return json.dumps(data, separators=(",", ":"))
+
+
 def build():
     """Never include reports, history, a workspace path or any terminal code."""
     raw = json.loads((WEB / "recordings.json").read_text())
@@ -40,6 +64,7 @@ def build():
                     raise ValueError("Unexpected fields in recorded results")
     page = (WEB / "index.html").read_text()
     css = (WEB / "desk.css").read_text() + "\n" + (WEB / "showcase.css").read_text()
+    css += "\n" + (WEB / "watch.css").read_text()
     for font in re.findall(r'url\("(fonts/[a-z0-9.-]+\.woff2)"\)', css):
         css = css.replace(font, "data:font/woff2;base64," + encoded((WEB / font).read_bytes()))
     if re.search(r'url\((?!"data:)', css):
@@ -48,9 +73,9 @@ def build():
     if scripts != ["data.js", "ru.js", "locale.js", "training.js", "desk.js"]:
         raise ValueError("Review reader scripts before packaging")
     page = re.sub(r'  <script defer src="[\w.]+"></script>\n', "", page)
-    scripts[-1:] = ["lessons.js", "observations.js", "repairs.js", "showcase.js", "desk.js"]
+    scripts[-1:] = ["lessons.js", "investigation.js", "observations.js", "repairs.js", "watch.js", "showcase.js", "desk.js"]
     data = json.dumps(raw, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
-    sources = ["const FIELD = " + data + ";", *((WEB / name).read_text() for name in scripts)]
+    sources = ["const FIELD = " + data + ";const WATCH = " + watch_data() + ";", *((WEB / name).read_text() for name in scripts)]
     if any("</script" in source.lower() for source in sources):
         raise ValueError("Unsafe embedded script")
     policy = ("default-src 'none'; script-src " + " ".join(map(digest, sources)) +

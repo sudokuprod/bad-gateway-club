@@ -11,6 +11,7 @@ import subprocess
 
 import advanced_models as models
 import operations
+import investigations
 from catalog import checkout_draw
 
 
@@ -76,6 +77,10 @@ NOTES = {
 
 RUN = {name: getattr(models, name) for name in OPTIONS}
 RUN.update({name: getattr(operations, name) for name in operations.OPTIONS})
+RUN.update({name: getattr(investigations, name) for name in investigations.OPTIONS})
+OPTIONS.update(investigations.OPTIONS)
+NOTES.update(investigations.NOTES)
+FAULTS.update(investigations.FAULTS)
 OPTIONS.update(operations.OPTIONS)
 NOTES.update(operations.NOTES)
 FAULTS.update(operations.FAULTS)
@@ -146,6 +151,8 @@ def ready(case, fetch):
     """Require the advertised failing observation, not an arbitrary non-200."""
     result = _request(fetch, case, "incident")
     try:
+        if case in investigations.OPTIONS:
+            return investigations.broken(case, result)
         if case in operations.OPTIONS:
             return operations.broken(case, result)
         if case == "storefront":
@@ -296,6 +303,8 @@ def _windows(row, control):
 
 def _checks(case, live, control, fetch):
     both = (live, control)
+    if case in investigations.OPTIONS:
+        return investigations.checks(case, live, control)
     if case in operations.OPTIONS:
         return operations.checks(case, live, control)
     if case == "storefront":
@@ -405,6 +414,28 @@ LABELS = {
     "rollback": ("Name after rollback", "Saved name lost", "Both versions read the new name",
                  ("Concurrent preferences", "Keep both changes when the order of writes changes")),
 }
+
+
+LABELS.update({'oom': ('Worker memory',
+         'Workers restarted under load',
+         'Six ticks within the limit',
+         ('First victim', 'Identify the first killed PID in both histories'),
+         ('Job continuity', 'Complete every job once after replay')),
+ 'readonly': ('Export retry',
+              'Export volume rejects writes',
+              'All four writes succeeded',
+              ('Paid orders', 'Retain the paid order and private access on every volume'),
+              ('Volume diagnosis', 'Correct the failed layer on each target')),
+ 'slo': ('Client alert',
+         'App degradation went unnoticed',
+         'App degradation detected',
+         ('Error budget', 'Recalculate whole requests for each client and include slow successes'),
+         ('Quiet boundary', 'Keep healthy clients and the exact boundary quiet')),
+ 'tfplan': ('Volume upgrade',
+            'Storage change blocked',
+            'Tier two reached',
+            ('Data continuity', 'Preserve volume ID and every paid order including a late write'),
+            ('Plan convergence', 'Expect an empty second plan in both trials'))})
 
 
 def _audit(case, fetch, folder):

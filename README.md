@@ -4,17 +4,19 @@
 
 # Interactive DevOps training
 
-**Bad Gateway Club** is a local DevOps trainer with **46 Linux labs and 92 incident variants**. Diagnose HTTP failures, recover SQLite data, investigate release regressions and evaluate the cost and quality of AI services.
+**Bad Gateway Club** is a local DevOps trainer with **50 Linux labs and 100 incident variants**. Diagnose HTTP failures, recover SQLite data, investigate release regressions and evaluate the cost and quality of AI services.
 
 Each lab runs in its own Docker container. Work in a browser-based Bash terminal alongside live metrics, an evolving service map and a timeline. Optional guidance helps you interpret each observation. Automated checks send new requests and verify the outcome for customers, including what happens after a retry or a restart.
 
 ## Try a lab without Docker
 
-For the complete collection, run `python3 -B showcase.py` in the project folder. Open `out/showcase/index.html`. This single file includes 92 recordings with four probes each. Append `#lab=artifact` to investigate a release. Use the evidence to explain the mismatch, choose a repair and compare the result with the alternative. You can share the file with a colleague who only has a browser.
+For the complete collection, run `python3 -B showcase.py` in the project folder. Open `out/showcase/index.html`. This single file includes 100 recordings with four probes each. Append `#lab=artifact` to investigate a release. Use the evidence to explain the mismatch, choose a repair and compare the result with the alternative. You can share the file with a colleague who only has a browser.
+
+In that file, open **On call** or append `#watch`. Select one of eight orders and inspect the replica that confirmed it. Drain a worker or limit retries. Follow the remaining queue to dispatch. **Shift review** shows the consequences. **Interviewer** lets you select sections for a standalone HTML brief.
 
 Open [web/index.html](web/index.html) in a browser from your local copy of the project. **Compare responses** puts the order failure next to the health check. Follow the proxy log, propose a change and try the other recording with the same symptom. Both branches use synthetic Linux sessions.
 
-For a second exercise, search for [the model evaluation lab](docs/LEARNING.md#paths-and-transfer) by typing `evals`. Decide whether two versions with the same overall score should ship. You can also inspect recorded checks for all 46 incidents. These exercises leave your local practice history untouched.
+For a second exercise, search for [the model evaluation lab](docs/LEARNING.md#paths-and-transfer) by typing `evals`. Decide whether two versions with the same overall score should ship. You can also inspect recorded checks for all 50 incidents. These exercises leave your local practice history untouched.
 
 ## Quick start
 
@@ -54,13 +56,15 @@ Run `./bgc` for Checkout in your terminal, or `./bgc start checkout --session ni
 
 At the last step, choose **I’m stuck**. Ask how to use a tool, what to look for after a change or how to investigate a failed check. The examples use unrelated files. **Independent** hides the steps and keeps the same shell.
 
-## Eighteen practice paths
+## Twenty practice paths
 
-Use **All labs** to choose a path or filter by skill and level. Search for a symptom, an HTTP code or an incident ID in either language. Each preview lists three recovery conditions. On small screens open **Search and filters**. Seventeen paths have three exercises. AI engineering has four. Between the first and last tickets you can reveal each command when you need it. The final ticket opens in Independent mode. Help remains available from the toolbar.
+Use **All labs** to choose a path or filter by skill and level. Search for a symptom, an HTTP code or an incident ID in either language. Each preview lists three recovery conditions. On small screens open **Search and filters**. Nineteen paths have three exercises. AI engineering has four. Between the first and last tickets you can reveal each command when you need it. The final ticket opens in Independent mode. Help remains available from the toolbar.
 
 | Path | What you will practice |
 | --- | --- |
 | **First shift** | Investigate a 502, compare small and large uploads, then handle the same 502 with a different cause in a separate lab. |
+| **A quiet pager** | Reconstruct the first OOM, find missing measurements and calculate the app’s error budget. |
+| **Protect paid orders** | Distinguish four write failures, compare two Terraform plans and reconcile a restored archive. |
 | **Linux on call** | Restore access to a file and a queue, then recover disk space while services stay up. |
 | **Can you trust a 200?** | Test a price update and a profile edit, then check whether the latency report covers the right traffic. |
 | **Jobs and shutdown** | Compare shift summaries, track open files between batches and verify a worker shutdown. |
@@ -79,6 +83,8 @@ Use **All labs** to choose a path or filter by skill and level. Search for a sym
 | **A chain of failures** | Resolve a port collision while keeping reservations, protect accepted events on shutdown and compare payment snapshots. |
 | **AI engineering** | Control inference costs, compare languages, roll back a model safely and review an assistant’s advice. |
 
+In `oom`, `readonly`, `slo` and `tfplan`, take a probe and open **Study**. Compare the recorded opening with its control. Memory events, volume state, traffic windows and resource changes use bounded fixtures. They require no host pressure, mount changes, cloud access or Terraform installation.
+
 ## Six ways to practice
 
 **Academy** offers guidance as you investigate. **Practice** starts with a bare prompt. **Challenge** draws a ticket for an independent attempt. **On-call** links three isolated labs through your handoff and a decision about the release. **Review** offers 14 proposed changes across seven topics. Compare a change with the reference after each action and trim the sequence while keeping the failure visible. **Interview** gives you a place to record a prediction and prepare a one-minute handoff.
@@ -88,6 +94,10 @@ Open **Skill map** to find your next exercise across seven skill areas. After an
 ### Follow twelve orders through a burst
 
 In `checkout` open **Load** and insert `wave` at an empty Bash prompt. Press Enter. The client sends two spaced orders, eight in quick succession and two more after a pause. Select any bar to compare the write with the read-back. Run it again after your change. Use `check` for the full recovery test.
+
+Switch to `wave steady` for uniform spacing or `wave ramp` for decreasing pauses. Repeat a profile to compare confirmed orders per second and p95. The first complete run of each profile is its baseline while the page is open. Metrics marks edits, reloads and service checks.
+
+During **On-call**, use `handoff` to see the eight order IDs or open **Map → Trace an order**. Each `check` sends local requests for the batch. The drain branch processes three and sends five to backlog. The retry branch processes five and sends three to the restarting warehouse worker. The cycle sizes are modelled. Actual service responses decide which orders are confirmed. Keep the same tab for the decision history.
 
 ![Twelve order pairs with the selected write and read-back in Bash](docs/wave.png)
 
@@ -141,10 +151,10 @@ Check labelled measurements from two releases on the same examples. Both files b
 | Level | Search by incident ID |
 | --- | --- |
 | Beginner · 5 | `checkout`, `rates`, `stock`, `uploads`, `digest` |
-| Intermediate · 22 | `queue`, `space`, `prices`, `coupon`, `alerts`, `latency`, `probes`, `billing`, `clients`, `cutover`, `storage`, `profile`, `report`, `storefront`, `slowquery`, `regression`, `artifact`, `pipeline`, `zombies`, `starvation`, `inference`, `evals` |
-| Advanced · 19 | `retries`, `deploy`, `ledger`, `events`, `delivery`, `rollout`, `papers`, `returns`, `receipt`, `drain`, `backlog`, `writers`, `canary`, `rollback`, `blindspot`, `flush`, `backup`, `copilot`, `modelgate` |
+| Intermediate · 23 | `queue`, `space`, `prices`, `coupon`, `alerts`, `latency`, `probes`, `billing`, `clients`, `cutover`, `storage`, `profile`, `report`, `storefront`, `slowquery`, `regression`, `artifact`, `pipeline`, `zombies`, `starvation`, `readonly`, `inference`, `evals` |
+| Advanced · 22 | `retries`, `deploy`, `ledger`, `events`, `delivery`, `rollout`, `papers`, `returns`, `receipt`, `drain`, `backlog`, `writers`, `canary`, `rollback`, `blindspot`, `flush`, `backup`, `copilot`, `modelgate`, `slo`, `oom`, `tfplan` |
 
-Open **All labs** to choose a new ticket. See the [46 recovery targets](docs/FIELD-GUIDE.md#choose-another-incident).
+Open **All labs** to choose a new ticket. See the [50 recovery targets](docs/FIELD-GUIDE.md#choose-another-incident).
 
 ## Switching labs and saving your work
 

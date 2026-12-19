@@ -57,7 +57,7 @@ class Reliability(unittest.TestCase):
         return advanced.POLICIES[self.case](self.fetch, Path("."))
 
     def test_both_draws_have_the_same_symptom_and_reject_superficial_repairs(self):
-        self.assertEqual(len(content.CASES), 23)
+        self.assertEqual(len(content.CASES), 27)
         for group in (content.RU, content.LESSONS, content.OPENER, fixtures.TRIALS,
                       advanced.POLICIES, advanced.RUN, advanced.FAULTS):
             self.assertEqual(group.keys(), content.CASES.keys())
@@ -101,6 +101,29 @@ class Reliability(unittest.TestCase):
                     self.assertEqual(status, 0)
                     self.assertRegex(value, re.compile(pattern, re.S))
                 self.assertFalse(self.checks()[0][1])
+
+    def test_shop_controls_do_not_accept_shortcuts(self):
+        for seed in ("trial-c", "trial-a"):
+            with patch.dict(os.environ, BF_DRAW=seed):
+                self.start("slo", seed)
+                self.checks(**settings("slo", 1))
+                self.assertEqual(self.trial("control")["report"]["app"],
+                                 dict(allowed=2, used=2, left=0, page=False))
+                self.assertTrue(self.trial()["report"]["app"]["page"])
+                self.assertFalse(all(ok for _, ok, _ in self.checks(budget="roundup")))
+                self.start("tfplan", seed)
+                for choice in ("a", "b"):
+                    self.assertFalse(all(ok for _, ok, _ in self.checks(select=choice)))
+                self.assertFalse(all(ok for _, ok, _ in self.checks(select="inplace", reconcile="always")))
+                self.start("readonly", seed)
+                for name in ("erofs", "enospc", "edquot", "eacces"):
+                    opts = settings("readonly", 1)
+                    opts[name] = "writer" if opts[name] != "writer" else "mount"
+                    self.assertFalse(all(ok for _, ok, _ in self.checks(**opts)))
+                self.start("oom", seed)
+                for wrong in ("largest", "last"):
+                    self.assertFalse(all(ok for _, ok, _ in self.checks(track=wrong, buffers="stream")))
+                self.assertNotEqual(self.trial()["initial_pids"], self.trial("control")["initial_pids"])
 
     def test_bad_input_and_unavailable_service_cannot_pass(self):
         for case in content.CASES:
@@ -148,6 +171,10 @@ class Reliability(unittest.TestCase):
 
     def test_reject_forged_evidence_even_with_a_passing_first_request(self):
         mutations = {
+            "oom": lambda r: r["jobs"].pop(),
+            "readonly": lambda r: r["volumes"][0]["readback"].pop(0),
+            "slo": lambda r: r["report"]["app"].update(left=9),
+            "tfplan": lambda r: r["rows"].pop(),
             "storefront": lambda r: r["reads"].__setitem__(-1, ["unknown", "tea"]),
             "blindspot": lambda r: r["pages"].append([7, "missing"]),
             "digest": lambda r: r["orders"].pop(),

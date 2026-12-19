@@ -8,7 +8,7 @@ import threading
 import time
 
 from engine import EngineError
-from lab import history, pulse
+from lab import history, pulse, relay
 from preview import ASSETS, WEB, LocalServer, read_asset
 from progress import Attempt, Journal
 
@@ -27,6 +27,8 @@ LIBRARY_HEAD = b"""<link rel="stylesheet" href="chooser.css">
   <script defer src="chooser.js"></script>
   """
 DESK_ASSETS = {
+    "investigation.js": "text/javascript",
+    "watch.js": "text/javascript", "watch.css": "text/css",
     "pulse.js": "text/javascript", "pulse.css": "text/css",
     "experiments.js": "text/javascript", "experiments.css": "text/css",
     "modes.js": "text/javascript", "modes.css": "text/css",
@@ -36,6 +38,9 @@ DESK_ASSETS = {
     "vendor/xterm.css": "text/css",
 }
 GUIDE_HEAD = b"""<link rel="stylesheet" href="modes.css">
+  <link rel="stylesheet" href="watch.css">
+  <script defer src="watch.js"></script>
+  <script defer src="investigation.js"></script>
   <script defer src="modes.js"></script>
   <link rel="stylesheet" href="walkthrough.css">
   <script defer src="walkthrough.js"></script>
@@ -87,6 +92,8 @@ def _snapshot(engine, cid, case, session):
         if (type(data.get("contrast")) is int and data["contrast"] in (0, 1)
                 and any(e["kind"] in ("probe", "check", "restored") for e in state["timeline"])):
             state["contrast"] = data["contrast"]
+        if flow := relay.public(case, data.get("flow")):
+            state["flow"] = flow
         if (sample := pulse.public(case, data.get("pulse"))) is not None:
             state["pulse"] = sample
         return state

@@ -23,6 +23,21 @@ def samples(report):
     return result
 
 
+def opening_probes():
+    # A static companion to the original evidence. Never embed repair commands,
+    # terminal traces, live configuration or a user's own experiment output.
+    source = json.loads((root / "web/recordings.json").read_text())
+    fields = {"oom": ("initial_pids", "limit_mib", "history"), "readonly": ("volumes",),
+              "slo": ("clients",), "tfplan": ("resource_changes", "checksum", "rows")}
+    def extract(case, raw):
+        row = json.loads(raw.split("\n", 1)[1])
+        values = {k: row[k] for k in fields[case]}
+        if case == "readonly":
+            values["volumes"] = [dict(before=v["before"], errno=v["errno"]) for v in values["volumes"]]
+        return values
+    return {case: [[extract(case, raw) for raw in run["output"][:2]] for run in source[case]] for case in fields}
+
+
 def replays(report):
     """Only publish a trace paired with a recovery measured on that same draw."""
     result = []
@@ -70,7 +85,7 @@ if __name__ == "__main__":
     data = samples(measurements)
     (root / "web/data.js").write_text(
         "// Recorded synthetic checks. Regenerate with tests/samples.py.\n"
-        + "const MATERIALS = " + json.dumps(materials(), ensure_ascii=False, separators=(",", ":")) + ";\n"
+        + "const MATERIALS = " + json.dumps(materials() | {"SNAPSHOTS": opening_probes()}, ensure_ascii=False, separators=(",", ":")) + ";\n"
         + "const INCIDENTS = " + json.dumps(CASES, indent=2) + ";\n"
         + "const SAMPLES = " + json.dumps(data, indent=2) + ";\n"
         + "const REPLAYS = " + json.dumps(replays(measurements), indent=2) + ";\n")

@@ -242,6 +242,9 @@ def launch(port, *, chrome=False, pulse=False, experiment=None):
     env.pop("NO_COLOR", None)
     termios.tcsetwinsize(slave, (32, 118))
     child = None
+    # Long bilingual lab briefs can fill the host PTY while Chrome owns Bash.
+    # Drain output concurrently, then check its full contents after exit.
+    capture = ChooserOutput(master)
     try:
         try:
             child = subprocess.Popen([sys.executable, "-B", "-c", LAUNCH, "start", *session,
@@ -264,7 +267,9 @@ def launch(port, *, chrome=False, pulse=False, experiment=None):
         else:
             exercise(url)
         require(child.wait(timeout=20) == 0, "Desk launcher did not exit cleanly")
-        require(url.fragment[5:].encode() not in host_output(master), "Desk key leaked in launcher output")
+        capture.close()
+        capture.output.extend(host_output(master))
+        require(url.fragment[5:].encode() not in capture.output, "Desk key leaked in launcher output")
         try:
             request(url)
         except OSError:
@@ -273,6 +278,7 @@ def launch(port, *, chrome=False, pulse=False, experiment=None):
             raise RuntimeError("Desk still serving after exit")
     finally:
         os.close(receive)
+        capture.close()
         os.close(master)
         if child is not None:
             if child.poll() is None:
@@ -292,12 +298,16 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=0)
     parser.add_argument("--chrome", action="store_true")
     parser.add_argument("--pulse", action="store_true", help="test the live diagnostics in Chrome")
+    parser.add_argument("--investigations", action="store_true", help="Opening evidence in live labs")
     parser.add_argument("--experiments", action="store_true", help="Live checkout load and model rollback inspectors")
     args = parser.parse_args()
     if args.experiments:
         for lab in ("checkout", "modelgate"):
             launch(args.port, experiment=lab)
-    if not (args.pulse or args.experiments) or args.chrome:
+    if args.investigations:
+        for lab in ("oom", "readonly", "slo", "tfplan"):
+            launch(args.port, experiment=lab)
+    if not (args.pulse or args.experiments or args.investigations) or args.chrome:
         launch(args.port)
     if args.chrome:
         launch(args.port, chrome=True)

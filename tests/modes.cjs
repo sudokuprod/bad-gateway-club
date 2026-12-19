@@ -79,7 +79,9 @@ async function scenario(browser) {
         {at,kind:"note",text:"Private note must be absent"}];
       if (probe) timeline.push({at,kind:"probe",text:"GET :8080/health · HTTP 200"});
       if (passed) timeline.push({at,kind:"restored",text:"Verified"});
-      return route.fulfill({json:{session:"main",case:current,timeline,status:passed ? "restored" : "open",
+      const flow = {batch:50200,complete:passed,incoming:current==="backlog"?248:255,pending:current==="rollout"?255:current==="drain"?248:0,
+        done:current==="rollout"?255:current==="drain"?7:248,detail:Array(8).fill(1)};
+      return route.fulfill({json:{session:"main",case:current,timeline,flow,status:passed ? "restored" : "open",
         latest:passed ? {case:current,checkedAt:at,passed:true,checks:[{name:"Cold start",ok:true,detail:"Ready"}]} : null}});
     }
     if (Object.hasOwn(types,file)) return route.fulfill({contentType:types[file],body:read(file)});
@@ -136,7 +138,7 @@ async function scenario(browser) {
     assert.equal(await page.locator("#preview-target li").count(), 3);
     const list = () => page.locator("#lab-rows button:visible").evaluateAll(nodes => nodes.map(n => n.dataset.case));
     const catalogueIDs = await list();
-    assert.equal(catalogueIDs.length, 46);
+    assert.equal(catalogueIDs.length, 50);
     await click("#quick-topics [data-topic='5']");
     assert((await list()).includes("artifact") && !(await list()).includes("checkout"));
     assert.equal(await page.inputValue("#lab-skill"), "5");

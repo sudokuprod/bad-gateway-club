@@ -59,6 +59,28 @@ TRIALS = {
 }
 
 
+TRIALS.update({'oom': ('track=first buffers=discard',
+         'track=first buffers=stream',
+         'Workers restarted under load',
+         'Job continuity',
+         'history'),
+ 'readonly': ('repair=recreate access=team erofs=mount enospc=blocks edquot=quota eacces=writer',
+              'repair=route access=team erofs=mount enospc=blocks edquot=quota eacces=writer',
+              'Export volume rejects writes',
+              'Paid orders',
+              'volumes'),
+ 'slo': ('group=client bad=errors_slow budget=fixed',
+         'group=client bad=errors_slow budget=floor',
+         'App degradation went unnoticed',
+         'Error budget',
+         'clients'),
+ 'tfplan': ('select=replace reconcile=once',
+            'select=inplace reconcile=once',
+            'Storage change blocked',
+            'Data continuity',
+            'resource_changes')})
+
+
 def settings(case, values):
     return f"printf '%s\\n' listen=8080 {values} > {case}.conf && reload {case}"
 

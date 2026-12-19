@@ -7,7 +7,7 @@ fi
 for tool in procs sockets files http edit; do
     alias "$tool=python -I /opt/bf/tools.py $tool"
 done
-for action in brief guide hint review check reload logs note timeline wave; do
+for action in brief guide hint review check reload logs note timeline wave handoff; do
     alias "$action=python -B -s /opt/bf/desk.py $action"
 done
 if [[ -n ${BF_PANEL_FD:-} ]]; then

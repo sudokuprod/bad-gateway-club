@@ -162,7 +162,8 @@ def checkout_wave(client, cid, *, healthy):
     clean = pulse.public("checkout", sample)
     require(clean and "wave" in clean and clean["wave"] == sample["wave"], "Wave lost or unsafe in transit")
     wave = clean["wave"]
-    require(set(wave) == {"at", "state", "passed", "p95", "rows"} and wave["state"] == 1
+    require(set(wave) == {"at", "state", "passed", "p95", "rows", "profile", "elapsedUs"}
+            and wave["state"] == 1 and wave["profile"] == "burst" and wave["elapsedUs"] > 0
             and wave["passed"] == expected, "Invalid wave summary")
     rows = wave["rows"]
     require([row["phase"] for row in rows] == [0] * 2 + [1] * 8 + [2] * 2, "Incomplete load profile")

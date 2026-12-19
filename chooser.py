@@ -17,6 +17,7 @@ from preview import LocalServer
 from wsframes import frame, read_frame, upgrade
 from progress import Attempt, Journal, key
 from lab.catalog import checkout_draw
+from lab import relay
 
 
 def opposite_seed(row):
@@ -35,12 +36,30 @@ def selection(raw, authorization):
     token = request.pop("token", None)
     if not isinstance(token, str) or not secrets.compare_digest(("Bearer " + token).encode(), authorization):
         raise ValueError
-    if set(request) != {"case"}:
+    shift = set(request) == {"case", "shift"} and request["shift"] is True
+    if not shift and set(request) != {"case"}:
         return Action.parse(request)
     case = request["case"]
     if not isinstance(case, str) or case.removesuffix(":repeat") not in CASES:
         raise ValueError
+    if shift:
+        if case.removesuffix(":repeat") not in relay.LIMIT:
+            raise ValueError
+        return (case, "shift")
     return case
+
+
+def _transfer(engine, view, case):
+    # The browser can choose a branch, never a batch, process or payload.
+    if case == "rollout":
+        return 10000 + secrets.randbelow(90000), 255
+    if relay.PREVIOUS.get(case) != view.case or not view.bridge:
+        return None
+    prior = _snapshot(engine, view.cid, view.case, view.selected)
+    flow = prior.get("flow")
+    if prior["status"] != "restored" or not flow or not flow["complete"]:
+        return None
+    return flow["batch"], flow["pending"]
 
 
 def _opening_snapshot(engine, cid, case, session):
@@ -216,6 +235,8 @@ class Library:
             with admission():
                 if isinstance(request, Action):
                     return self.manager.perform(view, request)
+                if isinstance(request, tuple):
+                    return self.select(view, request[0], shift=True)
                 return self.select(view, request)
         except BlockingIOError:
             return {"error": "busy"}
@@ -224,7 +245,11 @@ class Library:
         except Exception:
             return {"error": "unavailable"}
 
-    def select(self, view, case):
+    def bind_queue(self, cid, case, transfer):
+        args = ["python", "-Bs", "/opt/bf/relay.py", case, *map(str, transfer)]
+        return self.engine.exec(cid, args, timeout=14).returncode == 0
+
+    def select(self, view, case, *, shift=False):
         if view is not self.view or case.removesuffix(":repeat") not in self.names:
             return {"error": "stale"}
         old = view.bridge
@@ -239,6 +264,9 @@ class Library:
             stage = "launch"
             choice = case
             case, _, repeat = choice.partition(":")
+            transfer = _transfer(self.engine, view, case) if shift else None
+            if shift and not transfer:
+                return {"error": "snapshot"}
             if choice in blocked or (repeat and case not in identities):
                 return {"error": "unavailable"}
             # A reset or removal since displaying the catalogue must not silently
@@ -256,6 +284,9 @@ class Library:
                     return {"error": "launch"}
                 # Reuse this desk's worker without attaching to another catalogue's Bash.
                 if old and view.cid == prior and view.case == case and view.selected == selected:
+                    if transfer:
+                        if not self.bind_queue(prior, case, transfer):
+                            return {"error": "snapshot"}
                     return {"desk": view.token}
                 if row["busy"]:
                     return {"error": "busy"}
@@ -301,6 +332,12 @@ class Library:
                 snapshot = _opening_snapshot(self.engine, cid, case, selected)
             if not snapshot["timeline"]:
                 return {"error": "snapshot"}
+            if transfer:
+                if not self.bind_queue(cid, case, transfer):
+                    return {"error": "snapshot"}
+                snapshot = _opening_snapshot(self.engine, cid, case, selected)
+                if snapshot.get("flow", {}).get("batch") != transfer[0]:
+                    return {"error": "snapshot"}
             identities[choice] = key(cid)
             next_view = View(running, self.session, case, blocked, journal=self.journal,
                              older=older, repeat=bool(repeat), identities=identities, paused=paused, used=used)

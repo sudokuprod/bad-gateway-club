@@ -273,6 +273,30 @@ const TRAINING = {
     evidence: [["The parent collected no statuses","The parent stopped after one status"],
       ["Родитель не собрал ни одного статуса","Родитель остановился после первого статуса"]]
   },
+  oom: {
+    checks: [["Worker memory"],["First victim"],["Job continuity"]],
+    scope: ["2 memory histories, 6 jobs each","2 истории памяти по 6 заданий"],
+    evidence: [["The report uses the last death after the importer restarted","The report uses the largest peak after the renderer restarted"],
+      ["В отчёте последнее падение после рестарта importer","В отчёте максимальный пик после рестарта renderer"]]
+  },
+  readonly: {
+    checks: [["Export retry"],["Paid orders"],["Volume diagnosis"]],
+    scope: ["4 write errors, 4 read-backs","4 ошибки записи и 4 проверки чтения"],
+    evidence: [["The first writer has permission but the mount is read-only","The first writer has free blocks but no quota"],
+      ["У первого процесса есть права, но том только для чтения","На первом томе есть свободные блоки, но нет квоты"]]
+  },
+  slo: {
+    checks: [["Client alert"],["Error budget"],["Quiet boundary"]],
+    scope: ["2 groups, 2 windows","2 группы и 2 окна наблюдения"],
+    evidence: [["The aggregate hides 12 failed app requests","The app report omits two slow successes"],
+      ["Общий показатель скрыл 12 ошибок приложения","В отчёт приложения не попали два медленных успешных ответа"]]
+  },
+  tfplan: {
+    checks: [["Volume upgrade"],["Data continuity"],["Plan convergence"]],
+    scope: ["2 plans, 1 volume, 2 snapshots","2 плана, 1 том, 2 снимка"],
+    evidence: [["Plan A destroys the old volume before creating one","Plan B destroys the old volume before creating one"],
+      ["В плане A прежний том удаляют перед созданием нового","В плане B прежний том удаляют перед созданием нового"]]
+  },
   starvation: {
     checks: [["Interactive wait"],["Batch completion"],["Cold start"]],
     scope: ["2 queues, 1 simulated worker","2 очереди, 1 исполнитель модели"],

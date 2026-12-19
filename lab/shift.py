@@ -221,6 +221,9 @@ if __name__ == "__main__":
         import pulse
         view = state(ticket)
         view["pulse"] = pulse.snapshot(ticket)
+        import relay
+        if flow := relay.snapshot(ticket):
+            view["flow"] = flow
         # Only identify the exercise after the learner has taken an observation.
         # Neither the seed nor a command, file or terminal transcript leaves the lab.
         if "BF_DRAW" in os.environ and any(e["kind"] in ("probe", "check", "restored") for e in view["timeline"]):

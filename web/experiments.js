@@ -28,8 +28,17 @@ window.bgcExperiments = (() => {
     boundary:["Boundary", "Граница допуска"]
   };
   const signal = value => value ? "good" : "bad";
-  let selected, scenario, last, key;
+  let selected, scenario, last, key, profile;
+  const references = new Map();
+  function remember(data) {
+    if (data?.state !== 1 || !data.elapsedUs || !Object.hasOwn(window.bgcWatch.profiles,data.profile)) return;
+    if (!references.has(data.profile)) references.set(data.profile, {
+      at:data.at, passed:data.passed, p95:data.p95, elapsedUs:data.elapsedUs
+    });
+  }
   function clear() {
+    references.clear();
+    profile = "burst";
     selected = 0;
     scenario = "candidate";
     last = key = null;
@@ -65,14 +74,60 @@ window.bgcExperiments = (() => {
       };
       field.onchange();
       form.append(selectField(field));
-    } else cmd.textContent = "wave";
+    } else {
+      const field = node("select","exp-scenario");
+      field.id="wave-profile";
+      field.setAttribute("aria-label",local("Load profile","Профиль нагрузки"));
+      for (const [id,label] of Object.entries(window.bgcWatch.profiles)) field.add(new Option(local(...label),id));
+      field.value=profile;
+      field.onchange=()=>{
+        profile=field.value;
+        cmd.textContent=profile==="burst" ? "wave" : "wave "+profile;
+      };
+      field.onchange();
+      form.append(selectField(field));
+    }
     form.append(cmd, action);
     return form;
+  }
+
+  function throughput(view,data) {
+    const {speed,rate,profiles}=window.bgcWatch;
+    const ref=references.get(data.profile);
+    const card=block("exp-rate");
+    const redraw=()=>{
+      const first=references.get(data.profile);
+      const label=local(...profiles[data.profile]);
+      const at = row=>new Date(row.at/1000).toISOString().slice(11,19);
+      card.replaceChildren(node("strong","",label+" · "+speed(data)));
+      if (first && first.at!==data.at) {
+        const delta=rate(data)-rate(first);
+        card.append(note(local("Baseline ","До ")+at(first)+" → "+at(data)+" UTC"),
+          note(speed(first)+" → "+speed(data)+" · Δ "+(delta>0?"+":"")+delta.toFixed(2)),
+          note("p95 "+time(first.p95)+" → "+time(data.p95)+" · "+first.passed+" → "+data.passed+"/12"));
+      } else {
+        card.append(note(local("Repeat this profile to compare throughput. Elapsed time includes pacing.",
+          "Повторите этот профиль для сравнения. Время включает паузы между заказами.")));
+      }
+      const pin=control(local("Use as baseline","Взять за основу"),()=>{
+        references.delete(data.profile);
+        remember(data); redraw();
+        card.querySelector("strong").focus();
+      },"exp-reset");
+      pin.disabled=first?.at===data.at;
+      if (!pin.disabled) card.append(pin);
+      card.querySelector("strong").tabIndex=-1;
+    };
+    if (!ref) remember(data);
+    redraw();
+    view.append(card);
   }
 
   function orders(view, data) {
     const rows = data?.rows || [];
     const complete = data?.state === 1;
+    const parts = !data || data.profile==="burst" ? phases :
+      [["Start","Начало"],["Middle","Середина"],["Finish","Конец"]];
     const hero = block("exp-display");
     const head = block("exp-head");
     const title = !data ? local("Ready for 12 orders", "Проба на 12 заказов") :
@@ -93,7 +148,7 @@ window.bgcExperiments = (() => {
       const row = rows[i];
       buttons.forEach((b, n) => b.setAttribute("aria-pressed", String(n === selected)));
       if (!row) return;
-      const id = local("Order ", "Заказ ") + index(i) + " · " + local(...phases[row.phase]);
+      const id = local("Order ", "Заказ ") + index(i) + " · " + local(...parts[row.phase]);
       const http = code => code ? String(code) : local("No reply", "Нет ответа");
       const heading = block("exp-head");
       heading.append(node("strong", "", id), node("b",signal(row.ack && row.match),time(row.postUs + row.getUs)));
@@ -131,15 +186,16 @@ window.bgcExperiments = (() => {
       buttons.push(b);
       chart.append(b);
     }
-    for (const names of phases) labels.append(node("span","",local(...names)));
+    for (const names of parts) labels.append(node("span","",local(...names)));
     hero.append(chart, labels);
     view.append(hero);
+    if (complete && data.elapsedUs) throughput(view,data);
     if (rows.length) {
       inspect(Math.min(selected,rows.length-1));
       view.append(detail, hint);
     } else {
-      view.append(note(local("Write and read 12 synthetic orders through :8080. Two spaced pairs, eight back to back, then two after a pause.",
-        "Запишите и прочитайте 12 учебных заказов через :8080. Сначала две пары с интервалом, затем восемь подряд и ещё две после паузы.")));
+      view.append(note(local("Write and read 12 synthetic orders through :8080. Burst uses 2 + 8 + 2. Steady waits 250 ms. Ramp shortens waits from 500 to 25 ms.",
+        "Запишите и прочитайте 12 учебных заказов через :8080. Всплеск — 2 + 8 + 2. Ровно — паузы по 250 мс. Разгон — от 500 до 25 мс.")));
     }
   }
 
@@ -222,5 +278,5 @@ window.bgcExperiments = (() => {
     if (focus !== null) section.querySelector('[data-n="'+focus+'"]')?.focus({preventScroll:true});
     pane.scrollTop = top;
   }
-  return {paint, clear};
+  return {paint, clear, remember};
 })();

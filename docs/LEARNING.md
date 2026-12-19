@@ -19,7 +19,7 @@ In either mode, change one thing, run `check` and test a reason the failure coul
 | **Academy** | Choose a case with guidance. Predict the result of the next probe before revealing it. |
 | **Practice** | Start independently. Use a second measurement to challenge your first explanation. |
 | **Interview** | Record two hypotheses and a prediction before the experiment. After the check give a one-minute handoff. Review the explanation yourself or with a partner. The service verdict covers behaviour only. |
-| **On-call** | Complete three incidents. After the rollout, decide which consequence to investigate first. This sets the next two cases. Each stage has its own sandbox. Only the decision and measured results carry forward. |
+| **On-call** | Complete three incidents. After the rollout, decide which consequence to investigate first. This sets the next two cases. Each stage has its own sandbox. The next stage receives the synthetic batch ID and the outstanding orders from the last successful check. |
 | **Challenge** | Draw an unopened incident in this session. When those run out, the launcher looks for a fresh cause on an eligible replay. Bash hints still count as help. |
 | **Review** | Design a sequence of operations that distinguishes a proposed change from the reference behaviour. Both run in the browser. Review earns no Linux recovery credit. |
 
@@ -87,12 +87,25 @@ Try each question before the first change. After passing, ask what another draw 
 | Modelgate | Which language regressed, and which requests were in flight when the release changed? | Every request gets exactly one answer, even during rollback. |
 | Copilot | Is the cited procedure current, and what observation supports it? | Distinguish an inspection from a proposed change awaiting approval. |
 
+## Review the shop’s evidence
+
+| Incident | First question | Control |
+| --- | --- | --- |
+| `oom` | Which PID disappeared first? Contrast the first crossing with the largest peak. | Change the role belonging to each PID. Check all six jobs after recovery. |
+| `readonly` | Compare mount mode, writer permission, remaining team quota and free blocks. | Diagnose two more volumes. Check previous payments and the new write on all four. |
+| `slo` | Split requests by client. The number of allowed failures is the whole part of requests divided by 100. Count errors and successful responses over 400 ms once each. | 249 requests allow two misses. The second miss uses the last of the budget. The third breaches it. |
+| `tfplan` | Compare resource actions, prior address and volume ID across the two plans. | Reverse plan labels and insert a late row. Confirm the volume, row digest, storage tier and empty second diff. |
+
+These exercises use deterministic teaching models behind HTTP. A memory history is a replay of two worker limits. Only the application workload changes. The disk exercise models errno and file contents without changing a host mount. The SLO exercise uses disjoint counters in each window. Its multiplier compares bad fraction to the 1% allowance. The plans model Terraform changes on a fictional shop resource. They never run a provider.
+
 ## Paths and transfer
 
-All 46 built-in incidents appear in at least one of the 18 paths. The example sequences below can also be played individually from the catalogue. After recovery, the skill map can suggest an unseen exercise for independent practice. A due replay takes priority.
+All 50 built-in incidents appear in at least one of the 20 paths. The example sequences below can also be played individually from the catalogue. After recovery, the skill map can suggest an unseen exercise for independent practice. A due replay takes priority.
 
 | Path | Sequence | Question for the next incident |
 | --- | --- | --- |
+| A quiet pager | oom → blindspot → slo | Can a healthy final sample hide a lost worker or an exhausted client budget? |
+| Protect paid orders | readonly → tfplan → backup | What would prove an old payment survived the migration? |
 | From CI to production | pipeline → artifact → regression | Which evidence ties a green build to the bytes a customer actually received? |
 | Shared resources | events → zombies → starvation | Which resource is still occupied when work appears complete? |
 | Database recovery | slowquery → writers → backup | How would you detect one missing payment in the middle of a sequence? |

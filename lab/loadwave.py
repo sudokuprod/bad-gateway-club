@@ -1,4 +1,4 @@
-"""One fixed checkout traffic profile. Only numeric client observations leave the lab."""
+"""Paced checkout traffic profiles. Only numeric client observations leave the lab."""
 import fcntl
 import http.client
 import json
@@ -18,6 +18,10 @@ LIMIT = 4096
 PHASES = ("Warmup", "Burst", "Recovery")
 PROFILE = (0,) * 2 + (1,) * 8 + (2,) * 2
 MAX_US = 30_000_000
+# Inter-pair waits in seconds. All runs execute the same 24 HTTP requests.
+DELAYS = {"burst": (.6, .6, 0, 0, 0, 0, 0, 0, 0, 1.2, .6),
+          "steady": (.25,) * 11,
+          "ramp": (.5, .45, .4, .35, .3, .25, .2, .15, .1, .05, .025)}
 
 
 def _number(value, maximum):
@@ -51,7 +55,10 @@ def public(value):
         durations.append(sent + received)
         clean.append(dict(phase=phase, post=post, get=get, postUs=sent, getUs=received, ack=ack, match=match))
     p95 = sorted(durations)[math.ceil(.95 * len(clean)) - 1] if clean else None
-    return dict(at=at, state=state, rows=clean, passed=passed, p95=p95)
+    profile, elapsed = value.get("profile", "burst"), value.get("elapsedUs", 0)
+    if not isinstance(profile, str) or profile not in DELAYS or not _number(elapsed, MAX_US):
+        return None
+    return dict(at=at, state=state, rows=clean, passed=passed, p95=p95, profile=profile, elapsedUs=elapsed)
 
 
 def _save(value):
@@ -121,31 +128,32 @@ def _request(order, *, read):
 
 
 def _exercise(sample):
-    print("Wave  /  POST + GET via :8080")
+    profile = sample["profile"]
+    start = time.perf_counter_ns()
+    print(f"Wave  /  POST + GET via :8080  /  {profile}")
     print(" #   POST  GET   Round trip   Order")
     for n, phase in enumerate(PROFILE):
         if n == 0 or phase != PROFILE[n - 1]:
-            print(PHASES[phase])
+            print(PHASES[phase] if profile == "burst" else f"Phase {phase + 1}")
         order = dict(id=secrets.token_hex(8), sku=secrets.token_hex(3), units=n + 2)
         post, ack, sent = _request(order, read=False)
         get, match, received = _request(order, read=True)
         sample["rows"].append(dict(phase=phase, post=post, get=get, postUs=sent, getUs=received,
                                    ack=ack, match=match))
+        sample["elapsedUs"] = max(1, min(MAX_US, (time.perf_counter_ns() - start) // 1000))
         if n + 1 == len(PROFILE):
             sample["state"] = 1
         _save(sample)
         outcome = "OK" if ack and match else "No ACK" if not ack else "Read failed"
         print(f"{n + 1:02}   {post or '-':>3}   {get or '-':>3}   {(sent + received) / 1000:7.2f} ms   {outcome}",
               flush=True)
-        if n + 1 < len(PROFILE):
-            if phase != 1:
-                time.sleep(.6)
-            elif PROFILE[n + 1] == 2:
-                time.sleep(1.2)
+        if n < len(PROFILE) - 1 and (delay := DELAYS[profile][n]):
+            time.sleep(delay)
     result = public(sample)
     count = result["passed"]
     print(f"{count}/{len(PROFILE)} orders verified")
     print(f"Client p95 {result['p95'] / 1000:.2f} ms per pair")
+    print(f"Confirmed {count * 1_000_000 / result['elapsedUs']:.2f} orders/s including pacing")
     print("Run check to verify recovery.")
     return int(count != len(PROFILE))
 
@@ -158,8 +166,10 @@ def _expire(*_):
     raise _Expired()
 
 
-def run():
+def run(profile="burst"):
     """One foreground process per lab. The deadline bounds incomplete HTTP streams."""
+    if profile not in DELAYS:
+        raise ValueError("Invalid load profile")
     try:
         fd = os.open(ROOT / LOCK, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW | os.O_CREAT, 0o600)
         try:
@@ -167,7 +177,7 @@ def run():
             if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
                 raise OSError("Unusable wave lock")
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            sample = dict(at=time.time_ns() // 1000, state=0, rows=[])
+            sample = dict(at=time.time_ns() // 1000, state=0, rows=[], profile=profile, elapsedUs=0)
             _save(sample)
             previous = signal.signal(signal.SIGALRM, _expire)
             try:

@@ -53,8 +53,9 @@ window.bgcPulse = (() => {
 
   function syncExperiment() {
     const gate = state.case === "modelgate";
-    experiment.hidden = !window.bgcExperiments || (!gate && state.case !== "checkout");
-    texts.experiment = gate ? ["Rollout", "Релиз"] : ["Load", "Нагрузка"];
+    const replay = typeof MATERIALS!=="undefined" && MATERIALS.SNAPSHOTS?.[state.case];
+    experiment.hidden = !window.bgcExperiments || (!replay && !gate && state.case !== "checkout");
+    texts.experiment = replay ? ["Study","Разбор"] : gate ? ["Rollout", "Релиз"] : ["Load", "Нагрузка"];
     experiment.textContent = local(...texts.experiment);
     experiment.dataset.ready = String(Boolean(sample?.release || sample?.wave));
     if (experiment.hidden && mode === "experiment") mode = "shift";
@@ -137,7 +138,26 @@ window.bgcPulse = (() => {
     const legend = el("figcaption");
     legend.append(el("strong", "pulse-ok", local("Success", "Успешные")),
       el("strong", "pulse-bad", local("Errors", "Ошибки")));
+    const marks = new Map();
+    const kinds = {edit:["Edit","Правка"],reload:["Reload","Применение"],check:["Failed check","Сбой"],
+      restored:["Restored","Восстановлено"],error:["No result","Нет замера"]};
+    for (const event of state.timeline) {
+      if (!Object.hasOwn(kinds,event.kind)) continue;
+      const ago = Math.floor((sample.at - Date.parse(event.at)*1000)/1000000);
+      if (!(ago>=0 && ago<30)) continue;
+      const i=29-ago;
+      if (!marks.has(i)) marks.set(i,new Set());
+      marks.get(i).add(local(...kinds[event.kind]));
+    }
+    const log=el("div","pulse-marks");
+    for (const [i,entries] of [...marks].slice(-5)) {
+      const x=i*10+5;
+      graph.append(svg("line",{x1:x,x2:x,y1:1,y2:77,class:"pulse-marker"}),
+        svg("circle",{cx:x,cy:5,r:3,class:"pulse-marker"}));
+      log.append(el("span","",stamp(sample.at-(29-i)*1000000).slice(0,8)+" · "+[...entries].join(" / ")));
+    }
     chart.append(legend, graph, scale);
+    if (log.childElementCount) chart.append(log);
     return chart;
   }
 
@@ -278,6 +298,11 @@ window.bgcPulse = (() => {
       begin("Service map", "Схема сервисов");
       const map = el("div", "pulse-map");
       map.id = "pulse-map";
+      if (state.flow) {
+        const trace = button("pulse-set",local("Trace an order","Путь заказа"),()=>window.bgcModes?.trace());
+        trace.id = "pulse-trace";
+        pane.append(trace);
+      }
       pane.append(map, el("p", "pulse-help", local(
         "Select a node to see its requests. Each route shows its latest reply, including direct checks.",
         "Выберите узел, чтобы увидеть запросы. Для каждого маршрута показан последний ответ с учётом прямых проверок.")));
@@ -293,6 +318,7 @@ window.bgcPulse = (() => {
     const node = (name, event, filter) => {
       const b = button("pulse-node", "", () => viewLogs(filter));
       b.dataset.filter = filter;
+      if (event) b.dataset.status=result(event);
       b.append(el("strong", "", name));
       if (event) {
         b.append(el("span", result(event), reply(event)),
@@ -487,6 +513,34 @@ window.bgcPulse = (() => {
     if (focus) (buttons.find(b => b.dataset.key === focus) || pane).focus({preventScroll: true});
   }
 
+  function study(openings) {
+    const next = String(state.contrast);
+    if (!dirty && get("#case-study")?.dataset.draw===next) return;
+    begin("Opening evidence","Исходные данные");
+    const study = el("div");
+    study.id="case-study";
+    study.dataset.draw=next;
+    const rows=openings[state.contrast];
+    pane.append(study);
+    if (!rows) {
+      study.append(el("p","pulse-help",local("Make an observation or run check to unlock the original comparison.",
+        "Выполните пробу или check, чтобы открыть исходные данные.")));
+      return;
+    }
+    const nav=el("div","case-switch"), work=el("div");
+    const views=rows.map(data=>investigation(state.case,data));
+    const pick=i=>{
+      [...nav.children].forEach((b,k)=>b.setAttribute("aria-pressed",String(k===i)));
+      work.replaceChildren(views[i]);
+    };
+    nav.append(button("",local("Incident","Сбой"),()=>pick(0)),
+      button("",local("Control","Контроль"),()=>pick(1)));
+    study.append(nav,work,el("p","pulse-help",local(
+      "Recorded opening for this variant. Verify your actual repair with check in Bash.",
+      "Запись исходного сбоя этого варианта. Проверьте свою правку командой check в Bash.")));
+    pick(0);
+  }
+
   function paint() {
     compareEvents.hidden = state.timeline.filter(comparable).length < 2;
     if (mode === "shift") return;
@@ -505,6 +559,12 @@ window.bgcPulse = (() => {
       dirty = true;
     }
     if (mode === "experiment") {
+      const fixture=typeof MATERIALS!=="undefined" && MATERIALS.SNAPSHOTS?.[state.case];
+      if (fixture) {
+        study(fixture);
+        dirty=false;
+        return;
+      }
       const gate = state.case === "modelgate";
       if (dirty) {
         begin(...(gate ? ["Model rollout", "Релиз модели"] : ["Order load", "Поток заказов"]));
@@ -543,6 +603,7 @@ window.bgcPulse = (() => {
       state = data;
       offline = false;
       sample = data.pulse;
+      if (sample?.wave) window.bgcExperiments?.remember(sample.wave);
       if (sample?.at !== previous?.at) {
         const used = sample?.workers && previous?.workers ? sample.workers[0] - previous.workers[0] : null;
         cpu = used != null && used >= 0 && sample.at > previous.at ?

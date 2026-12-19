@@ -48,7 +48,13 @@ async function test(browser) {
   await page.keyboard.press("Escape");
   await click("[data-mode=shift]");
   await click("dialog .study-primary");
-  const repairs = {
+  const retry = process.env.BGC_BRANCH === "retries";
+  let batch;
+  const repairs = retry ? {
+    rollout:"sed -i 's/^pool=.*/pool=9144,9143,9142,9141/' rollout.conf && reload rollout",
+    retries:"printf '%s\\n' listen=8080 gateway_retries=0 client_retries=1 retry=safe > retries.conf && reload retries",
+    receipt:"printf '%s\\n' listen=8080 identify=order journal=durable > receipt.conf && reload receipt"
+  } : {
     rollout:"sed -i 's/^pool=.*/pool=9144,9143,9142,9141/' rollout.conf && reload rollout",
     drain:"printf '%s\\n' listen=8080 drain=finish join=ready > drain.conf && reload drain",
     backlog:"printf '%s\\n' listen=8080 consume=always overflow=retry > backlog.conf && reload backlog"
@@ -79,7 +85,28 @@ async function test(browser) {
     await page.waitForFunction(() => !document.querySelector("#terminal .xterm-rows").textContent.includes(".conf"));
     await click("#incident-report");
     await shot("shift-"+id);
-    if (id === "backlog") {
+    await click("#watch-open");
+    await click('[data-order="7"]');
+    const orderId=await el(".watch-side h3").innerText();
+    if (!batch) batch=orderId;
+    assert.equal(orderId,batch);
+    const final = ["backlog","receipt"].includes(id);
+    const left = final ? 0 : id==="rollout" ? 8 : retry ? 3 : 5;
+    assert.equal(await el(".watch-metric strong").last().innerText(), left+" / 8");
+    await shot("route-"+id);
+    if (final) {
+      assert.equal(await el(".watch-trail li").count(),3);
+      assert.match(await el(".watch-trail").innerText(),retry ? /рестарт/ : /FIFO/);
+      await click('[data-page="review"]');
+      const saved = page.waitForEvent("download");
+      await click("#watch-save");
+      const html = fs.readFileSync(await (await saved).path(),"utf8");
+      assert(!/script>|[a-f0-9]{32}|\.conf|B[0-9]{7}|#desk|#choose/i.test(html));
+      assert.equal(await el(".watch-review").count(),3);
+    }
+    await page.keyboard.press("Escape");
+    await el("dialog.watch").waitFor({state:"detached"});
+    if (final) {
       assert.match(await el("dialog").innerText(),/Смена завершена/);
       const event = page.waitForEvent("download");
       await click("#save-incident");
@@ -97,7 +124,7 @@ async function test(browser) {
       assert(await el("#open-skills").evaluate(button => button === document.activeElement));
       await page.keyboard.press("Escape");
       await el("#catalog").waitFor({state:"hidden"});
-    } else await click("[data-stage="+(id==="rollout" ? "drain" : "backlog")+"]");
+    } else await click("[data-stage="+(retry ? (id==="rollout" ? "retries" : "receipt") : (id==="rollout" ? "drain" : "backlog"))+"]");
   }
   await cmd("exit");
   await el("#offline.ended").waitFor();

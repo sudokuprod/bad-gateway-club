@@ -163,3 +163,16 @@
 @media (pointer: coarse) {
   .workspace .pulse-tabs button,.pulse-clear,.pulse-set,.pulse-back { min-height: 2.75rem }
 }
+
+.pulse-chart .pulse-marker { fill:var(--butter); stroke:var(--butter); stroke-dasharray:2 2 }
+.pulse-marks { color:var(--butter); display:grid; gap:.3rem; border-top:1px solid var(--trace-edge);
+  margin-top:.55rem; padding-top:.45rem; font:550 .77rem/1.35 var(--mono) }
+.pulse-node[data-status=bad] { border-color:var(--signal) }
+.pulse-node[data-status=ok] { border-color:var(--good) }
+@media (prefers-reduced-motion:no-preference) {
+  .pulse-branch > button[data-status]::before {
+    content:""; position:absolute; top:calc(50% - .22rem); left:-1.6rem; width:.44rem; height:.44rem;
+    background:var(--accent); border-radius:50%; animation:pulse-hop .85s ease-in-out 2 forwards;
+  }
+  @keyframes pulse-hop { from { opacity:0; transform:translateX(0) } 45% { opacity:1 } to { opacity:0; transform:translateX(1.34rem) } }
+}

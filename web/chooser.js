@@ -48,6 +48,8 @@
 
   const routes = {
     all: Object.keys(labs),
+    watch: ["oom", "blindspot", "slo"],
+    volumes: ["readonly", "tfplan", "backup"],
     first: ["checkout", "uploads", "checkout:repeat"],
     linux: ["rates", "queue", "space"],
     build: ["pipeline", "artifact", "regression"],
@@ -71,6 +73,8 @@
   const again = slot => slot.endsWith(":repeat");
   const middleOf = (track, slot) => track !== "all" && routes[track].slice(1,-1).includes(slot);
   const trackNames = {
+    watch: ["A quiet pager", "Пейджер молчит"],
+    volumes: ["Protect paid orders", "Сохранить оплаты"],
     build: ["From CI to production", "От CI до прода"],
     capacity: ["Shared resources", "Общие ресурсы"],
     dbops: ["Database recovery", "Работа с базой"],
@@ -92,6 +96,10 @@
     edge: ["Edge cases", "Пограничные случаи"]
   };
   const introductions = {
+    watch: ["Reconstruct the first kill, recover a missing signal and measure who was affected.",
+      "Найдите первое падение, восстановите пропавший сигнал и выясните, кто пострадал."],
+    volumes: ["Recover writes, review a volume migration and reconcile the archive.",
+      "Верните запись, проверьте перенос тома и сверьте архив с журналом."],
     build: ["Speed up the build, verify the running file and isolate the first failing revision.",
       "Ускорьте сборку, проверьте запущенный файл и найдите первую сбойную версию."],
     capacity: ["Track retained buffers, observe exited workers and protect the smaller queue.",
@@ -130,6 +138,8 @@
       "Проверьте доступность сервиса, границу суток и нерегулярный сбой. Сколько успешных запросов достаточно?"]
   };
   const reflections = {
+    watch: ["Which healthy reading could have hidden the incident?", "Какой нормальный показатель мог скрыть сбой?"],
+    volumes: ["How did you prove a paid order survived?", "Как вы доказали, что оплата сохранилась?"],
     build: ["Which build did you test, and how did you identify it in production?",
       "Какую сборку вы проверили и как узнали её в проде?"],
     capacity: ["Which counts stayed bounded while work was still completed?",
@@ -788,10 +798,11 @@
       if (!library || starting || catalogueError) return;
       retry = null;
       const id = library.identities[slot];
+      const transfer = round?.mode === 'shift';
       const advancing = round?.mode === "shift" && round.past.length > 0;
       if (!round && id) round = history.state?.parked?.[id] || null;
       if (again(slot)) window.walkthrough.setMode(false, !round);
-      if (slot === active()) {
+      if (slot === active() && !transfer) {
         show(false);
         if (round) window.bgcModes?.setRound(round);
         return;
@@ -823,7 +834,7 @@
         window.dispatchEvent(new CustomEvent("leavedesk", {detail}));
         await detail.closed;
       }
-      const result = await exchange({case:slot});
+      const result = await exchange(transfer ? {case:slot,shift:true} : {case:slot});
       if (typeof result.desk !== "string" || !/^[a-f0-9]{32}$/.test(result.desk)) return failed(result.error);
       // A fresh document drops all old shell output, event handlers and evidence.
       history.replaceState({desk:result.desk, track, round, parked:parkedRounds(id, advancing),

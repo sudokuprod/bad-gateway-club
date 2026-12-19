@@ -166,7 +166,11 @@
         message(url.href);
       }
     };
-    $("#import").after(copyLink);
+    const watch = caption("button",bilingual("On call","Дежурство"));
+    watch.id="field-watch";
+    watch.onclick=()=>window.bgcWatch.show({portable:true});
+    $("#import").after(watch,copyLink);
+    if (location.hash==="#watch") watch.click();
     label("#try-lab", bilingual("Explore both recorded shifts", "Открыть обе записи смены"));
     // The full guided command path is useful to Linux users too. Keep it
     // folded so the exercise can be played from a file on a phone.
